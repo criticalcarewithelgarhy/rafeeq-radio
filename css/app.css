@@ -290,6 +290,36 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* ---------- globe (never shown on TV) ---------- */
+.globe-view {
+  position: relative; overflow: hidden; border-radius: 1.4rem; flex: 0 0 48%; min-height: 0; margin-bottom: .6rem;
+  background: radial-gradient(circle at 50% 45%, #18223c, #070a13 75%); border: 1px solid var(--line);
+}
+.globe-canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; touch-action: none; cursor: grab; }
+.globe-canvas:active { cursor: grabbing; }
+.globe-ring {
+  position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border: 2px solid rgba(243,239,228,.85); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); pointer-events: none;
+}
+.globe-label {
+  position: absolute; bottom: 1.8rem; left: 50%; transform: translateX(-50%); max-width: 90%; pointer-events: none;
+  padding: .35rem 1rem; border-radius: 2rem; background: rgba(13,18,32,.82); color: var(--gold-2);
+  font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.globe-credit { position: absolute; bottom: .35rem; left: .8rem; font-size: 10px; color: var(--ink-2); pointer-events: none; }
+.globe-country { background: none; border: 0; padding: 6px; display: flex; align-items: center; cursor: pointer; pointer-events: auto; }
+.globe-country i { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); border: 1.5px solid #fff; flex: 0 0 auto; }
+.globe-country span { display: none; margin-left: 4px; padding: 0 7px; border-radius: 1rem; font-size: 12px; line-height: 1.7; background: rgba(13,18,32,.82); color: var(--ink); white-space: nowrap; }
+.globe-canvas.near .globe-country span { display: block; }
+.globe-country.behind { visibility: hidden; }
+@media (min-width: 901px) {
+  .content.globe-on { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-column-gap: 1.2rem; }
+  .globe-on .content-head { grid-column: 1 / -1; }
+  .globe-on .globe-view { grid-row: 2; grid-column: 1; margin: 0; }
+  .globe-on .grid, .globe-on .empty { grid-row: 2; grid-column: 2; }
+  html:not(.tv) .globe-on .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- alarm & prayer panels ---------- */
 .alarm-panel, .prayer-panel {
   position: absolute; top: 4rem; left: 1rem; z-index: 30;

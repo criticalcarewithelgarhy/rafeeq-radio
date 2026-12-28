@@ -23,6 +23,7 @@
     { id: "fav",       name: "المفضلة",          ico: "★" },
     { id: "recent",    name: "سمعتها مؤخراً",    ico: "↺", sub: "آخر 30 محطة شغّلتها" },
     { id: "quran",     name: "القرآن الكريم",    ico: "۞" },
+    { id: "globe",     name: "الكرة الأرضية",    ico: "⊕", sub: "اضغط على أي مكان واسمع محطاته" },
     { id: "arabic",    name: "الدول العربية",    ico: "ع", folder: true, sub: "محطات كل دولة عربية" },
     { id: "countries", name: "دول العالم",       ico: "◍", folder: true, sub: "الأكثر محطات أولاً" },
     { id: "genres",    name: "الأنواع",          ico: "♫", folder: true, sub: "أنواع المحطات العربية ثم العالمية" },
@@ -286,6 +287,19 @@
       .then(function (r) { r.list = { key: "list." + item.id, query: item.query }; return r; });
   }
 
+  /* Stations behind a dot or a country marker on the globe. Kept in memory only:
+     thousands of places would fill localStorage. */
+  var placeCache = {};
+  function atPlace(p) {
+    var query = p.kind === "country" ? "countrycode=" + p.code
+      : "geo_lat=" + p.lat + "&geo_long=" + p.lng + "&geo_distance=" + p.radius;
+    if (placeCache[query]) return Promise.resolve(placeCache[query]);
+    return rbPage(query, 0).then(function (res) {
+      return placeCache[query] = { stations: dedupe(res.stations), source: "live", full: res.full, rows: res.rows,
+                                   list: { key: "place", query: query } };
+    });
+  }
+
   /* Name search; when the name finds little, stations tagged with the word are added. */
   function search(text) {
     var q = encodeURIComponent(text.trim());
@@ -333,7 +347,7 @@
   }
 
   window.Sources = {
-    categories: CATEGORIES, load: load, more: more, folder: folder, openFolderItem: openFolderItem,
+    categories: CATEGORIES, load: load, more: more, folder: folder, openFolderItem: openFolderItem, atPlace: atPlace,
     search: search, stats: stats, reportClick: reportClick, dedupe: dedupe, PAGE: PAGE,
     resolveById: resolveById
   };

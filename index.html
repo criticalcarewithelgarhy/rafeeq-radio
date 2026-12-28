@@ -76,6 +76,12 @@
           <button id="local-filter-clear" class="search-clear" data-action="local-filter-clear" aria-label="مسح" hidden>✕</button>
         </div>
       </div>
+      <div id="globe-view" class="globe-view" hidden>
+        <div id="globe-canvas" class="globe-canvas" dir="ltr"></div>
+        <div class="globe-ring" aria-hidden="true"></div>
+        <div id="globe-label" class="globe-label" role="status"></div>
+        <div class="globe-credit" dir="ltr">Imagery: NASA GIBS · Stations: Radio Browser</div>
+      </div>
       <div id="grid" class="grid" role="list"></div>
       <p id="empty" class="empty" hidden></p>
     </main>
@@ -127,6 +133,7 @@
   <script src="js/alarm.js"></script>
   <script src="js/nowplaying.js"></script>
   <script src="js/screen.js"></script>
+  <script src="js/globe.js"></script>
   <script src="js/app.js"></script>
 
   <script>

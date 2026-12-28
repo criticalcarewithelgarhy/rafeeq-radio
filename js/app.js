@@ -60,9 +60,11 @@
   }
 
   /* ---------- categories ---------- */
+  var hasGlobe = !isTvLayout && GlobeView.supported(); // too heavy for TVs, and awkward with a remote
   function renderCats() {
     var box = $("cats");
     Sources.categories.forEach(function (c) {
+      if (c.id === "globe" && !hasGlobe) return;
       var b = el("button", "cat");
       b.dataset.cat = c.id;
       b.appendChild(el("span", "ico", c.ico));
@@ -88,14 +90,17 @@
     $("list-sub").textContent = meta.sub || "";
     $("search-row").hidden = id !== "search";
     $("grid").scrollTop = 0;
+    var token = ++state.loadingToken;
+    document.querySelector(".content").classList.toggle("globe-on", id === "globe");
 
+    if (id === "globe") { openGlobe(); return; }
+    GlobeView.hide();
     if (id === "search") {
       state.view = "stations";
       renderList(state.searchText ? state.list : [], "اكتب اسم المحطة أو نوعها واضغط بحث. البحث في دليل Radio Browser العالمي.");
       if (focusList) Nav.focus($("search-input"));
       return;
     }
-    var token = ++state.loadingToken;
     renderList(null);
 
     if (meta.folder) {
@@ -125,6 +130,34 @@
       if (res.source === "cache") $("list-sub").textContent = (meta.sub ? meta.sub + " · " : "") + "من آخر تحديث محفوظ";
       if (res.source === "seed" && id !== "fav" && id !== "recent") $("list-sub").textContent = "الدليل غير متاح الآن · قائمة أساسية";
       if (focusList) focusFirst();
+    });
+  }
+
+  /* ---------- globe ---------- */
+  function openGlobe() {
+    state.view = "stations";
+    setPaging({});
+    renderList([], "اختر مكاناً على الكرة لتظهر محطاته هنا.");
+    GlobeView.show(openPlace).then(function () {
+      if (state.cat === "globe" && GlobeView.selected()) openPlace(GlobeView.selected());
+    }, function () {
+      if (state.cat === "globe") renderList([], "تعذّر تحميل الكرة الأرضية. تأكد من الإنترنت ثم اضغط على القسم مرة أخرى.");
+    });
+  }
+
+  function openPlace(place) {
+    var token = ++state.loadingToken;
+    $("list-title").textContent = place.label;
+    $("list-sub").textContent = "";
+    $("grid").scrollTop = 0;
+    renderList(null);
+    Sources.atPlace(place).then(function (res) {
+      if (token !== state.loadingToken) return;
+      setPaging(res);
+      renderList(res.stations, "لا توجد محطات تعمل هنا الآن. جرّب مكاناً آخر.");
+      $("list-sub").textContent = res.stations.length + (res.full ? "+" : "") + " محطة";
+    }, function () {
+      if (token === state.loadingToken) renderList([], "تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.");
     });
   }
 
