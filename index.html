@@ -25,6 +25,7 @@
 <body>
   <div id="app">
     <header class="top">
+      <button class="menu-btn phone-only" id="btn-menu" data-action="menu" aria-label="القائمة" aria-expanded="false" aria-controls="cats">☰</button>
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-name">رفيق</span>
@@ -56,10 +57,12 @@
       </div>
     </header>
 
+    <div class="menu-shade" id="menu-shade" data-action="menu-close" hidden></div>
     <nav class="cats" id="cats" aria-label="الأقسام"></nav>
 
     <main class="content">
       <div class="content-head">
+        <button class="back-btn" id="btn-back" data-action="folder-back" aria-label="رجوع للقائمة" hidden>→</button>
         <h1 id="list-title">المفضلة</h1>
         <span id="list-sub" class="muted"></span>
       </div>
@@ -96,6 +99,9 @@
       <div class="now-actions">
         <button class="act focusable" data-action="toggle" id="btn-toggle">تشغيل</button>
         <button class="act focusable" data-action="fav-current" id="btn-fav">★ للمفضلة</button>
+        <button class="act phone-only" data-action="now-more" id="btn-more" aria-label="المزيد" aria-expanded="false">⋯</button>
+      </div>
+      <div class="now-extra">
         <button class="act focusable" data-action="sleep" id="btn-sleep">مؤقت النوم</button>
         <button class="act focusable" data-action="screen-off">إطفاء الشاشة</button>
         <button class="act focusable" data-action="share" id="btn-share">مشاركة</button>

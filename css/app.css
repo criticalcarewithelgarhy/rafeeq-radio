@@ -164,7 +164,9 @@ button { font: inherit; color: inherit; }
 .playing-on .eq i:nth-child(3) { animation-delay: -.6s; }
 .playing-on .eq i:nth-child(4) { animation-delay: -.15s; }
 @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
-.now-actions { display: flex; }
+.now-actions, .now-extra { display: flex; }
+.phone-only, .menu-shade { display: none; }
+.back-btn { flex: 0 0 auto; align-self: center; background: var(--card); border: 0; border-radius: .8rem; padding: .3rem 1rem; margin-left: .8rem; font-size: 1.3rem; cursor: pointer; }
 .act, .chip {
   background: var(--card); border: 2px solid transparent; border-radius: .9rem;
   padding: .7rem 1.2rem; font-size: 1.1rem; margin-right: .7rem; cursor: pointer; white-space: nowrap;
@@ -232,19 +234,29 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .top-tools > * { margin-right: .6rem; }
   html:not(.tv) .chip { font-size: .85rem; padding: .4rem .8rem; }
 
+  /* One header row; sections and tools open from the menu button. */
+  html:not(.tv) .top { justify-content: flex-start; }
+  html:not(.tv) .top-tools { margin-right: auto; }
+  html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
+  html:not(.tv) .brand-mark { flex: 0 0 auto; }
+  html:not(.tv) .menu-btn {
+    display: block; flex: 0 0 auto; width: 44px; height: 44px; margin-left: .7rem; padding: 0;
+    background: var(--card); border: 0; border-radius: .8rem; font-size: 1.4rem; line-height: 1; cursor: pointer;
+  }
+  html:not(.tv) .menu-shade { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: rgba(0,0,0,.55); }
   html:not(.tv) .cats {
-    flex: 0 0 auto; flex-direction: row; overflow-x: auto; overflow-y: hidden;
-    margin: 0 -1rem .7rem; padding: 0 1rem .3rem;
+    display: none; position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(78vw, 20rem);
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-2); border-left: 1px solid var(--line); box-shadow: 0 0 3rem rgba(0,0,0,.6);
   }
-  html:not(.tv) .cat {
-    width: auto; flex: 0 0 auto; white-space: nowrap; margin: 0 0 0 .45rem;
-    padding: .5rem .9rem; font-size: .95rem; border: 1px solid var(--line); border-radius: 2rem;
-  }
-  html:not(.tv) .cat .ico { width: auto; font-size: .95rem; margin-left: .4rem; }
-  html:not(.tv) .cat.active { border-color: var(--gold); }
+  html:not(.tv) .menu-open .cats { display: flex; animation: menu-in .18s ease-out; }
+  html:not(.tv) .cat { padding: .75rem .9rem; font-size: 1.1rem; }
+  html:not(.tv) .menu-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  html:not(.tv) .menu-tools .chip { flex: 1 1 40%; margin: 0; padding: .7rem .5rem; font-size: .95rem; }
 
   html:not(.tv) .content { flex: 1 1 auto; min-height: 0; }
   html:not(.tv) .content-head { flex-wrap: wrap; margin-bottom: .6rem; }
+  html:not(.tv) .local-filter-row .search-wrap { margin-left: 0; }
   html:not(.tv) .content-head h1 { font-size: 1.35rem; margin-left: .8rem; }
   html:not(.tv) .muted { font-size: .85rem; }
   html:not(.tv) .search-wrap { margin-left: .6rem; }
@@ -273,22 +285,33 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .group-title { font-size: 1rem; padding-top: .4rem; }
   html:not(.tv) .empty { font-size: 1.05rem; margin-top: 2rem; }
 
+  /* One-row player; the rest opens with the ⋯ button. */
   html:not(.tv) .now {
     flex: 0 0 auto; flex-wrap: wrap; margin: .4rem -1rem 0; border-radius: 1.1rem 1.1rem 0 0; border-bottom: 0;
-    padding: .7rem 1rem calc(1.2rem + env(safe-area-inset-bottom, 0px));
+    padding: .55rem 1rem calc(.55rem + env(safe-area-inset-bottom, 0px));
   }
-  html:not(.tv) .now-art { width: 3rem; height: 3rem; font-size: 1.1rem; margin-left: .7rem; border-radius: .7rem; }
-  html:not(.tv) .now-name { font-size: 1.05rem; }
-  html:not(.tv) .now-status { font-size: .82rem; }
-  html:not(.tv) .eq { height: 1.6rem; margin: 0 .5rem; }
-  html:not(.tv) .now-actions { width: 100%; margin-top: .6rem; margin-bottom: env(safe-area-inset-bottom, 0px); display: flex; flex-wrap: wrap; gap: .35rem; }
-  html:not(.tv) .act { flex: 1 1 calc(33% - .35rem); min-width: 0; margin: 0; padding: .6rem .2rem; font-size: .85rem; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+  html:not(.tv) .now-art { width: 2.8rem; height: 2.8rem; font-size: 1.1rem; margin-left: .7rem; border-radius: .7rem; }
+  html:not(.tv) .now-text { flex: 1 1 0; }
+  html:not(.tv) .now-name { font-size: 1rem; }
+  html:not(.tv) .now-status { font-size: .78rem; margin-top: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html:not(.tv) .eq { display: none; }
+  html:not(.tv) .now-actions { flex: 0 0 auto; align-items: center; }
+  html:not(.tv) .now-actions .act { display: block; height: 44px; min-width: 44px; margin: 0 .4rem 0 0; padding: 0 .7rem; font-size: .9rem; }
+  html:not(.tv) #btn-toggle { background: var(--gold); color: var(--bg); font-weight: 700; }
+  html:not(.tv) #btn-fav { font-size: 0; padding: 0; }
+  html:not(.tv) #btn-fav::before { content: "☆"; font-size: 1.4rem; }
+  html:not(.tv) #btn-fav.on::before { content: "★"; }
+  html:not(.tv) .now-extra { display: none; width: 100%; margin-top: .55rem; flex-wrap: wrap; gap: .4rem; }
+  html:not(.tv) .now.more .now-extra { display: flex; }
+  html:not(.tv) .now-extra .act { flex: 1 1 40%; min-width: 0; margin: 0; padding: .6rem .2rem; font-size: .85rem; text-align: center; overflow: hidden; text-overflow: ellipsis; }
   html:not(.tv) .legend { display: none; }
-  html:not(.tv) .toast { bottom: 9.5rem; font-size: 1rem; max-width: 90vw; text-align: center; }
+  html:not(.tv) .toast { bottom: 6rem; font-size: 1rem; max-width: 90vw; text-align: center; }
 }
 @media (max-width: 900px) and (min-width: 600px) {
   html:not(.tv) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+@keyframes menu-in { from { transform: translateX(100%); } to { transform: none; } }
 
 /* ---------- globe (never shown on TV) ---------- */
 .globe-view {

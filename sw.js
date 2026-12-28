@@ -1,4 +1,4 @@
-const CACHE = 'rafeeq-v16';
+const CACHE = 'rafeeq-v17';
 const STATIC = [
   '/',
   '/index.html',
@@ -20,7 +20,7 @@ const STATIC = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 

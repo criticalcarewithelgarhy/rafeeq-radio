@@ -72,13 +72,33 @@
       b.addEventListener("click", function () { openCat(c.id, true); });
       box.appendChild(b);
     });
+    /* On a phone the header tools live at the end of the menu. */
+    var tools = el("div", "menu-tools phone-only");
+    [["prayer-toggle", "مدينة الصلاة"], ["alarm-toggle", "المنبه"], ["textsize", "حجم الخط"], ["fullscreen", "ملء الشاشة"]].forEach(function (t) {
+      if (t[0] === "fullscreen" && !document.fullscreenEnabled) return;
+      var b = el("button", "chip", t[1]);
+      b.dataset.action = t[0];
+      tools.appendChild(b);
+    });
+    box.appendChild(tools);
+  }
+
+  /* ---------- phone menu ---------- */
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    $("menu-shade").hidden = !open;
+    $("btn-menu").setAttribute("aria-expanded", String(open));
+  }
+  function setParent(p) {
+    state.parent = p;
+    $("btn-back").hidden = !p || isTvLayout; // the TV remote has its own back key
   }
 
   function catMeta(id) { return Sources.categories.filter(function (c) { return c.id === id; })[0]; }
 
   function openCat(id, focusList) {
     state.cat = id;
-    state.parent = null;
+    setParent(null);
     showLocalFilter(false);
     var meta = catMeta(id);
     Array.prototype.forEach.call(document.querySelectorAll(".cat"), function (b) {
@@ -224,7 +244,7 @@
 
   function openFolderItem(it) {
     var meta = catMeta(state.cat);
-    state.parent = { cat: state.cat, items: state.folderItems, focusId: it.id, scroll: $("grid").scrollTop };
+    setParent({ cat: state.cat, items: state.folderItems, focusId: it.id, scroll: $("grid").scrollTop });
     state.view = "stations";
     $("list-title").textContent = it.label;
     $("list-sub").textContent = meta.name + (it.group === "arab" && it.kind === "genre" ? "" : " · " + fmt(it.count) + " محطة") + " · رجوع للعودة";
@@ -244,7 +264,7 @@
   function backToFolder() {
     showLocalFilter(false);
     var p = state.parent;
-    state.parent = null;
+    setParent(null);
     state.view = "folder";
     state.loadingToken++;
     var meta = catMeta(p.cat);
@@ -540,6 +560,14 @@
   /* ---------- actions ---------- */
   function doAction(name) {
     if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast("اختر محطة أولاً"); }
+    if (name === "menu") setMenu(!document.body.classList.contains("menu-open"));
+    if (name === "menu-close") setMenu(false);
+    if (name === "folder-back" && state.parent) backToFolder();
+    if (name === "now-more") $("btn-more").setAttribute("aria-expanded", String($("now").classList.toggle("more")));
+    if (name === "fullscreen") {
+      var fs = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (fs && fs.catch) fs.catch(function () { toast("ملء الشاشة غير متاح"); });
+    }
     if (name === "fav-current") toggleFavorite();
     if (name === "sleep") cycleSleep();
     if (name === "screen-off") ScreenUI.screenOff(true);
@@ -622,6 +650,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
     if (b) { Nav.focus(b); doAction(b.dataset.action); }
+    if (e.target.closest(".cats button")) setMenu(false);
   });
   document.addEventListener("mouseover", function (e) {
     var t = e.target.closest(".st, .cat, .focusable");
@@ -650,6 +679,7 @@
   function back() {
     var foc = Nav.current();
     if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return; }
+    if (document.body.classList.contains("menu-open")) { setMenu(false); return; }
     if (state.parent && foc && !foc.classList.contains("cat")) { backToFolder(); return; }
     if (foc && !foc.classList.contains("cat")) {
       Nav.focus(document.querySelector(".cat.active") || document.querySelector(".cat"));
