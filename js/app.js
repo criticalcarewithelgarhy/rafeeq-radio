@@ -65,6 +65,7 @@
     var box = $("cats");
     Sources.categories.forEach(function (c) {
       if (c.id === "globe" && !hasGlobe) return;
+      if (c.id === "search" && !isTvLayout) return; // the header has the search box
       var b = el("button", "cat");
       b.dataset.cat = c.id;
       b.appendChild(el("span", "ico", c.ico));
