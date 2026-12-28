@@ -209,6 +209,16 @@
   }
 
   /* ---------- station grid ---------- */
+  var healthData = {}; // station id -> { ok }, filled once at startup
+  var playedOk = {};   // stations that played here this session; overrides healthData
+  function isDead(id) { return !playedOk[id] && !!healthData[id] && !healthData[id].ok; }
+  function markWorking(id) {
+    playedOk[id] = true;
+    Store.clearBroken(id);
+    var card = $("grid").querySelector('.st[data-id="' + id.replace(/"/g, "") + '"]');
+    if (card) card.classList.remove("broken");
+  }
+
   function renderList(stations, emptyText) {
     var grid = $("grid"), empty = $("empty");
     grid.textContent = "";
@@ -229,7 +239,7 @@
       card.appendChild(meta);
       var fi = favIndex(s.id);
       if (fi >= 0 && fi < 9) card.appendChild(el("span", "fav-num", "★ " + (fi + 1)));
-      if (Store.isBroken(s.id)) card.classList.add("broken");
+      if (Store.isBroken(s.id) || isDead(s.id)) card.classList.add("broken");
       if (playing && playing.id === s.id) card.classList.add("playing");
       card.addEventListener("click", function () { playStation(s); });
       grid.appendChild(card);
@@ -333,7 +343,7 @@
 
   Player.on(function (st, info) {
     var s = info.station, status = $("now-status");
-    if (st === "sleep") { updateSleep(info); refreshControls(); return; }
+    if (st === "sleep") { ScreenUI.updateSleep(info); if (info.fired) toast("انتهى مؤقت النوم · تصبح على خير"); refreshControls(); return; }
     document.body.classList.toggle("playing-on", st === "playing");
     status.classList.toggle("err", st === "error" || st === "blocked");
     if (s) {
@@ -342,14 +352,13 @@
       paintLogo($("now-art"), s);
     }
     if (st === "connecting") status.textContent = info.of > 1 ? "جارِ الاتصال… (رابط " + info.attempt + " من " + info.of + ")" : "جارِ الاتصال…";
-    if (st === "playing") { status.textContent = "يعمل الآن · " + (s.tags || ""); Store.clearBroken(s.id); startNowPlayingPoll(s); }
+    if (st === "playing") { status.textContent = "يعمل الآن · " + (s.tags || ""); markWorking(s.id); NowPlaying.start(s); }
     if (st === "buffering") status.textContent = "الإشارة ضعيفة… جارِ التحميل";
-    if (st === "paused") { status.textContent = "متوقف مؤقتاً · اضغط تشغيل"; stopNowPlayingPoll(); }
-    if (st === "stopped") { status.textContent = "متوقف"; stopNowPlayingPoll(); }
+    if (st === "paused") { status.textContent = "متوقف مؤقتاً · اضغط تشغيل"; NowPlaying.stop(); }
+    if (st === "stopped") { status.textContent = "متوقف"; NowPlaying.stop(); }
     if (st === "blocked") status.textContent = "المتصفح منع التشغيل التلقائي. اضغط تشغيل.";
-    if (st === "connecting") stopNowPlayingPoll();
-    if (st === "playing") { updateMediaSession(s, "playing"); }
-    if (st === "paused" || st === "stopped") { if (navigator.mediaSession) { try { navigator.mediaSession.playbackState = "paused"; } catch(e){} } }
+    if (st === "connecting") NowPlaying.stop();
+    if (st === "paused" || st === "stopped") NowPlaying.setPaused();
     if (st === "error") {
       status.textContent = "هذه المحطة لا تعمل الآن. جرّب محطة أخرى.";
       Store.markBroken(s.id);
@@ -369,62 +378,9 @@
   }
 
   /* ---------- sleep timer ---------- */
-  var SLEEP_STEPS = [0, 15, 30, 60, 90, 120, 180], sleepStep = 0, sleepTick;
   function cycleSleep() {
-    sleepStep = (sleepStep + 1) % SLEEP_STEPS.length;
-    var m = SLEEP_STEPS[sleepStep];
-    Player.setSleep(m);
+    var m = ScreenUI.cycleSleep();
     toast(m ? "سيتوقف الراديو بعد " + m + " دقيقة" : "تم إلغاء مؤقت النوم");
-  }
-  function updateSleep(info) {
-    var badge = $("sleep-badge"), btn = $("btn-sleep");
-    clearInterval(sleepTick);
-    if (!info.minutes) {
-      badge.hidden = true; btn.textContent = "مؤقت النوم"; btn.classList.remove("on"); sleepStep = 0;
-      if (info.fired) toast("انتهى مؤقت النوم · تصبح على خير");
-      return;
-    }
-    btn.classList.add("on");
-    function tick() {
-      var mins = Math.ceil(Player.sleepRemaining() / 60e3);
-      badge.hidden = false; badge.textContent = "⏾ " + mins + " د";
-      btn.textContent = "مؤقت النوم · " + mins + " د";
-    }
-    tick(); sleepTick = setInterval(tick, 15000);
-  }
-
-  /* ---------- screen off (protects OLED, keeps audio) ---------- */
-  var soTimer;
-  function screenOff(on) {
-    var so = $("screen-off");
-    so.hidden = !on;
-    clearInterval(soTimer);
-    if (!on) return;
-    function drift() {
-      var c = $("so-clock"), d = new Date();
-      c.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
-      c.style.top = (10 + Math.random() * 70) + "%";
-      c.style.left = (10 + Math.random() * 70) + "%";
-    }
-    drift(); soTimer = setInterval(drift, 60000);
-  }
-
-  /* ---------- clock & text size ---------- */
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  var lastCheckedMinute = -1;
-  function clock() {
-    var d = new Date();
-    $("clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
-    var currentMinute = d.getHours() * 60 + d.getMinutes();
-    if (currentMinute !== lastCheckedMinute) {
-      lastCheckedMinute = currentMinute;
-      Alarm.check(fireAlarm);
-      updatePrayerDisplay();
-    }
-  }
-  function applyTextSize(big) {
-    document.documentElement.classList.toggle("big", big);
-    $("btn-textsize").textContent = big ? "خط عادي" : "تكبير الخط";
   }
 
   /* ---------- local filter (folder station lists) ---------- */
@@ -535,8 +491,8 @@
     if (name === "toggle") { if (Player.current()) Player.toggle(); else toast("اختر محطة أولاً"); }
     if (name === "fav-current") toggleFavorite();
     if (name === "sleep") cycleSleep();
-    if (name === "screen-off") screenOff(true);
-    if (name === "textsize") { var big = !document.documentElement.classList.contains("big"); Store.set("big", big); applyTextSize(big); }
+    if (name === "screen-off") ScreenUI.screenOff(true);
+    if (name === "textsize") { var big = !document.documentElement.classList.contains("big"); Store.set("big", big); ScreenUI.applyTextSize(big); }
     if (name === "do-search") runSearch();
     if (name === "search-clear") {
       $("search-input").value = "";
@@ -642,7 +598,7 @@
   var exitArmed = 0;
   function back() {
     var foc = Nav.current();
-    if (!$("screen-off").hidden) { screenOff(false); return; }
+    if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return; }
     if (state.parent && foc && !foc.classList.contains("cat")) { backToFolder(); return; }
     if (foc && !foc.classList.contains("cat")) {
       Nav.focus(document.querySelector(".cat.active") || document.querySelector(".cat"));
@@ -664,7 +620,7 @@
   document.addEventListener("keydown", function (e) {
     var k = e.keyCode, foc = Nav.current(), inInput = document.activeElement && document.activeElement.tagName === "INPUT";
 
-    if (!$("screen-off").hidden) { e.preventDefault(); screenOff(false); return; }
+    if (!$("screen-off").hidden) { e.preventDefault(); ScreenUI.screenOff(false); return; }
 
     if (inInput) {
       if (k === KEY.ENTER) { e.preventDefault(); runSearch(); return; }
@@ -689,7 +645,7 @@
       case KEY.BACK: case KEY.ESC: case KEY.BKSP: e.preventDefault(); back(); break;
       case KEY.RED: toggleFavorite(); break;
       case KEY.GREEN: cycleSleep(); break;
-      case KEY.YELLOW: screenOff(true); break;
+      case KEY.YELLOW: ScreenUI.screenOff(true); break;
       case KEY.BLUE: openCat("search", true); break;
       case KEY.CH_UP: case KEY.PGUP: e.preventDefault(); stepStation(-1); break;
       case KEY.CH_DOWN: case KEY.PGDN: e.preventDefault(); stepStation(1); break;
@@ -715,69 +671,6 @@
     });
   }
 
-  /* ---------- ICY now-playing poll ---------- */
-  var icyTimer = null, icyTitle = "", icyArtist = "";
-
-  function pollNowPlaying(station) {
-    var url = station.urls && station.urls[0];
-    if (!url) return;
-    var s = Player.current();
-    if (!s || s.id !== station.id) return;
-    var apiUrl = "https://radioproxy.elgarhy.uk/nowplaying?url=" + encodeURIComponent(url);
-    fetch(apiUrl).then(function (r) { return r.json(); }).then(function (d) {
-      var cur = Player.current();
-      if (!cur || cur.id !== station.id) return;
-      icyTitle  = d.title  || "";
-      icyArtist = d.artist || "";
-      if (icyTitle) {
-        var display = icyArtist ? icyArtist + " — " + icyTitle : icyTitle;
-        $("now-status").textContent = "♪ " + display;
-        $("now-status").classList.remove("err");
-        updateMediaSession(cur, "playing");
-      }
-    }).catch(function () {});
-  }
-
-  function startNowPlayingPoll(station) {
-    stopNowPlayingPoll();
-    icyTitle = ""; icyArtist = "";
-    pollNowPlaying(station);
-    icyTimer = setInterval(function () { pollNowPlaying(station); }, 30000);
-  }
-
-  function stopNowPlayingPoll() {
-    clearInterval(icyTimer);
-    icyTimer = null;
-    icyTitle = ""; icyArtist = "";
-  }
-
-  /* ---------- Media Session (lock-screen controls) ---------- */
-  function updateMediaSession(station, playState) {
-    if (!navigator.mediaSession) return;
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: icyTitle  || station.name,
-        artist: icyArtist || station.tags || "بث مباشر",
-        album: station.name,
-        artwork: station.logo
-          ? [{ src: station.logo, sizes: "512x512" }]
-          : [{ src: "/assets/icon.png", sizes: "192x192", type: "image/png" }]
-      });
-      navigator.mediaSession.playbackState = playState || "playing";
-    } catch (e) {}
-  }
-
-  function setupMediaSession() {
-    if (!navigator.mediaSession) return;
-    try {
-      navigator.mediaSession.setActionHandler("play", function () { Player.resume(); });
-      navigator.mediaSession.setActionHandler("pause", function () { Player.pause(); });
-      navigator.mediaSession.setActionHandler("stop", function () { Player.stop(); });
-      navigator.mediaSession.setActionHandler("previoustrack", function () { stepStation(-1); });
-      navigator.mediaSession.setActionHandler("nexttrack", function () { stepStation(1); });
-    } catch (e) {}
-  }
-
   /* ---------- prayer pause checkbox ---------- */
   $("prayer-pause").addEventListener("change", function () {
     Store.set("prayer_pause", $("prayer-pause").checked);
@@ -788,11 +681,11 @@
   /* ---------- start ---------- */
   renderCats();
   showStats();
-  applyTextSize(!!Store.get("big", false));
+  ScreenUI.applyTextSize(!!Store.get("big", false));
 
   updateAlarmBadge();
   updatePrayerDisplay();
-  clock(); setInterval(clock, 10000);
+  ScreenUI.startClock(function () { Alarm.check(fireAlarm); updatePrayerDisplay(); });
   var last = Store.lastStation();
   if (last) {
     $("now-name").textContent = last.name;
@@ -801,7 +694,7 @@
     Player.prime(last);
   }
   updateFavButton();
-  setupMediaSession();
+  NowPlaying.setupControls(stepStation);
 
   /* Shareable link: #s=<station-id> — resolve and prime/play the station. */
   var hashMatch = location.hash && location.hash.match(/^#s=([^&]+)/);
@@ -824,31 +717,17 @@
   openCat(Store.favorites().length ? "fav" : "quran", true);
 
   /* Station health: fetch once at startup, dim confirmed-dead stations. */
-  var healthData = {};
   fetch("https://radioproxy.elgarhy.uk/station-health")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       healthData = d.stations || {};
       /* Mark any already-rendered cards that are confirmed dead */
       Object.keys(healthData).forEach(function (id) {
-        if (!healthData[id].ok) {
+        if (isDead(id)) {
           var card = $("grid").querySelector('.st[data-id="' + id.replace(/"/g, "") + '"]');
           if (card) card.classList.add("broken");
         }
       });
     })
     .catch(function () {});
-
-  /* Apply health data when renderList builds new cards */
-  var _origRenderList = renderList;
-  renderList = function (stations, emptyText) {
-    _origRenderList(stations, emptyText);
-    if (!stations || !Object.keys(healthData).length) return;
-    stations.forEach(function (s) {
-      if (healthData[s.id] && !healthData[s.id].ok) {
-        var card = $("grid").querySelector('.st[data-id="' + s.id.replace(/"/g, "") + '"]');
-        if (card) card.classList.add("broken");
-      }
-    });
-  };
 })();
