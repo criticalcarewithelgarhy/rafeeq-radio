@@ -554,13 +554,30 @@
   }
 
   function populatePrayerCitySelect() {
-    var sel = $("prayer-city");
-    if (sel.options.length > 0) return; /* already populated */
-    Prayer.CITIES.forEach(function (c) {
+    var sel = $("prayer-city"), geo = Store.get("prayer_geo", null);
+    sel.textContent = "";
+    (geo ? [geo] : []).concat(Prayer.CITIES).forEach(function (c) {
       var opt = document.createElement("option");
       opt.value = c.id;
       opt.textContent = c.name;
       sel.appendChild(opt);
+    });
+    $("btn-locate").hidden = isTvLayout || !Prayer.canLocate();
+  }
+
+  function locatePrayer() {
+    var btn = $("btn-locate");
+    btn.disabled = true;
+    toast("جارِ تحديد موقعك…");
+    Prayer.locate().then(function (place) {
+      btn.disabled = false;
+      $("prayer-panel").hidden = true;
+      updatePrayerDisplay();
+      toast("مواقيت الصلاة حسب " + place.name);
+    }, function (err) {
+      btn.disabled = false;
+      toast(err && err.code === 1 ? "لم يُسمح بالموقع. اسمح به من إعدادات المتصفح أو اختر مدينة."
+                                  : "تعذّر تحديد الموقع. فعّل خدمة الموقع أو اختر مدينة.");
     });
   }
 
@@ -649,6 +666,7 @@
         if (cityId) $("prayer-city").value = cityId;
       }
     }
+    if (name === "prayer-locate") locatePrayer();
     if (name === "prayer-close") {
       var selCity = $("prayer-city").value;
       if (selCity) Prayer.setCity(selCity);

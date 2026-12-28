@@ -70,8 +70,8 @@
     var m = METHODS[method] || METHODS.mwl;
 
     var duhr = 12 + tz - lng / 15 - eqT;
-    var sunrise = duhr - hourAngle(lat, decl, -0.8333);
-    var maghrib = duhr + hourAngle(lat, decl, -0.8333);
+    var sunrise = duhr - hourAngle(lat, decl, 0.8333);
+    var maghrib = duhr + hourAngle(lat, decl, 0.8333);
     var fajr    = duhr - hourAngle(lat, decl, m.fajrAngle);
     var asr     = duhr + asrHourAngle(lat, decl);
     var isha;
@@ -92,27 +92,30 @@
   }
 
   /* ---------- City list ---------- */
+  /* zone gives the real UTC offset, summer time included. tz is only a fallback for
+     browsers that do not know the zone. Casablanca has no zone on purpose: Morocco moved to
+     permanent UTC+0 on 2026-09-20 and many devices still have the old rule. */
 
   var CITIES = [
-    { id: "cairo",      name: "القاهرة",       lat: 30.0444,  lng: 31.2357,  tz: 2,  method: "egypt" },
-    { id: "riyadh",     name: "الرياض",         lat: 24.6877,  lng: 46.7219,  tz: 3,  method: "umm_alqura" },
-    { id: "dubai",      name: "دبي",            lat: 25.2048,  lng: 55.2708,  tz: 4,  method: "mwl" },
-    { id: "abudhabi",   name: "أبوظبي",         lat: 24.4539,  lng: 54.3773,  tz: 4,  method: "mwl" },
-    { id: "kuwait",     name: "الكويت",          lat: 29.3759,  lng: 47.9774,  tz: 3,  method: "mwl" },
-    { id: "amman",      name: "عمّان",           lat: 31.9539,  lng: 35.9106,  tz: 2,  method: "mwl" },
-    { id: "beirut",     name: "بيروت",           lat: 33.8938,  lng: 35.5018,  tz: 2,  method: "mwl" },
-    { id: "damascus",   name: "دمشق",            lat: 33.5138,  lng: 36.2765,  tz: 2,  method: "mwl" },
-    { id: "baghdad",    name: "بغداد",           lat: 33.3406,  lng: 44.4009,  tz: 3,  method: "mwl" },
-    { id: "doha",       name: "الدوحة",          lat: 25.2854,  lng: 51.5310,  tz: 3,  method: "mwl" },
-    { id: "manama",     name: "المنامة",          lat: 26.2235,  lng: 50.5876,  tz: 3,  method: "mwl" },
-    { id: "muscat",     name: "مسقط",            lat: 23.5880,  lng: 58.3829,  tz: 4,  method: "mwl" },
-    { id: "sanaa",      name: "صنعاء",           lat: 15.3694,  lng: 44.1910,  tz: 3,  method: "mwl" },
-    { id: "tripoli",    name: "طرابلس",          lat: 32.8872,  lng: 13.1913,  tz: 2,  method: "mwl" },
-    { id: "tunis",      name: "تونس",            lat: 36.8065,  lng: 10.1815,  tz: 1,  method: "mwl" },
-    { id: "algiers",    name: "الجزائر",          lat: 36.7372,  lng: 3.0865,   tz: 1,  method: "mwl" },
+    { id: "cairo",      name: "القاهرة",       lat: 30.0444,  lng: 31.2357,  tz: 2, zone: "Africa/Cairo",  method: "egypt" },
+    { id: "riyadh",     name: "الرياض",         lat: 24.6877,  lng: 46.7219,  tz: 3, zone: "Asia/Riyadh",  method: "umm_alqura" },
+    { id: "dubai",      name: "دبي",            lat: 25.2048,  lng: 55.2708,  tz: 4, zone: "Asia/Dubai",  method: "mwl" },
+    { id: "abudhabi",   name: "أبوظبي",         lat: 24.4539,  lng: 54.3773,  tz: 4, zone: "Asia/Dubai",  method: "mwl" },
+    { id: "kuwait",     name: "الكويت",          lat: 29.3759,  lng: 47.9774,  tz: 3, zone: "Asia/Kuwait",  method: "mwl" },
+    { id: "amman",      name: "عمّان",           lat: 31.9539,  lng: 35.9106,  tz: 3, zone: "Asia/Amman",  method: "mwl" },
+    { id: "beirut",     name: "بيروت",           lat: 33.8938,  lng: 35.5018,  tz: 2, zone: "Asia/Beirut",  method: "mwl" },
+    { id: "damascus",   name: "دمشق",            lat: 33.5138,  lng: 36.2765,  tz: 3, zone: "Asia/Damascus",  method: "mwl" },
+    { id: "baghdad",    name: "بغداد",           lat: 33.3406,  lng: 44.4009,  tz: 3, zone: "Asia/Baghdad",  method: "mwl" },
+    { id: "doha",       name: "الدوحة",          lat: 25.2854,  lng: 51.5310,  tz: 3, zone: "Asia/Qatar",  method: "mwl" },
+    { id: "manama",     name: "المنامة",          lat: 26.2235,  lng: 50.5876,  tz: 3, zone: "Asia/Bahrain",  method: "mwl" },
+    { id: "muscat",     name: "مسقط",            lat: 23.5880,  lng: 58.3829,  tz: 4, zone: "Asia/Muscat",  method: "mwl" },
+    { id: "sanaa",      name: "صنعاء",           lat: 15.3694,  lng: 44.1910,  tz: 3, zone: "Asia/Aden",  method: "mwl" },
+    { id: "tripoli",    name: "طرابلس",          lat: 32.8872,  lng: 13.1913,  tz: 2, zone: "Africa/Tripoli",  method: "mwl" },
+    { id: "tunis",      name: "تونس",            lat: 36.8065,  lng: 10.1815,  tz: 1, zone: "Africa/Tunis",  method: "mwl" },
+    { id: "algiers",    name: "الجزائر",          lat: 36.7372,  lng: 3.0865,   tz: 1, zone: "Africa/Algiers",  method: "mwl" },
     { id: "casablanca", name: "الدار البيضاء",   lat: 33.5731,  lng: -7.5898,  tz: 0,  method: "mwl" },
-    { id: "khartoum",   name: "الخرطوم",          lat: 15.5007,  lng: 32.5599,  tz: 3,  method: "mwl" },
-    { id: "mogadishu",  name: "مقديشو",           lat: 2.0469,   lng: 45.3182,  tz: 3,  method: "mwl" }
+    { id: "khartoum",   name: "الخرطوم",          lat: 15.5007,  lng: 32.5599,  tz: 2, zone: "Africa/Khartoum",  method: "mwl" },
+    { id: "mogadishu",  name: "مقديشو",           lat: 2.0469,   lng: 45.3182,  tz: 3, zone: "Africa/Mogadishu",  method: "mwl" }
   ];
 
   var NAMES = {
@@ -124,7 +127,55 @@
     isha:    "\u0627\u0644\u0639\u0634\u0627\u0621"
   };
 
+  /* UTC offset of a time zone, in hours, at a given moment. */
+  function zoneOffset(city, date) {
+    if (!city.zone && typeof city.tz === "number") return city.tz;
+    try {
+      var p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: city.zone, hour12: false, year: "numeric", month: "numeric",
+        day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(date)
+        .forEach(function (x) { p[x.type] = parseInt(x.value, 10); });
+      var there = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+      var offset = Math.round((there - date.getTime()) / 60000) / 60;
+      return Math.round(offset * 4) / 4; // zones are whole quarter hours
+    } catch (e) {
+      return typeof city.tz === "number" ? city.tz : -date.getTimezoneOffset() / 60;
+    }
+  }
+
+  function timesFor(city, date) {
+    var noon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+    return calcTimes(date, city.lat, city.lng, zoneOffset(city, noon), city.method);
+  }
+
+  /* The clock in the city, as a Date whose local fields (hours, day…) are the city's. */
+  function nowIn(city) {
+    var now = new Date();
+    return new Date(now.getTime() + (zoneOffset(city, now) * 60 + now.getTimezoneOffset()) * 60000);
+  }
+
+  function distanceKm(a, b) {
+    var h = Math.pow(Math.sin((b.lat - a.lat) * DEG / 2), 2) +
+            Math.cos(a.lat * DEG) * Math.cos(b.lat * DEG) * Math.pow(Math.sin((b.lng - a.lng) * DEG / 2), 2);
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  /* A place built from the device's position. The country (and so the official method)
+     is taken from the device's time zone: nothing is sent anywhere. */
+  function placeFromPosition(lat, lng) {
+    var zone = "";
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    var place = { id: "geo", lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, // about 1 km
+                  tz: -new Date().getTimezoneOffset() / 60, zone: zone,
+                  method: zone === "Africa/Cairo" ? "egypt" : zone === "Asia/Riyadh" ? "umm_alqura" : "mwl" };
+    var near = null, best = 60;
+    CITIES.forEach(function (c) { var d = distanceKm(place, c); if (d < best) { best = d; near = c; } });
+    place.name = "موقعي" + (near ? " (" + near.name + ")" : "");
+    return place;
+  }
+
   function findCity(id) {
+    if (id === "geo") return Store.get("prayer_geo", null);
     for (var i = 0; i < CITIES.length; i++) {
       if (CITIES[i].id === id) return CITIES[i];
     }
@@ -148,14 +199,14 @@
     getTimes: function (cityId, date) {
       var city = findCity(cityId);
       if (!city) return null;
-      return calcTimes(date || new Date(), city.lat, city.lng, city.tz, city.method);
+      return timesFor(city, date || nowIn(city));
     },
 
     getNext: function (cityId) {
       var city = findCity(cityId);
       if (!city) return null;
-      var now = new Date();
-      var times = calcTimes(now, city.lat, city.lng, city.tz, city.method);
+      var now = nowIn(city);
+      var times = timesFor(city, now);
       var nowMinutes = now.getHours() * 60 + now.getMinutes();
       var keys = ["fajr", "sunrise", "duhr", "asr", "maghrib", "isha"];
       for (var i = 0; i < keys.length; i++) {
@@ -168,7 +219,7 @@
       }
       /* Past Isha: return tomorrow's Fajr */
       var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      var tomorrowTimes = calcTimes(tomorrow, city.lat, city.lng, city.tz, city.method);
+      var tomorrowTimes = timesFor(city, tomorrow);
       var fajrMin = hhmmToMinutes(tomorrowTimes.fajr);
       var minutesUntilMidnight = 24 * 60 - nowMinutes;
       return { key: "fajr", name: NAMES.fajr, time: tomorrowTimes.fajr, minutes: minutesUntilMidnight + fajrMin };
@@ -185,6 +236,20 @@
 
     setCity: function (id) {
       Store.set("prayer_city", id);
+    },
+
+    canLocate: function () { return !!navigator.geolocation && window.isSecureContext !== false; },
+
+    /* Asks for the device's position (the browser shows its permission prompt) and uses it. */
+    locate: function () {
+      return new Promise(function (resolve, reject) {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var place = placeFromPosition(pos.coords.latitude, pos.coords.longitude);
+          Store.set("prayer_geo", place);
+          Store.set("prayer_city", "geo");
+          resolve(place);
+        }, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
+      });
     },
 
     toArabicNum: toArabicNum
