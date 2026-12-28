@@ -559,6 +559,12 @@
     return String(n).replace(/\d/g, function (d) { return "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669"[d]; });
   }
 
+  /* 135 -> "٢ س ١٥ د" */
+  function duration(minutes) {
+    var h = Math.floor(minutes / 60), m = minutes % 60;
+    return (h ? toArabicNum(h) + " س" : "") + (h && m ? " " : "") + (m || !h ? toArabicNum(m) + " د" : "");
+  }
+
   function updatePrayerDisplay() {
     var cityId = Prayer.currentCityId();
     var btn = $("btn-prayer"), next = $("prayer-next");
@@ -574,8 +580,7 @@
     /* Format: "العصر ١٥:٣٢ · ٤٥ د" */
     var parts = info.time.split(":");
     var timeAr = toArabicNum(parts[0]) + ":" + toArabicNum(parts[1]);
-    var minsAr = toArabicNum(info.minutes);
-    next.textContent = info.name + " " + timeAr + " \u00B7 " + minsAr + " \u062f";
+    next.textContent = info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
 
@@ -597,8 +602,7 @@
       var row = el("div", "pt-row" + (p.next ? " next" : ""));
       row.appendChild(el("span", "pt-name", p.name));
       if (p.next) {
-        var h = Math.floor(p.minutes / 60), m = p.minutes % 60;
-        row.appendChild(el("span", "pt-left", "بعد " + (h ? toArabicNum(h) + " س " : "") + (m || !h ? toArabicNum(m) + " د" : "")));
+        row.appendChild(el("span", "pt-left", "بعد " + duration(p.minutes)));
       }
       row.appendChild(el("span", "pt-time", toArabicNum(p.time)));
       box.appendChild(row);

@@ -13,6 +13,11 @@
   /* Every change in the native player lands here, including the notification's next button. */
   window.RafeeqPlayerEvent = function (st, info) {
     sleepEnds = info.sleepEnds || 0;
+    if (st === "title") { // "Artist - Song", read from the stream itself
+      var cut = (info.title || "").indexOf(" - ");
+      NowPlaying.show(cut > 0 ? info.title.slice(cut + 3).trim() : (info.title || "").trim(), cut > 0 ? info.title.slice(0, cut).trim() : "");
+      return;
+    }
     if (st !== "sleep") {
       state = st;
       current = st === "stopped" ? null : info.station || current;

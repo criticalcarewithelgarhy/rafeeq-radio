@@ -12,6 +12,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -19,6 +20,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -75,13 +77,14 @@ class RadioEngine private constructor(private val app: Context) {
         }
         override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
             when (seekCommand) {
-                COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> step(1)
-                COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> step(-1)
+                COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> this@RadioEngine.step(1)
+                COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> this@RadioEngine.step(-1)
             }
             return Futures.immediateVoidFuture()
         }
         override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-            if (playWhenReady) resume() else pause()
+            // Qualified: a bare pause() here is the player's own and would call this again, forever.
+            if (playWhenReady) this@RadioEngine.resume() else this@RadioEngine.pause()
             return Futures.immediateVoidFuture()
         }
         override fun handleStop(): ListenableFuture<*> {
@@ -132,6 +135,13 @@ class RadioEngine private constructor(private val app: Context) {
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (!playWhenReady && station != null && state != "error" && state != "stopped") { clearTimers(); emit("paused") }
+            }
+            /** Song titles sent inside the stream. */
+            override fun onMetadata(metadata: Metadata) {
+                for (i in 0 until metadata.length()) {
+                    val title = (metadata[i] as? IcyInfo)?.title ?: continue
+                    listener?.invoke("title", JSONObject().put("title", title).put("sleepEnds", sleepEnds))
+                }
             }
             override fun onPlayerError(error: PlaybackException) = recover()
         })

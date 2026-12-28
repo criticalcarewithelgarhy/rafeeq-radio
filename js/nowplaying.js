@@ -8,6 +8,7 @@
 
   /* ---------- ICY now-playing poll ---------- */
   function poll(station) {
+    if (window.RafeeqNative) return; // the Android player reads titles from the stream
     var url = station.urls && station.urls[0];
     if (!url) return;
     var s = Player.current();
@@ -15,15 +16,18 @@
     fetch(API + encodeURIComponent(url)).then(function (r) { return r.json(); }).then(function (d) {
       var cur = Player.current();
       if (!cur || cur.id !== station.id) return;
-      icyTitle  = d.title  || "";
-      icyArtist = d.artist || "";
-      if (icyTitle) {
-        var status = document.getElementById("now-status");
-        status.textContent = "♪ " + (icyArtist ? icyArtist + " — " + icyTitle : icyTitle);
-        status.classList.remove("err");
-        updateSession(cur);
-      }
+      show(d.title, d.artist);
     }).catch(function () {});
+  }
+
+  function show(title, artist) {
+    icyTitle = title || "";
+    icyArtist = artist || "";
+    if (!icyTitle) return;
+    var status = document.getElementById("now-status");
+    status.textContent = "♪ " + (icyArtist ? icyArtist + " — " + icyTitle : icyTitle);
+    status.classList.remove("err");
+    if (Player.current()) updateSession(Player.current());
   }
 
   function stop() {
@@ -58,6 +62,7 @@
     },
     /* Stop polling (also used while connecting to another station). */
     stop: stop,
+    show: show,
     setPaused: function () {
       if (!navigator.mediaSession) return;
       try { navigator.mediaSession.playbackState = "paused"; } catch (e) {}

@@ -8,7 +8,7 @@
   var LIB_HASH = "sha384-1uolMBZ25k3zJcNwCLEv49+L+m2dZudqAzsoSAJfQTzDCSBxJzrMuZ2dkp/5JKiT";
   /* NASA Blue Marble satellite tiles: free, no key, up to zoom level 8. */
   var TILES = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/";
-  var MAX_LEVEL = 8, MIN_ALT = 0.04, MAX_ALT = 3.5, LABEL_ALT = 1.3;
+  var MAX_LEVEL = 8, MIN_ALT = 0.04, MAX_ALT = 3.5, LABEL_ALT = 0.7;
   var START = { lat: 26, lng: 36, altitude: 2 };
   var SETTLE_MS = 600;
 
