@@ -544,6 +544,7 @@
     var minsAr = toArabicNum(info.minutes);
     next.textContent = info.name + " " + timeAr + " \u00B7 " + minsAr + " \u062f";
     next.hidden = false;
+    if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
 
     /* Prayer pause: if minutes === 0, pause player */
     var pauseChecked = Store.get("prayer_pause", false);
@@ -551,6 +552,24 @@
       Player.pause();
       toast(info.name + " \u2013 \u062a\u0648\u0642\u0641 \u0639\u0646\u062f \u0627\u0644\u0623\u0630\u0627\u0646");
     }
+  }
+
+  function renderPrayerTimes() {
+    var day = Prayer.getDay(Prayer.currentCityId()), box = $("pt-list");
+    if (!day) { $("prayer-times").hidden = true; return; }
+    $("pt-title").textContent = "مواقيت الصلاة · " + day.city;
+    try { $("pt-date").textContent = day.date.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }); } catch (e) {}
+    box.textContent = "";
+    day.items.forEach(function (p) {
+      var row = el("div", "pt-row" + (p.next ? " next" : ""));
+      row.appendChild(el("span", "pt-name", p.name));
+      if (p.next) {
+        var h = Math.floor(p.minutes / 60), m = p.minutes % 60;
+        row.appendChild(el("span", "pt-left", "بعد " + (h ? toArabicNum(h) + " س " : "") + (m || !h ? toArabicNum(m) + " د" : "")));
+      }
+      row.appendChild(el("span", "pt-time", toArabicNum(p.time)));
+      box.appendChild(row);
+    });
   }
 
   function populatePrayerCitySelect() {
@@ -655,6 +674,13 @@
       updateAlarmBadge();
       toast("\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0646\u0628\u0647");
     }
+    if (name === "prayer-times") {
+      var showTimes = $("prayer-times").hidden;
+      $("alarm-panel").hidden = $("prayer-panel").hidden = true;
+      $("prayer-times").hidden = !showTimes;
+      if (showTimes) renderPrayerTimes();
+    }
+    if (name === "prayer-toggle" || name === "alarm-toggle") $("prayer-times").hidden = true;
     if (name === "prayer-toggle") {
       var pPanel = $("prayer-panel");
       var pWasHidden = pPanel.hidden;
@@ -677,6 +703,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
     if (b) { Nav.focus(b); doAction(b.dataset.action); }
+    if (!e.target.closest("#prayer-times, #prayer-next")) $("prayer-times").hidden = true; // tap outside closes it
     if (e.target.closest(".cats button") && !e.target.closest(".font-ctl")) setMenu(false); // font buttons get pressed repeatedly
   });
   document.addEventListener("mouseover", function (e) {
@@ -717,6 +744,7 @@
     var foc = Nav.current();
     if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return; }
     if (document.body.classList.contains("menu-open")) { setMenu(false); return; }
+    if (!$("prayer-times").hidden) { $("prayer-times").hidden = true; return; }
     if (state.parent && foc && !foc.classList.contains("cat")) { backToFolder(); return; }
     if (foc && !foc.classList.contains("cat")) {
       Nav.focus(document.querySelector(".cat.active") || document.querySelector(".cat"));

@@ -225,6 +225,19 @@
       return { key: "fajr", name: NAMES.fajr, time: tomorrowTimes.fajr, minutes: minutesUntilMidnight + fajrMin };
     },
 
+    /* Today's six times in order, with the next one marked. After Isha that is tomorrow's Fajr. */
+    getDay: function (cityId) {
+      var city = findCity(cityId);
+      if (!city) return null;
+      var today = nowIn(city), times = timesFor(city, today), next = this.getNext(cityId);
+      var late = next.key === "fajr" && times.isha <= hoursToHHMM(today.getHours() + today.getMinutes() / 60);
+      return { city: city.name, date: today, items: ["fajr", "sunrise", "duhr", "asr", "maghrib", "isha"].map(function (k) {
+        var isNext = k === next.key;
+        return { key: k, name: NAMES[k] + (isNext && late ? " (غداً)" : ""), time: isNext ? next.time : times[k],
+                 next: isNext, minutes: isNext ? next.minutes : null };
+      }) };
+    },
+
     getCityName: function (id) {
       var city = findCity(id);
       return city ? city.name : "";

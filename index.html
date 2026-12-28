@@ -38,7 +38,7 @@
         <span id="sleep-badge" class="badge" hidden></span>
         <span id="alarm-badge" class="badge badge-alarm" hidden></span>
         <button class="chip focusable" id="btn-prayer" data-action="prayer-toggle" hidden>الصلاة</button>
-        <span id="prayer-next" class="prayer-next" hidden></span>
+        <button id="prayer-next" class="prayer-next focusable" data-action="prayer-times" aria-haspopup="true" hidden></button>
         <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle">منبه</button>
         <button class="chip focusable" id="btn-textsize" data-action="textsize">تكبير الخط</button>
         <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط">A−</button>
@@ -53,6 +53,14 @@
         </select>
         <button class="chip focusable" data-action="alarm-set">تعيين</button>
         <button class="chip focusable" data-action="alarm-cancel">إلغاء المنبه</button>
+      </div>
+      <div id="prayer-times" class="prayer-times" role="dialog" aria-labelledby="pt-title" hidden>
+        <div class="pt-head"><b id="pt-title"></b><span id="pt-date"></span></div>
+        <div id="pt-list"></div>
+        <div class="pt-foot">
+          <button class="chip focusable" data-action="prayer-toggle">تغيير المدينة</button>
+          <button class="chip focusable" data-action="prayer-times">إغلاق</button>
+        </div>
       </div>
       <div id="prayer-panel" class="prayer-panel" hidden>
         <button class="chip focusable" id="btn-locate" data-action="prayer-locate">📍 موقعي</button>

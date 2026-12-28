@@ -368,11 +368,32 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .8rem;
 }
 .badge-alarm { background: rgba(79,183,168,.15); color: var(--teal); border-color: rgba(79,183,168,.4); }
-.prayer-next { font-size: 1rem; color: var(--teal); white-space: nowrap; }
+.prayer-next {
+  font-size: 1rem; color: var(--teal); white-space: nowrap; cursor: pointer;
+  background: rgba(79,183,168,.12); border: 1px solid rgba(79,183,168,.4); border-radius: 2rem; padding: .35rem .9rem;
+}
+.prayer-times {
+  position: absolute; top: 4rem; left: 1rem; z-index: 30; width: 24rem; max-width: calc(100vw - 2rem);
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.2rem; box-shadow: 0 1rem 2.5rem rgba(0,0,0,.5);
+}
+.pt-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: .6rem; font-size: 1.1rem; }
+.pt-head span { font-size: .9rem; color: var(--ink-2); }
+.pt-row { display: flex; align-items: center; padding: .6rem .8rem; border-radius: .7rem; font-size: 1.15rem; }
+.pt-row .pt-name { flex: 1; }
+.pt-row .pt-left { font-size: .9rem; color: var(--teal); margin-left: 1rem; }
+.pt-row .pt-time { direction: ltr; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pt-row.next { background: rgba(79,183,168,.15); color: var(--teal); font-weight: 700; }
+.pt-foot { display: flex; justify-content: space-between; margin-top: .8rem; }
+.pt-foot .chip { margin: 0; }
 .prayer-opt { font-size: 1rem; color: var(--ink-2); display: flex; align-items: center; cursor: pointer; }
 .prayer-opt input { accent-color: var(--teal); margin-left: .4rem; }
 
 @media (max-width: 900px) {
+  html:not(.tv) .prayer-times {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; max-height: 85vh; overflow-y: auto;
+    border-radius: 1.2rem 1.2rem 0 0; border-bottom: 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+  html:not(.tv) .pt-foot .chip { font-size: .95rem; padding: .7rem 1.2rem; }
   html:not(.tv) .alarm-panel, html:not(.tv) .prayer-panel {
     position: fixed; bottom: 0; left: 0; right: 0; top: auto;
     border-radius: 1.2rem 1.2rem 0 0; border-bottom: 0;
