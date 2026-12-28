@@ -145,7 +145,21 @@
     });
   }
 
-  function openPlace(place) {
+  /* Tapping a place plays its first working station. If one fails, the next is tried. */
+  var AUTO_TRIES = 5, autoQueue = [];
+  function autoPlay(stations) {
+    var cur = Player.current();
+    if (cur && Player.isPlaying() && stations.some(function (s) { return s.id === cur.id; })) return;
+    var good = stations.filter(function (s) { return !Store.isBroken(s.id) && !isDead(s.id); });
+    playNextAuto((good.length ? good : stations).slice(0, AUTO_TRIES));
+  }
+  function playNextAuto(queue) {
+    if (!queue.length) return;
+    playStation(queue[0]); // clears autoQueue
+    autoQueue = queue.slice(1);
+  }
+
+  function openPlace(place, play) {
     var token = ++state.loadingToken;
     $("list-title").textContent = place.label;
     $("list-sub").textContent = "";
@@ -156,6 +170,7 @@
       setPaging(res);
       renderList(res.stations, "لا توجد محطات تعمل هنا الآن. جرّب مكاناً آخر.");
       $("list-sub").textContent = res.stations.length + (res.full ? "+" : "") + " محطة";
+      if (play) autoPlay(res.stations);
     }, function () {
       if (token === state.loadingToken) renderList([], "تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.");
     });
@@ -325,6 +340,7 @@
 
   /* ---------- playback ---------- */
   function playStation(s) {
+    autoQueue = [];
     Store.clearBroken(s.id);
     Store.setLastStation(s);
     Store.addRecent(s);
@@ -400,6 +416,8 @@
     }
     lastState = st;
     refreshControls();
+    if (st === "playing" || st === "stopped") autoQueue = [];
+    if (st === "error") playNextAuto(autoQueue);
   });
 
   var lastState = "idle";
@@ -521,7 +539,7 @@
 
   /* ---------- actions ---------- */
   function doAction(name) {
-    if (name === "toggle") { if (Player.current()) Player.toggle(); else toast("اختر محطة أولاً"); }
+    if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast("اختر محطة أولاً"); }
     if (name === "fav-current") toggleFavorite();
     if (name === "sleep") cycleSleep();
     if (name === "screen-off") ScreenUI.screenOff(true);

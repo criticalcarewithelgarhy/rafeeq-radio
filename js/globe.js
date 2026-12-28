@@ -68,19 +68,20 @@
     $("globe-label").textContent = place ? place.label : "حرّك الكرة أو اضغط على نقطة";
   }
 
-  function select(place, fly) {
+  /* tap = chosen on purpose (fly there and play); otherwise the globe just came to rest on it. */
+  function select(place, tap) {
     if (!place) return;
     var same = selected === place;
     selected = place;
     showLabel(place);
     var alt = globe.pointOfView().altitude;
-    if (fly) {
+    if (tap) {
       alt = Math.min(alt, 1.2);
       globe.pointOfView({ lat: place.lat, lng: place.lng, altitude: alt }, 700);
     }
     ringSize = Math.max(0.1, alt * 2); // degrees: looks the same size at any zoom
     globe.ringsData([{ lat: place.lat, lng: place.lng }]);
-    if (!same) onPick(place);
+    if (tap || !same) onPick(place, tap);
   }
 
   function tapped(coords) {
@@ -178,7 +179,7 @@
 
   window.GlobeView = {
     supported: supported,
-    /* Shows the globe. pickFn(place) runs when a new place is chosen. Rejects if it cannot load. */
+    /* Shows the globe. pickFn(place, tapped) runs when a place is chosen. Rejects if it cannot load. */
     show: function (pickFn) {
       visible = true;
       onPick = pickFn;
