@@ -22,14 +22,14 @@
   var CATEGORIES = [
     { id: "fav",       name: "المفضلة",          ico: "★" },
     { id: "recent",    name: "سمعتها مؤخراً",    ico: "↺", sub: "آخر 30 محطة شغّلتها" },
-    { id: "quran",     name: "القرآن الكريم",    ico: "۞" },
-    { id: "globe",     name: "الكرة الأرضية",    ico: "⊕", sub: "اضغط على أي مكان واسمع محطاته" },
+    { id: "top",       name: "الأكثر استماعاً",  ico: "▲", sub: "حول العالم" },
     { id: "arabic",    name: "الدول العربية",    ico: "ع", folder: true, sub: "محطات كل دولة عربية" },
     { id: "countries", name: "دول العالم",       ico: "◍", folder: true, sub: "الأكثر محطات أولاً" },
+    { id: "globe",     name: "الكرة الأرضية",    ico: "⊕", sub: "اضغط على أي مكان واسمع محطاته" },
     { id: "genres",    name: "الأنواع",          ico: "♫", folder: true, sub: "أنواع المحطات العربية ثم العالمية" },
+    { id: "quran",     name: "القرآن الكريم",    ico: "۞" },
     { id: "news",      name: "أخبار",            ico: "◆", sub: "إذاعات إخبارية بالعربية" },
     { id: "sport",     name: "رياضة",            ico: "◆", sub: "إذاعات رياضية بالعربية" },
-    { id: "top",       name: "الأكثر استماعاً",  ico: "▲", sub: "حول العالم" },
     { id: "search",    name: "بحث",              ico: "⌕" }
   ];
 
