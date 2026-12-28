@@ -1,61 +1,62 @@
 plugins {
     id "com.android.application"
-    id "kotlin-android"
-    id "dev.flutter.flutter-gradle-plugin"
+    id "org.jetbrains.kotlin.android"
 }
 
-def keystorePropertiesFile = rootProject.file("key.properties")
-def keystoreProperties = new Properties()
-def useReleaseKeys = keystorePropertiesFile.exists()
-if (useReleaseKeys) {
-    keystorePropertiesFile.withReader("UTF-8") { reader -> keystoreProperties.load(reader) }
+def keyFile = rootProject.file("key.properties")
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+/* The screens are the website's own files, copied from the repo root into the APK. */
+def webAssets = layout.buildDirectory.dir("generated/webAssets")
+def copyWeb = tasks.register("copyWeb", Sync) {
+    from(rootProject.projectDir.parentFile) { include "index.html", "css/**", "js/**", "assets/**", "data/**" }
+    into webAssets.map { it.dir("www") }
 }
 
 android {
     namespace "uk.elgarhy.rafeeq.radio"
-    compileSdk flutter.compileSdkVersion
-    ndkVersion "25.1.8937393"
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
+    compileSdk 35
 
     defaultConfig {
         applicationId "uk.elgarhy.rafeeq.radio"
         minSdk 23
-        targetSdk flutter.targetSdkVersion
-        versionCode flutter.versionCode
-        versionName flutter.versionName
+        targetSdk 35
+        versionCode 20
+        versionName "2.0.0"
     }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    sourceSets { main { assets.srcDir(webAssets) } }
 
     signingConfigs {
         release {
-            if (useReleaseKeys) {
-                keyAlias keystoreProperties["keyAlias"]
-                keyPassword keystoreProperties["keyPassword"]
-                storeFile file(keystoreProperties["storeFile"])
-                storePassword keystoreProperties["storePassword"]
+            if (keyFile.exists()) {
+                keyAlias keys["keyAlias"]
+                keyPassword keys["keyPassword"]
+                storeFile file(keys["storeFile"])
+                storePassword keys["storePassword"]
             }
         }
     }
-
     buildTypes {
         release {
-            signingConfig useReleaseKeys ? signingConfigs.release : signingConfigs.debug
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
-            shrinkResources false
         }
     }
 }
 
-flutter {
-    source "../.."
-}
+tasks.named("preBuild") { dependsOn copyWeb }
 
 dependencies {
+    implementation "androidx.activity:activity-ktx:1.9.3"
+    implementation "androidx.core:core-ktx:1.15.0"
+    implementation "androidx.webkit:webkit:1.12.1"
+    implementation "androidx.media3:media3-exoplayer:1.5.1"
+    implementation "androidx.media3:media3-exoplayer-hls:1.5.1"
+    implementation "androidx.media3:media3-session:1.5.1"
 }

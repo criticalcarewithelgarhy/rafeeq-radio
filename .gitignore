@@ -15,3 +15,5 @@ android/**/*.jks
 *.aab
 node_modules/
 www/
+android/app/build/
+shots/

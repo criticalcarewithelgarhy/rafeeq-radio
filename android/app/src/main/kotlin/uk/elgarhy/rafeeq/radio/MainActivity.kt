@@ -1,177 +1,167 @@
 package uk.elgarhy.rafeeq.radio
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.graphics.drawable.Icon
-import android.media.MediaMetadata
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
-import android.os.Build
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.webkit.WebViewAssetLoader
+import com.google.common.util.concurrent.ListenableFuture
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ObjectInputStream
 
-class MainActivity : FlutterActivity() {
+/** Shows the website's screens from the APK and connects them to [RadioEngine]. */
+class MainActivity : ComponentActivity() {
 
-    private lateinit var mediaSession: MediaSession
-    private lateinit var channel: MethodChannel
-    private val CHANNEL = "com.rafeeq.radio/media_session"
-    private val MEDIA_CHANNEL_ID = "rafeeq_media_controls"
-    private val MEDIA_NOTIF_ID = 9001
-    private val ACTION_TOGGLE = "uk.elgarhy.rafeeq.radio.TOGGLE"
-    private val ACTION_NEXT = "uk.elgarhy.rafeeq.radio.NEXT"
-    private var currentTitle = "رفيق راديو"
+    private companion object {
+        const val HOME = "https://appassets.androidplatform.net/"
+    }
 
-    private val toggleReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                ACTION_TOGGLE -> channel.invokeMethod("onToggle", null)
-                ACTION_NEXT -> channel.invokeMethod("onNext", null)
-            }
+    private lateinit var web: WebView
+    private lateinit var controller: ListenableFuture<MediaController>
+    private var engineListener: ((String, JSONObject) -> Unit)? = null
+    private var pendingLocation: Pair<String, GeolocationPermissions.Callback>? = null
+
+    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pendingLocation?.let { (origin, callback) -> callback.invoke(origin, granted, false) }
+        pendingLocation = null
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Binding the service keeps it alive while the app is open and lets it post the notification.
+        controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, RadioService::class.java))).buildAsync()
+
+        web = WebView(this)
+        val root = FrameLayout(this)
+        root.setBackgroundColor(ContextCompat.getColor(this, R.color.launch_background))
+        root.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            v.setPadding(i.left, i.top, i.right, i.bottom)
+            WindowInsetsCompat.CONSUMED
         }
-    }
 
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-
-        createNotificationChannel()
-
-        val filter = IntentFilter().apply {
-            addAction(ACTION_TOGGLE)
-            addAction(ACTION_NEXT)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(toggleReceiver, filter, RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(toggleReceiver, filter)
-        }
-
-        mediaSession = MediaSession(this, "RafeeqRadio")
-        mediaSession.setFlags(
-            MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or
-            MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
-        )
-        mediaSession.setCallback(object : MediaSession.Callback() {
-            override fun onPlay() { channel.invokeMethod("onToggle", null) }
-            override fun onPause() { channel.invokeMethod("onToggle", null) }
-            override fun onStop() { channel.invokeMethod("onToggle", null) }
-            override fun onSkipToNext() { channel.invokeMethod("onNext", null) }
-        })
-        mediaSession.isActive = true
-
-        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-        channel.setMethodCallHandler { call, result ->
-            when (call.method) {
-                "updateMetadata" -> {
-                    val title = call.argument<String>("title") ?: "رفيق راديو"
-                    currentTitle = title
-                    mediaSession.setMetadata(
-                        MediaMetadata.Builder()
-                            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                            .putString(MediaMetadata.METADATA_KEY_ARTIST, "رفيق راديو")
-                            .build()
-                    )
-                    result.success(null)
-                }
-                "updateState" -> {
-                    val playing = call.argument<Boolean>("playing") ?: false
-                    mediaSession.setPlaybackState(
-                        PlaybackState.Builder()
-                            .setActions(
-                                PlaybackState.ACTION_PLAY or
-                                PlaybackState.ACTION_PAUSE or
-                                PlaybackState.ACTION_PLAY_PAUSE or
-                                PlaybackState.ACTION_SKIP_TO_NEXT
-                            )
-                            .setState(
-                                if (playing) PlaybackState.STATE_PLAYING
-                                else PlaybackState.STATE_PAUSED,
-                                PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                                1f
-                            )
-                            .build()
-                    )
-                    showMediaNotification(currentTitle, playing)
-                    result.success(null)
-                }
-                else -> result.notImplemented()
-            }
-        }
-    }
-
-    private fun createNotificationChannel() {
-        val ch = NotificationChannel(
-            MEDIA_CHANNEL_ID,
-            "وسائط رفيق راديو",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply { setShowBadge(false) }
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(ch)
-    }
-
-    private fun togglePendingIntent(): PendingIntent {
-        val intent = Intent(ACTION_TOGGLE).setPackage(packageName)
-        return PendingIntent.getBroadcast(
-            this, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun nextPendingIntent(): PendingIntent {
-        val intent = Intent(ACTION_NEXT).setPackage(packageName)
-        return PendingIntent.getBroadcast(
-            this, 1, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun showMediaNotification(title: String, playing: Boolean) {
-        val togglePi = togglePendingIntent()
-        val nextPi = nextPendingIntent()
-        val playPauseIcon = if (playing) android.R.drawable.ic_media_pause
-                            else android.R.drawable.ic_media_play
-        val playPauseLabel = if (playing) "إيقاف" else "تشغيل"
-        val statusText = if (playing) "▶ يعزف الآن" else "⏸ متوقف"
-
-        val notification = Notification.Builder(this, MEDIA_CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(statusText)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setOngoing(playing)
-            .setStyle(
-                Notification.MediaStyle()
-                    .setMediaSession(mediaSession.sessionToken)
-                    .setShowActionsInCompactView(0, 1)
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    Icon.createWithResource(this, playPauseIcon), playPauseLabel, togglePi
-                ).build()
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    Icon.createWithResource(this, android.R.drawable.ic_media_next), "التالي", nextPi
-                ).build()
-            )
+        val files = WebViewAssetLoader.AssetsPathHandler(this)
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/") { path -> files.handle("www/" + path.ifEmpty { "index.html" }) }
             .build()
 
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .notify(MEDIA_NOTIF_ID, notification)
+        web.setBackgroundColor(ContextCompat.getColor(this, R.color.launch_background))
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.textZoom = 100 // the app has its own font size control
+        web.settings.allowFileAccess = false
+        web.addJavascriptInterface(Bridge(), "RafeeqNative")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            /** Only our own page may run here: it can reach the native player. */
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.toString().startsWith(HOME)) return false
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                return true
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                val permission = Manifest.permission.ACCESS_COARSE_LOCATION
+                when {
+                    !origin.startsWith(HOME.trimEnd('/')) -> callback.invoke(origin, false, false)
+                    ContextCompat.checkSelfPermission(this@MainActivity, permission) == PackageManager.PERMISSION_GRANTED ->
+                        callback.invoke(origin, true, false)
+                    else -> { pendingLocation = origin to callback; askLocation.launch(permission) }
+                }
+            }
+        }
+
+        val listener = { name: String, info: JSONObject ->
+            web.evaluateJavascript("window.RafeeqPlayerEvent&&RafeeqPlayerEvent(${JSONObject.quote(name)},$info)", null)
+        }
+        engineListener = listener
+        RadioEngine.get(this).listener = listener
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                web.evaluateJavascript("!!(window.RafeeqBack&&RafeeqBack())") { if (it != "true") moveTaskToBack(true) }
+            }
+        })
+
+        web.loadUrl(HOME + "index.html")
     }
 
     override fun onDestroy() {
-        unregisterReceiver(toggleReceiver)
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .cancel(MEDIA_NOTIF_ID)
-        mediaSession.isActive = false
-        mediaSession.release()
+        RadioEngine.get(this).run { if (listener === engineListener) listener = null } // a newer screen may have taken over
+        MediaController.releaseFuture(controller)
+        web.destroy()
         super.onDestroy()
+    }
+
+    /** Called from js/player-native.js, on a background thread. */
+    private inner class Bridge {
+        private fun engine(block: RadioEngine.() -> Unit) = runOnUiThread { if (!isDestroyed) RadioEngine.get(this@MainActivity).block() }
+
+        @JavascriptInterface fun play(station: String, list: String) {
+            val s = JSONObject(station); val q = JSONArray(list)
+            engine { play(s, q) }
+        }
+        @JavascriptInterface fun prime(station: String) { val s = JSONObject(station); engine { prime(s) } }
+        @JavascriptInterface fun resume() = engine { resume() }
+        @JavascriptInterface fun pause() = engine { pause() }
+        @JavascriptInterface fun stop() = engine { stop() }
+        @JavascriptInterface fun setSleep(minutes: Int) = engine { setSleep(minutes) }
+        /** Asks for the current state; the answer arrives through RafeeqPlayerState. */
+        @JavascriptInterface fun sync() = engine {
+            web.evaluateJavascript("window.RafeeqPlayerState&&RafeeqPlayerState(${snapshot()})", null)
+        }
+        @JavascriptInterface fun share(title: String, text: String) = runOnUiThread {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text)
+            startActivity(Intent.createChooser(send, title))
+        }
+        /** Favorites and recent stations saved by version 1 (Flutter), or "" if there are none. */
+        @JavascriptInterface fun oldData(): String {
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val out = JSONObject()
+            for (key in listOf("favorites", "recent")) {
+                val list = runCatching { flutterList(prefs.getString("flutter.rafeeq.$key", null)) }.getOrNull() ?: continue
+                out.put(key, JSONArray(list.mapNotNull { runCatching { JSONObject(it) }.getOrNull() }))
+            }
+            return if (out.length() == 0) "" else out.toString()
+        }
+    }
+
+    /** Flutter stores string lists as a marker followed by "!" + JSON (newer) or a serialized Java list (older). */
+    private fun flutterList(raw: String?): List<String>? {
+        val marker = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu"
+        if (raw == null || !raw.startsWith(marker)) return null
+        val body = raw.substring(marker.length)
+        if (body.startsWith("!")) return JSONArray(body.substring(1)).let { a -> List(a.length()) { a.getString(it) } }
+        return ObjectInputStream(ByteArrayInputStream(Base64.decode(body, 0))).use { (it.readObject() as List<*>).filterIsInstance<String>() }
     }
 }

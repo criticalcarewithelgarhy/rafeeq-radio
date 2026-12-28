@@ -404,7 +404,7 @@
     Store.clearBroken(s.id);
     Store.setLastStation(s);
     Store.addRecent(s);
-    Player.play(s);
+    Player.play(s, state.list);
     Sources.reportClick(s);
     markPlayingCard();
   }
@@ -669,9 +669,11 @@
       var sh = Player.current();
       if (!sh) { toast("اختر محطة أولاً"); return; }
       if (sh.id.indexOf("my-") === 0) { toast("لا يمكن مشاركة محطة أضفتها بنفسك"); return; } // others cannot look it up
-      var shUrl = location.origin + location.pathname + "#s=" + encodeURIComponent(sh.id);
+      var site = window.RafeeqNative ? "https://radio.elgarhy.uk/" : location.origin + location.pathname;
+      var shUrl = site + "#s=" + encodeURIComponent(sh.id);
       var shText = sh.name + (sh.tags ? " · " + sh.tags : "");
-      if (navigator.share) {
+      if (window.RafeeqNative) RafeeqNative.share(sh.name, shText + "\n" + shUrl);
+      else if (navigator.share) {
         navigator.share({ title: sh.name, text: shText, url: shUrl }).catch(function () {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(shUrl).then(function () { toast("نُسخ رابط المحطة"); }, function () { toast("تعذّر النسخ"); });
@@ -777,11 +779,24 @@
 
   /* ---------- remote / keyboard ---------- */
   var exitArmed = 0;
+  /* Closes whatever is open on top of the page. Returns false if nothing was. */
+  function dismiss() {
+    if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return true; }
+    if (document.body.classList.contains("menu-open")) { setMenu(false); return true; }
+    var open = ["add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
+    open.forEach(function (id) { $(id).hidden = true; });
+    return open.length > 0;
+  }
+  /* The Android back gesture. Returns false when the app should go to the background. */
+  window.RafeeqBack = function () {
+    if (dismiss()) return true;
+    if (state.parent) { backToFolder(); return true; }
+    return false;
+  };
+
   function back() {
     var foc = Nav.current();
-    if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return; }
-    if (document.body.classList.contains("menu-open")) { setMenu(false); return; }
-    if (!$("prayer-times").hidden) { $("prayer-times").hidden = true; return; }
+    if (dismiss()) return;
     if (state.parent && foc && !foc.classList.contains("cat")) { backToFolder(); return; }
     if (foc && !foc.classList.contains("cat")) {
       Nav.focus(document.querySelector(".cat.active") || document.querySelector(".cat"));
