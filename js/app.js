@@ -74,12 +74,18 @@
     });
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
-    [["prayer-toggle", "مدينة الصلاة"], ["alarm-toggle", "المنبه"], ["textsize", "حجم الخط"], ["fullscreen", "ملء الشاشة"]].forEach(function (t) {
+    [["prayer-toggle", "مدينة الصلاة"], ["alarm-toggle", "المنبه"], ["fullscreen", "ملء الشاشة"]].forEach(function (t) {
       if (t[0] === "fullscreen" && !document.fullscreenEnabled) return;
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];
       tools.appendChild(b);
     });
+    var font = el("div", "font-ctl"), down = el("button", "chip", "A−"), up = el("button", "chip", "A+"), pct = el("span", "", "");
+    down.dataset.action = "font-down"; down.setAttribute("aria-label", "تصغير الخط");
+    up.dataset.action = "font-up"; up.setAttribute("aria-label", "تكبير الخط");
+    pct.id = "font-pct";
+    [el("span", "font-name", "حجم الخط"), down, pct, up].forEach(function (n) { font.appendChild(n); });
+    tools.appendChild(font);
     box.appendChild(tools);
   }
 
@@ -108,7 +114,7 @@
     });
     $("list-title").textContent = meta.name;
     $("list-sub").textContent = meta.sub || "";
-    $("search-row").hidden = id !== "search";
+    $("search-row").hidden = id !== "search" || !isTvLayout; // elsewhere the header has the search box
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
     document.querySelector(".content").classList.toggle("globe-on", id === "globe");
@@ -118,7 +124,7 @@
     if (id === "search") {
       state.view = "stations";
       renderList(state.searchText ? state.list : [], "اكتب اسم المحطة أو نوعها واضغط بحث. البحث في دليل Radio Browser العالمي.");
-      if (focusList) Nav.focus($("search-input"));
+      if (focusList) Nav.focus($(isTvLayout ? "search-input" : "top-search"));
       return;
     }
     renderList(null);
@@ -571,7 +577,9 @@
     if (name === "fav-current") toggleFavorite();
     if (name === "sleep") cycleSleep();
     if (name === "screen-off") ScreenUI.screenOff(true);
-    if (name === "textsize") { var big = !document.documentElement.classList.contains("big"); Store.set("big", big); ScreenUI.applyTextSize(big); }
+    if (name === "textsize") Store.set("scale", ScreenUI.stepTextScale(0));
+    if (name === "font-down") Store.set("scale", ScreenUI.stepTextScale(-1));
+    if (name === "font-up") Store.set("scale", ScreenUI.stepTextScale(1));
     if (name === "do-search") runSearch();
     if (name === "search-clear") {
       $("search-input").value = "";
@@ -650,12 +658,22 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
     if (b) { Nav.focus(b); doAction(b.dataset.action); }
-    if (e.target.closest(".cats button")) setMenu(false);
+    if (e.target.closest(".cats button") && !e.target.closest(".font-ctl")) setMenu(false); // font buttons get pressed repeatedly
   });
   document.addEventListener("mouseover", function (e) {
     var t = e.target.closest(".st, .cat, .focusable");
     if (t && t !== Nav.current() && t.tagName !== "INPUT") Nav.focus(t);
   });
+
+  /* Header search box: works from any section. */
+  function topSearch() {
+    var box = $("top-search");
+    if (!box.value.trim()) { toast("اكتب اسم المحطة أولاً"); return; }
+    $("search-input").value = box.value;
+    box.blur(); // hides the phone keyboard
+    openCat("search", false);
+    runSearch();
+  }
 
   function runSearch() {
     var text = $("search-input").value;
@@ -704,7 +722,14 @@
     if (!$("screen-off").hidden) { e.preventDefault(); ScreenUI.screenOff(false); return; }
 
     if (inInput) {
-      if (k === KEY.ENTER) { e.preventDefault(); runSearch(); return; }
+      if (k === KEY.ENTER) {
+        var id = document.activeElement.id;
+        e.preventDefault();
+        if (id === "top-search") topSearch();
+        else if (id === "search-input") runSearch();
+        else document.activeElement.blur();
+        return;
+      }
       if (k === KEY.DOWN) { e.preventDefault(); var f = $("grid").querySelector(".st") || document.querySelector('[data-action="do-search"]'); Nav.focus(f); return; }
       if (k === KEY.UP || k === KEY.BACK || k === KEY.ESC) { e.preventDefault(); document.activeElement.blur(); Nav.focus(document.querySelector(".cat.active")); return; }
       if (k === KEY.LEFT && document.activeElement.selectionStart === 0) { e.preventDefault(); Nav.move("left"); return; }
@@ -762,7 +787,7 @@
   /* ---------- start ---------- */
   renderCats();
   showStats();
-  ScreenUI.applyTextSize(!!Store.get("big", false));
+  ScreenUI.setTextScale(Store.get("scale", Store.get("big", false) ? 1.22 : 1)); // "big" is the old setting
 
   updateAlarmBadge();
   updatePrayerDisplay();

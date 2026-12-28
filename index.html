@@ -32,6 +32,7 @@
         <span class="brand-sub">راديو وقرآن</span>
         <span class="brand-count" id="dir-count"></span>
       </div>
+      <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" aria-label="ابحث عن محطة" autocomplete="off">
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
         <span id="alarm-badge" class="badge badge-alarm" hidden></span>
@@ -39,6 +40,8 @@
         <span id="prayer-next" class="prayer-next" hidden></span>
         <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle">منبه</button>
         <button class="chip focusable" id="btn-textsize" data-action="textsize">تكبير الخط</button>
+        <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط">A−</button>
+        <button class="chip focusable font-btn" data-action="font-up" aria-label="تكبير الخط">A+</button>
         <time id="clock" class="clock">--:--</time>
       </div>
       <div id="alarm-panel" class="alarm-panel" hidden>

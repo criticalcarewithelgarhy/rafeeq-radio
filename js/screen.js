@@ -58,13 +58,24 @@
     }
     clock(); setInterval(clock, 10000);
   }
-  function applyTextSize(big) {
-    document.documentElement.classList.toggle("big", big);
-    $("btn-textsize").textContent = big ? "خط عادي" : "تكبير الخط";
+  var SCALES = [0.8, 0.9, 1, 1.1, 1.22, 1.35], scale = 1;
+  function setTextScale(s) {
+    scale = SCALES.indexOf(s) >= 0 ? s : 1;
+    document.documentElement.style.setProperty("--scale", scale);
+    $("btn-textsize").textContent = scale > 1 ? "خط عادي" : "تكبير الخط"; // the TV's single button
+    var pct = $("font-pct");
+    if (pct) pct.textContent = Math.round(scale * 100) + "%";
+    return scale;
+  }
+  /* dir = -1 smaller, 1 bigger, 0 switches between normal and big. Returns the new scale. */
+  function stepTextScale(dir) {
+    if (!dir) return setTextScale(scale > 1 ? 1 : 1.22);
+    var i = Math.max(0, Math.min(SCALES.length - 1, SCALES.indexOf(scale) + dir));
+    return setTextScale(SCALES[i]);
   }
 
   window.ScreenUI = {
     cycleSleep: cycleSleep, updateSleep: updateSleep, screenOff: screenOff,
-    startClock: startClock, applyTextSize: applyTextSize
+    startClock: startClock, setTextScale: setTextScale, stepTextScale: stepTextScale
   };
 })();

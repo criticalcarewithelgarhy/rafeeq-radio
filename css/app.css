@@ -21,7 +21,6 @@
 }
 
 html { font-size: calc(100vw / 120 * var(--scale)); }
-html.big { --scale: 1.22; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -166,6 +165,11 @@ button { font: inherit; color: inherit; }
 @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
 .now-actions, .now-extra { display: flex; }
 .phone-only, .menu-shade { display: none; }
+.top-search {
+  flex: 1 1 0; min-width: 0; max-width: 30rem; margin: 0 2rem; font: inherit; font-size: 1.1rem; color: var(--ink);
+  background: var(--card); border: 2px solid var(--line); border-radius: 2rem; padding: .5rem 1.2rem; outline: none;
+}
+html.tv .top-search, html.tv .font-btn, html:not(.tv) #btn-textsize { display: none; }
 .back-btn { flex: 0 0 auto; align-self: center; background: var(--card); border: 0; border-radius: .8rem; padding: .3rem 1rem; margin-left: .8rem; font-size: 1.3rem; cursor: pointer; }
 .act, .chip {
   background: var(--card); border: 2px solid transparent; border-radius: .9rem;
@@ -220,7 +224,7 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
 
 /* ---------- phone ---------- */
 @media (max-width: 900px) {
-  html:not(.tv) { font-size: calc(14px * var(--scale)); }
+  html:not(.tv) { font-size: calc(13px * var(--scale)); }
   html:not(.tv) #app {
     display: flex; flex-direction: column; height: 100%;
     padding: .8rem max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px));
@@ -235,8 +239,11 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .chip { font-size: .85rem; padding: .4rem .8rem; }
 
   /* One header row; sections and tools open from the menu button. */
-  html:not(.tv) .top { justify-content: flex-start; }
-  html:not(.tv) .top-tools { margin-right: auto; }
+  html:not(.tv) .top { justify-content: flex-start; flex-wrap: wrap; }
+  html:not(.tv) .brand { flex: 0 0 auto; }
+  html:not(.tv) .top-search { height: 44px; max-width: none; margin: 0 .3rem 0 0; padding: 0 1rem; font-size: 16px; } /* under 16px iPhones zoom in */
+  html:not(.tv) .top-tools { width: 100%; } /* badges only: takes no height when empty */
+  html:not(.tv) .top-tools > * { margin-top: .5rem; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
   html:not(.tv) .brand-mark { flex: 0 0 auto; }
   html:not(.tv) .menu-btn {
@@ -252,6 +259,10 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .menu-open .cats { display: flex; animation: menu-in .18s ease-out; }
   html:not(.tv) .cat { padding: .75rem .9rem; font-size: 1.1rem; }
   html:not(.tv) .menu-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  html:not(.tv) .font-ctl { display: flex; align-items: center; width: 100%; }
+  html:not(.tv) .font-ctl .font-name { flex: 1; font-size: .95rem; color: var(--ink-2); }
+  html:not(.tv) #font-pct { width: 3.4rem; text-align: center; font-size: .9rem; direction: ltr; }
+  html:not(.tv) .menu-tools .font-ctl .chip { flex: 0 0 auto; width: 48px; height: 44px; padding: 0; font-size: 1.05rem; direction: ltr; }
   html:not(.tv) .menu-tools .chip { flex: 1 1 40%; margin: 0; padding: .7rem .5rem; font-size: .95rem; }
 
   html:not(.tv) .content { flex: 1 1 auto; min-height: 0; }
