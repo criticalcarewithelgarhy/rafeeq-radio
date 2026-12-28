@@ -13,6 +13,10 @@ window.RAFEEQ_SEED = [
     urls: ["https://9090streaming.mobtada.com/9090FMEGYPT"] },
   { id: "seed-nagham", name: "نغم إف إم 105.3", tags: "مصر · أغاني", country: "EG", cat: "eg",
     urls: ["https://ahmsamir.radioca.st/stream"] },
+  { id: "seed-nilefm", name: "نايل إف إم 104.2", tags: "مصر · أغاني أجنبية", country: "EG", cat: "eg",
+    urls: ["https://audio.nrpstream.com/listen/nile_fm/radio.mp3"] },
+  { id: "seed-mcd", name: "مونت كارلو الدولية", tags: "أخبار · بالعربية", country: "FR", cat: "news",
+    urls: ["https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3"] },
   { id: "seed-onsport", name: "أون سبورت إف إم 93.7", tags: "رياضة · مصر", country: "EG", cat: "sport",
     urls: ["https://carina.streamerr.co:2020/stream/OnSportFM"] }
 ];

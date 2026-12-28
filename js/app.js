@@ -75,7 +75,7 @@
     });
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
-    [["prayer-toggle", "مدينة الصلاة"], ["alarm-toggle", "المنبه"], ["fullscreen", "ملء الشاشة"]].forEach(function (t) {
+    [["add-open", "＋ إضافة محطة"], ["prayer-toggle", "مدينة الصلاة"], ["alarm-toggle", "المنبه"], ["fullscreen", "ملء الشاشة"]].forEach(function (t) {
       if (t[0] === "fullscreen" && !document.fullscreenEnabled) return;
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];
@@ -330,6 +330,39 @@
       more.addEventListener("click", loadMore);
       grid.appendChild(more);
     }
+    if (state.cat === "fav" && !isTvLayout) { // typing a link with a TV remote is not practical
+      var add = el("button", "st more");
+      add.dataset.id = "__add"; add.dataset.action = "add-open";
+      add.appendChild(el("span", "more-ico", "+"));
+      var am = el("span", "meta");
+      am.appendChild(el("div", "name", "إضافة محطة"));
+      am.appendChild(el("div", "tags", "برابط البث"));
+      add.appendChild(am);
+      grid.appendChild(add);
+    }
+  }
+
+  /* ---------- add a station by its stream link ---------- */
+  function openAdd(open) {
+    $("add-panel").hidden = !open;
+    $("add-error").hidden = true;
+    if (open) { $("add-name").value = $("add-url").value = ""; $("add-name").focus(); }
+  }
+  function saveStation() {
+    var name = $("add-name").value.trim(), url = $("add-url").value.trim(), err = "";
+    var valid = false;
+    try { valid = /^https?:$/.test(new URL(url).protocol); } catch (e) {}
+    if (!name) err = "اكتب اسم المحطة.";
+    else if (!valid) err = "الرابط غير صحيح. يجب أن يبدأ بـ https:// أو http://";
+    else if (/\.(pls|m3u|asx|xspf)(\?|$)/i.test(url)) err = "هذا رابط قائمة تشغيل. افتحه بمحرر نصوص وانسخ رابط البث من داخله.";
+    else if (Store.favorites().some(function (s) { return s.urls.indexOf(url) >= 0; })) err = "هذه المحطة موجودة في المفضلة.";
+    if (err) { $("add-error").textContent = err; $("add-error").hidden = false; return; }
+    var station = { id: "my-" + Date.now().toString(36), name: name, tags: "أضفتها بنفسك", country: "", logo: "", urls: [url] };
+    Store.toggleFavorite(station);
+    openAdd(false);
+    openCat("fav", false);
+    playStation(station);
+    toast("أُضيفت «" + name + "» للمفضلة");
   }
 
   var loadingMore = false;
@@ -611,6 +644,9 @@
       var fs = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       if (fs && fs.catch) fs.catch(function () { toast("ملء الشاشة غير متاح"); });
     }
+    if (name === "add-open") openAdd(true);
+    if (name === "add-close") openAdd(false);
+    if (name === "add-save") saveStation();
     if (name === "fav-current") toggleFavorite();
     if (name === "sleep") cycleSleep();
     if (name === "screen-off") ScreenUI.screenOff(true);
@@ -632,6 +668,7 @@
     if (name === "share") {
       var sh = Player.current();
       if (!sh) { toast("اختر محطة أولاً"); return; }
+      if (sh.id.indexOf("my-") === 0) { toast("لا يمكن مشاركة محطة أضفتها بنفسك"); return; } // others cannot look it up
       var shUrl = location.origin + location.pathname + "#s=" + encodeURIComponent(sh.id);
       var shText = sh.name + (sh.tags ? " · " + sh.tags : "");
       if (navigator.share) {
@@ -768,12 +805,15 @@
 
     if (!$("screen-off").hidden) { e.preventDefault(); ScreenUI.screenOff(false); return; }
 
+    if (!$("add-panel").hidden && k === KEY.ESC) { e.preventDefault(); openAdd(false); return; }
     if (inInput) {
       if (k === KEY.ENTER) {
         var id = document.activeElement.id;
         e.preventDefault();
         if (id === "top-search") topSearch();
         else if (id === "search-input") runSearch();
+        else if (id === "add-name") $("add-url").focus();
+        else if (id === "add-url") saveStation();
         else document.activeElement.blur();
         return;
       }

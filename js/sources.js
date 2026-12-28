@@ -283,7 +283,7 @@
 
   /* Station list behind a country or genre tile. */
   function openFolderItem(item) {
-    return loadList({ key: "list." + item.id, query: item.query, seed: [] })
+    return loadList({ key: "list." + item.id, query: item.query, seed: item.kind === "country" ? seedFor(item.code.toLowerCase()) : [] })
       .then(function (r) { r.list = { key: "list." + item.id, query: item.query }; return r; });
   }
 
@@ -295,7 +295,8 @@
       : "geo_lat=" + p.lat + "&geo_long=" + p.lng + "&geo_distance=" + p.radius;
     if (placeCache[query]) return Promise.resolve(placeCache[query]);
     return rbPage(query, 0).then(function (res) {
-      return placeCache[query] = { stations: dedupe(res.stations), source: "live", full: res.full, rows: res.rows,
+      return placeCache[query] = { stations: dedupe((p.kind === "country" ? seedFor(p.code.toLowerCase()) : []).concat(res.stations)),
+                                   source: "live", full: res.full, rows: res.rows,
                                    list: { key: "place", query: query } };
     });
   }

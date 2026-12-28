@@ -138,6 +138,22 @@
     <div class="so-hint">اضغط أي زر للرجوع</div>
   </div>
 
+  <div id="add-panel" class="add-panel" hidden>
+    <div class="add-box" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <b id="add-title">إضافة محطة</b>
+      <label for="add-name">اسم المحطة</label>
+      <input id="add-name" type="text" dir="auto" maxlength="80" autocomplete="off">
+      <label for="add-url">رابط البث المباشر</label>
+      <input id="add-url" type="url" dir="ltr" inputmode="url" placeholder="https://…" autocomplete="off">
+      <p class="add-note">الصق رابط البث نفسه، وليس رابط صفحة المحطة.</p>
+      <p id="add-error" class="add-error" role="alert" hidden></p>
+      <div class="add-actions">
+        <button class="act" data-action="add-save">حفظ وتشغيل</button>
+        <button class="act" data-action="add-close">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <audio id="audio" preload="none"></audio>

@@ -324,6 +324,19 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
 
 @keyframes menu-in { from { transform: translateX(100%); } to { transform: none; } }
 
+/* ---------- add a station ---------- */
+.add-panel { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; background: rgba(0,0,0,.6); display: flex; align-items: flex-start; justify-content: center; padding: 10vh 1rem 1rem; overflow-y: auto; }
+.add-box { width: 100%; max-width: 30rem; background: var(--bg-2); border: 1px solid var(--line); border-radius: 1.2rem; padding: 1.4rem; }
+.add-box b { font-size: 1.3rem; }
+.add-box label { display: block; margin: 1rem 0 .3rem; color: var(--ink-2); font-size: 1rem; }
+.add-box input { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: .8rem; padding: .6rem .9rem; outline: none; }
+.add-box input:focus { border-color: var(--teal); }
+.add-note { color: var(--ink-3); font-size: .9rem; margin: .5rem 0 0; }
+.add-error { color: var(--danger); margin: .6rem 0 0; }
+.add-actions { display: flex; margin-top: 1.2rem; }
+.add-actions .act { flex: 1; margin: 0 0 0 .6rem; padding: .7rem; }
+.add-actions .act:first-child { background: var(--gold); color: var(--bg); font-weight: 700; }
+
 /* ---------- globe (never shown on TV) ---------- */
 .globe-view {
   position: relative; overflow: hidden; border-radius: 1.4rem; flex: 0 0 48%; min-height: 0; margin-bottom: .6rem;
