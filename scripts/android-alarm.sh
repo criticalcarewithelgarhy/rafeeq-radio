@@ -45,9 +45,11 @@ sleep 3; adb shell dumpsys power | grep -q "mWakefulness=Awake" && ok "turns the
 tap "=Snooze 10 min"; wait_log "stopped" 1 5 && ok "snooze stops the sound" || bad "snooze does not stop"
 planned && ok "snooze is planned" || bad "snooze not planned"
 clock 0711 00 # jumps over the snooze time: must ring at once
-wait_log "ringing" 2 20 && ok "rings again after snooze, though the clock jumped over it" || bad "does not ring after snooze"; sleep 3
+wait_log "ringing" 2 20 && ok "rings again after snooze, though the clock jumped over it" || bad "does not ring after snooze"; sleep 2; shot 49b-ringing-screen-on
+# With the screen on Android shows a pop-up instead of the full screen, which uiautomator cannot see.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q '"Stop"' || { adb shell cmd statusbar expand-notifications; sleep 2; }
 tap "=Stop"; wait_log "stopped" 2 5 && ok "stop works" || bad "stop does not work"
-sleep 1; planned && bad "still planned after ringing once" || ok "rings only once"
+adb shell cmd statusbar collapse; sleep 1; planned && bad "still planned after ringing once" || ok "rings only once"
 
 # Every Saturday…Friday, offline: the phone's own sound.
 adb shell svc wifi disable; adb shell svc data disable
