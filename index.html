@@ -33,7 +33,10 @@
         <span class="brand-sub">راديو وقرآن</span>
         <span class="brand-count" id="dir-count"></span>
       </div>
-      <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" aria-label="ابحث عن محطة" autocomplete="off">
+      <div class="top-search-wrap">
+        <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" aria-label="ابحث عن محطة" autocomplete="off">
+        <button id="top-clear" class="search-clear" data-action="top-clear" aria-label="إلغاء البحث" hidden>✕</button>
+      </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
         <span id="alarm-badge" class="badge badge-alarm" hidden></span>

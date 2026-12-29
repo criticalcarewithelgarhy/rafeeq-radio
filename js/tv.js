@@ -424,9 +424,8 @@
     $("tv-view").hidden = $("tv-cats").hidden = !tv;
     $("mode-tv").classList.toggle("on", tv); $("mode-radio").classList.toggle("on", !tv);
     $("mode-tv").setAttribute("aria-pressed", String(tv)); $("mode-radio").setAttribute("aria-pressed", String(!tv));
-    $("top-search").value = "";
-    $("top-search").placeholder = tv ? "ابحث عن قناة…" : "ابحث عن محطة…";
-    $("top-search").setAttribute("aria-label", tv ? "ابحث عن قناة" : "ابحث عن محطة");
+    RadioSearch.reset();
+    if (tv) { $("top-search").placeholder = "ابحث عن قناة…"; $("top-search").setAttribute("aria-label", "ابحث عن قناة"); }
     Store.set("tv_mode", tv);
     if (tv && !$("tv-grid").children.length) openTab(state.tab);
   }

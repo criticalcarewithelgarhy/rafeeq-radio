@@ -25,7 +25,10 @@ sleep 8; shot 02b-song-title
 adb shell input keyevent HOME; sleep 6; playing && ok "plays in background" || bad "stops in background"
 adb shell cmd statusbar expand-notifications; sleep 3; shot 03-notification; adb shell cmd statusbar collapse
 adb shell am start -n $PKG/.MainActivity; sleep 3
-tap "القائمة"; sleep 2; shot 04-menu
+tap "القائمة"; sleep 2; shot 04-menu; tap "=12 ساعة"; sleep 1; shot 04b-clock12
+tap "القرآن الكريم"; sleep 6; adb shell input tap 300 224; sleep 1; adb shell input text "a"; sleep 2; shot 04c-search-typing # one search box: filters this list
+adb shell input text "zzzq"; sleep 2; shot 04d-search-none; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; shot 04e-search-closed
+tap "القائمة"; sleep 1
 tap "القرآن الكريم"; sleep 6; shot 05-quran
 tap "القائمة"; sleep 1; tap "الكرة الأرضية"; sleep 25; shot 06-globe
 adb shell input tap 540 900; sleep 8; shot 07-globe-tap

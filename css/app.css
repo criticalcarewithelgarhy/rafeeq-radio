@@ -167,11 +167,17 @@ button { font: inherit; color: inherit; }
 @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
 .now-actions, .now-extra { display: flex; }
 .phone-only, .menu-shade { display: none; }
+.top-search-wrap { flex: 1 1 0; min-width: 0; max-width: 30rem; margin: 0 2rem; position: relative; }
 .top-search {
-  flex: 1 1 0; min-width: 0; max-width: 30rem; margin: 0 2rem; font: inherit; font-size: 1.1rem; color: var(--ink);
-  background: var(--card); border: 2px solid var(--line); border-radius: 2rem; padding: .5rem 1.2rem; outline: none;
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1rem; color: var(--ink);
+  background: var(--card); border: 2px solid var(--line); border-radius: 2rem; padding: .5rem 1.2rem .5rem 3rem; outline: none; text-overflow: ellipsis;
 }
-html.tv .top-search, html.tv .font-btn, html:not(.tv) #btn-textsize { display: none; }
+.top-search::-webkit-search-cancel-button { display: none; } /* ours also closes the search */
+.search-all {
+  grid-column: 1 / -1; padding: .9rem 1rem; font: inherit; font-size: 1.05rem; color: var(--gold-2); cursor: pointer;
+  background: none; border: 1px dashed var(--line); border-radius: 1rem;
+}
+html.tv .top-search-wrap, html.tv .font-btn, html:not(.tv) #btn-textsize { display: none; }
 .back-btn { flex: 0 0 auto; align-self: center; background: var(--card); border: 0; border-radius: .8rem; padding: .3rem 1rem; margin-left: .8rem; font-size: 1.3rem; cursor: pointer; }
 .act, .chip {
   background: var(--card); border: 2px solid transparent; border-radius: .9rem;
@@ -243,7 +249,10 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   /* One header row; sections and tools open from the menu button. */
   html:not(.tv) .top { justify-content: flex-start; flex-wrap: wrap; }
   html:not(.tv) .brand { flex: 0 0 auto; }
-  html:not(.tv) .top-search { height: 44px; max-width: none; margin: 0 .3rem 0 0; padding: 0 1rem; font-size: 16px; } /* under 16px iPhones zoom in */
+  html:not(.tv) .top-search-wrap { max-width: none; margin: 0 .3rem 0 0; }
+  html:not(.tv) .searching .brand { display: none; } /* the box takes the whole line while in use */
+  html:not(.tv) .top-search-wrap .search-clear { left: 0; width: 44px; height: 44px; }
+  html:not(.tv) .top-search { height: 44px; padding: 0 1rem 0 2.8rem; font-size: 16px; } /* under 16px iPhones zoom in */
   html:not(.tv) .top-tools { width: 100%; } /* badges only: takes no height when empty */
   html:not(.tv) .top-tools > * { margin-top: .5rem; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }

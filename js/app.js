@@ -6,7 +6,8 @@
   /* view: "stations" or "folder". listDesc/rows/full drive "load more";
      parent remembers the folder (countries or genres) a station list was opened from. */
   var state = { cat: null, view: "stations", list: [], loadingToken: 0, searchText: "",
-                listDesc: null, rows: 0, full: false, folderItems: [], parent: null };
+                listDesc: null, rows: 0, full: false, folderItems: [], parent: null,
+                filter: "", ready: false, emptyText: "", before: "top" };
   var isTizen = !!(window.tizen && tizen.application);
   var isTvLayout = document.documentElement.classList.contains("tv");
 
@@ -116,6 +117,8 @@
     setParent(null);
     showLocalFilter(false);
     var meta = catMeta(id);
+    if (id !== "search") setFilter(id === "globe" ? "" : meta.name); // search keeps its text
+    else state.filter = "";
     Array.prototype.forEach.call(document.querySelectorAll(".cat[data-cat]"), function (b) {
       b.classList.toggle("active", b.dataset.cat === id);
       /* On a phone the categories are a sideways strip: keep the chosen one in view. */
@@ -197,6 +200,7 @@
   function openPlace(place, play) {
     var token = ++state.loadingToken;
     $("list-title").textContent = place.label;
+    setFilter(place.label);
     $("list-sub").textContent = "";
     $("grid").scrollTop = 0;
     renderList(null);
@@ -225,7 +229,8 @@
     grid.textContent = "";
     state.list = [];
     empty.hidden = items.length > 0;
-    empty.textContent = "لا توجد عناصر.";
+    empty.textContent = state.emptyText = "لا توجد عناصر.";
+    state.ready = true;
     var titles = cat === "arabic"
       ? { arab: "" }
       : cat === "countries"
@@ -255,6 +260,7 @@
       card.addEventListener("click", function () { openFolderItem(it); });
       grid.appendChild(card);
     });
+    applyFilter();
   }
 
   function openFolderItem(it) {
@@ -262,6 +268,7 @@
     setParent({ cat: state.cat, items: state.folderItems, focusId: it.id, scroll: $("grid").scrollTop });
     state.view = "stations";
     $("list-title").textContent = it.label;
+    setFilter(it.label);
     $("list-sub").textContent = meta.name + (it.group === "arab" && it.kind === "genre" ? "" : " · " + fmt(it.count) + " محطة") + " · رجوع للعودة";
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
@@ -285,6 +292,7 @@
     var meta = catMeta(p.cat);
     $("list-title").textContent = meta.name;
     $("list-sub").textContent = meta.sub || "";
+    setFilter(meta.name);
     renderFolder(p.items);
     $("grid").scrollTop = p.scroll || 0;
     var card = $("grid").querySelector('.st[data-id="' + p.focusId.replace(/"/g, "") + '"]');
@@ -305,10 +313,11 @@
   function renderList(stations, emptyText) {
     var grid = $("grid"), empty = $("empty");
     grid.textContent = "";
+    state.ready = stations !== null;
     if (stations === null) { empty.hidden = false; empty.textContent = "جارِ تحميل المحطات…"; state.list = []; return; }
     state.list = stations;
     empty.hidden = stations.length > 0;
-    empty.textContent = emptyText || "";
+    empty.textContent = state.emptyText = emptyText || "";
     var playing = Player.current();
     stations.forEach(function (s) {
       var card = el("button", "st");
@@ -348,6 +357,7 @@
       add.appendChild(am);
       grid.appendChild(add);
     }
+    applyFilter();
   }
 
   /* ---------- add a station by its stream link ---------- */
@@ -386,8 +396,7 @@
       state.rows += res.rows || 0;
       state.full = res.full;
       var keepScroll = $("grid").scrollTop;
-      renderList(Sources.dedupe(state.list.concat(res.stations)), $("empty").textContent);
-      applyLocalFilter();
+      renderList(Sources.dedupe(state.list.concat(res.stations)), state.emptyText);
       $("grid").scrollTop = keepScroll;
       var cards = $("grid").querySelectorAll(".st");
       Nav.focus(cards[Math.min(before, cards.length - 1)]);
@@ -446,7 +455,7 @@
     var added = Store.toggleFavorite(target), fi = favIndex(target.id);
     toast(added ? "أُضيفت للمفضلة" + (fi < 9 ? " على الرقم " + (fi + 1) : "") : "حُذفت من المفضلة");
     var keepId = foc && foc.dataset && foc.dataset.id;
-    if (state.cat === "fav" && !state.parent) openCat("fav", false); else renderList(state.list, $("empty").textContent);
+    if (state.cat === "fav" && !state.parent) openCat("fav", false); else renderList(state.list, state.emptyText);
     if (keepId) { var c = $("grid").querySelector('.st[data-id="' + keepId.replace(/"/g, "") + '"]'); if (c) Nav.focus(c); }
     updateFavButton();
   }
@@ -502,38 +511,66 @@
     toast(m ? "سيتوقف الراديو بعد " + m + " دقيقة" : "تم إلغاء مؤقت النوم");
   }
 
-  /* ---------- local filter (folder station lists) ---------- */
-  function applyLocalFilter() {
-    var row = $("local-filter-row");
-    if (row.hidden) return;
-    var q = ($("local-filter").value || "").trim().toLowerCase();
-    var cards = $("grid").querySelectorAll(".st:not(.more)");
-    var visible = 0;
-    Array.prototype.forEach.call(cards, function (c) {
-      var id = c.dataset.id, s = null;
-      for (var i = 0; i < state.list.length; i++) { if (state.list[i].id === id) { s = state.list[i]; break; } }
-      var match = !q || !s || (s.name + " " + (s.tags || "")).toLowerCase().indexOf(q) >= 0;
+  /* ---------- filtering the open list ----------
+     The header box does this as you type, and searches everything on Enter.
+     The TV layout has no header box; its folders have a box of their own. */
+  function tvScreenOn() { return !!(window.TvScreen && TvScreen.active()); }
+  function applyFilter() {
+    if (!state.ready || tvScreenOn() || (isTvLayout ? $("local-filter-row").hidden : !state.filter)) return;
+    var grid = $("grid"), empty = $("empty"), text = $(isTvLayout ? "local-filter" : "top-search").value.trim(), q = text.toLowerCase();
+    var tags = {}, visible = 0, all = grid.querySelector(".search-all");
+    state.list.forEach(function (s) { tags[s.id] = s.tags; });
+    Array.prototype.forEach.call(grid.querySelectorAll(".st:not(.more)"), function (c) {
+      var match = !q || (c.querySelector(".name").textContent + " " + (tags[c.dataset.id] || "")).toLowerCase().indexOf(q) >= 0;
       c.style.display = match ? "" : "none";
       if (match) visible++;
     });
-    var empty = $("empty");
-    if (!visible && q) { empty.hidden = false; empty.textContent = "لا توجد نتائج لـ «" + $("local-filter").value + "»"; }
-    else if (visible) { empty.hidden = true; }
+    Array.prototype.forEach.call(grid.querySelectorAll(".group-title"), function (t) { t.style.display = q ? "none" : ""; });
+    empty.hidden = visible > 0;
+    empty.textContent = q ? "لا توجد نتائج لـ «" + text + "» في هذه القائمة" : state.emptyText;
+    if (all) all.remove();
+    if (q && !isTvLayout) {
+      all = el("button", "search-all focusable", "ابحث عن «" + text + "» في كل المحطات");
+      all.dataset.action = "search-all";
+      grid.appendChild(all);
+    }
   }
+  /* name = the list the header box filters; empty when it only searches everything. */
+  function setFilter(name) {
+    var box = $("top-search"), hint = name ? "ابحث في " + name : "ابحث عن محطة";
+    state.filter = name;
+    box.value = "";
+    box.placeholder = hint + "…"; box.setAttribute("aria-label", hint);
+    if (document.activeElement !== box) setSearching(false);
+    applyFilter();
+  }
+  function setSearching(on) {
+    document.querySelector(".top").classList.toggle("searching", on);
+    $("top-clear").hidden = !on;
+  }
+  /* Empties the header box. From search results it goes back to the section before them. */
+  function clearSearch() {
+    $("top-search").blur();
+    if (!tvScreenOn() && state.cat === "search") { openCat(state.before, false); return; }
+    $("top-search").value = "";
+    setSearching(false);
+    applyFilter();
+  }
+  window.RadioSearch = { reset: function () { setFilter(state.filter); } };
 
   function showLocalFilter(show) {
-    var row = $("local-filter-row");
-    row.hidden = !show;
-    if (!show) {
-      $("local-filter").value = "";
-      Array.prototype.forEach.call($("grid").querySelectorAll(".st"), function (c) { c.style.display = ""; });
-    }
+    $("local-filter-row").hidden = !show || !isTvLayout;
+    if (!show) $("local-filter").value = "";
   }
 
   $("local-filter").addEventListener("input", function () {
     $("local-filter-clear").hidden = !$("local-filter").value;
-    applyLocalFilter();
+    applyFilter();
   });
+  $("top-search").addEventListener("input", applyFilter);
+  $("top-search").addEventListener("focus", function () { setSearching(true); });
+  $("top-search").addEventListener("blur", function () { if (!$("top-search").value) setSearching(false); });
+  $("top-clear").addEventListener("mousedown", function (e) { e.preventDefault(); }); // the box must not close before the tap lands
   $("search-input").addEventListener("input", function () {
     $("search-clear").hidden = !$("search-input").value;
   });
@@ -674,10 +711,12 @@
       $("search-clear").hidden = true;
       $("search-input").focus();
     }
+    if (name === "search-all") topSearch();
+    if (name === "top-clear") clearSearch();
     if (name === "local-filter-clear") {
       $("local-filter").value = "";
       $("local-filter-clear").hidden = true;
-      applyLocalFilter();
+      applyFilter();
       $("local-filter").focus();
     }
     if (name === "share") {
@@ -771,6 +810,7 @@
     if (window.TvScreen && TvScreen.active()) { box.blur(); TvScreen.search(box.value); return; }
     $("search-input").value = box.value;
     box.blur(); // hides the phone keyboard
+    if (state.cat !== "search") state.before = state.cat;
     openCat("search", false);
     runSearch();
   }
@@ -806,6 +846,7 @@
   window.RafeeqBack = function () {
     if (dismiss() || (window.TvScreen && TvScreen.back())) return true;
     if (window.TvScreen && TvScreen.active()) return false; // radio folders are hidden behind the TV screen
+    if ($("top-search").value) { clearSearch(); return true; }
     if (state.parent) { backToFolder(); return true; }
     return false;
   };
@@ -848,7 +889,7 @@
         else document.activeElement.blur();
         return;
       }
-      if (k === KEY.DOWN) { e.preventDefault(); var f = $("grid").querySelector(".st") || document.querySelector('[data-action="do-search"]'); Nav.focus(f); return; }
+      if (k === KEY.DOWN) { e.preventDefault(); var f = $("grid").querySelector('.st:not([style*="none"])') || document.querySelector('[data-action="do-search"]'); Nav.focus(f); return; }
       if (k === KEY.UP || k === KEY.BACK || k === KEY.ESC) { e.preventDefault(); document.activeElement.blur(); Nav.focus(document.querySelector(".cat.active")); return; }
       if (k === KEY.LEFT && document.activeElement.selectionStart === 0) { e.preventDefault(); Nav.move("left"); return; }
       return; // let typing through
