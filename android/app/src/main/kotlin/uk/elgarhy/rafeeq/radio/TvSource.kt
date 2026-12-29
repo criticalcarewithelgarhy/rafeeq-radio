@@ -203,7 +203,7 @@ object TvSource {
                 "vo-", "ep-" -> {
                     val main = at(if (id.startsWith("vo-")) "movie" else "series"); val base = main.substringBeforeLast(".")
                     val own = direct[id] ?: synchronized(this) { lists["movie"]?.channels?.firstOrNull { it.id == id }?.url?.ifEmpty { null } }
-                    return listOfNotNull(main, own, "$base.mp4", "$base.m3u8").distinct()
+                    return listOfNotNull(main, own, "$base.mp4", if (main.endsWith(".mp4")) "$base.mkv" else null, "$base.m3u8").distinct()
                 }
             }
             throw TvError("هذه القناة لم تعد في مصدر قنواتك.")

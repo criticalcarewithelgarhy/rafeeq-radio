@@ -78,6 +78,7 @@ class TvActivity : ComponentActivity() {
     private var secondRound = false
     private var split = false // looking for the pictures ourselves on this try
     private var bothWays = false
+    private var playlist = false // this link turned out to be an HLS playlist, whatever its name says
     private val formats = DefaultExtractorsFactory()
     private var playing = "" // the id the player is on now
     private var token = 0
@@ -193,7 +194,7 @@ class TvActivity : ComponentActivity() {
         view.setShowFastForwardButton(vod); view.setShowRewindButton(vod)
         view.showController()
         link = 0; played = false; reconnects = 0; secondRound = false
-        split = !vod && unmarked; bothWays = vod
+        split = !vod && unmarked; bothWays = vod; playlist = false
         val urls = channel.optJSONArray("urls")
         if (urls != null && urls.length() > 0) { links = List(urls.length()) { urls.getString(it) }; load(); return }
         thread {
@@ -206,6 +207,8 @@ class TvActivity : ComponentActivity() {
         }
     }
 
+    private fun isHls(url: String) = Regex("\\.m3u8?(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(url)
+
     private fun load() {
         val player = exo ?: return
         val url = links.getOrNull(link) ?: return
@@ -213,7 +216,7 @@ class TvActivity : ComponentActivity() {
         // IPTV streams are often joined mid-picture: the first flag lets them start.
         formats.setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
             (if (split) DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS else 0))
-        if (Regex("\\.m3u8?(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(url)) item.setMimeType(MimeTypes.APPLICATION_M3U8)
+        if (playlist || isHls(url)) item.setMimeType(MimeTypes.APPLICATION_M3U8)
         if (vod && player.currentPosition > 0 && played) position = player.currentPosition
         player.setMediaItem(item.build(), if (vod) position else C.TIME_UNSET)
         if (vod) Log.i(TAG, "from ${position / 1000}s")
@@ -233,9 +236,12 @@ class TvActivity : ComponentActivity() {
         main.removeCallbacks(again); main.removeCallbacks(slow)
         if (played && reconnects < RECONNECTS) { reconnects++; main.postDelayed(again, 1500L * reconnects); return }
         remember()
+        // Some providers answer a film's .mkv address with an HLS playlist: open the same link again as one.
+        if (!playlist && !played && error?.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+            links.getOrNull(link)?.let { !isHls(it) } == true) { playlist = true; load(); return }
         if (!bothWays && !played && why == "timeout") { bothWays = true; split = !split; load(); return }
-        tries.add("$type: $reason")
-        played = false; reconnects = 0
+        tries.add("$type${if (playlist) " hls" else ""}: $reason")
+        playlist = false; played = false; reconnects = 0
         if (++link < links.size) { load(); return }
         link = 0
         // Providers that allow one viewer may still be closing the previous channel: give it one more go.

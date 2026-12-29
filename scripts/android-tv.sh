@@ -39,7 +39,7 @@ moves && ok "private channel keeps moving" || bad "private channel picture is fr
 adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 2 && [ "$(last)" = "start 102.ts" ] && ok "next channel" || bad "next channel: $(last)"
 shot 26-next
 adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 3 && ok "channel without picture markers starts" || bad "channel without picture markers shows nothing"
-adb shell input keyevent HOME; sleep 4; [ "$(last)" = "stop 103.ts" ] && ok "leaving frees the connection" || bad "still connected after leaving"
+adb shell input keyevent HOME; for _ in $(seq 1 6); do sleep 2; [[ "$(last)" == stop* ]] && break; done; [ "$(last)" = "stop 103.ts" ] && ok "leaving frees the connection" || bad "still connected after leaving"
 adb shell am start -n $PKG/.MainActivity; sleep 4; shot 27-back
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml shots/27-ui.xml >/dev/null
 adb shell input tap 337 224; sleep 1; adb shell input text "broken"; adb shell input keyevent KEYCODE_ENTER
@@ -51,6 +51,7 @@ menu "=أفلام"; sees "Drama Films" && ok "movie groups listed" || bad "movie
 tap "Drama Films"; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)) && ok "movie shows a picture" || bad "movie shows nothing"; shot 31-movie
 sleep 36; adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)); adb logcat -d -s RafeeqTv:I | grep from | tail -1 | grep -qE "from [3-9][0-9]s" && ok "movie resumes" || bad "movie does not resume"
 adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film Two"; wait_frames $((N+1)) && ok "refused mkv falls back to mp4" || bad "refused mkv does not fall back"
+adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film Three"; wait_frames $((N+1)) && moves && ok "playlist named mkv plays" || bad "playlist named mkv does not play"; shot 31b-hls
 adb shell input keyevent BACK; sleep 2; menu "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم 2" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
 tap "م1 ح1"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"

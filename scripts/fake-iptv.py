@@ -13,7 +13,8 @@ CHANNELS = [{"stream_id": 100 + i, "name": f"Sport {i}", "category_id": "1", "st
     + [{"stream_id": "900", "name": "Broken News", "category_id": "2", "stream_icon": None}]
 
 MOVIES = [{"stream_id": 501, "name": "Film One", "category_id": "7", "stream_icon": "", "container_extension": "mp4"},
-          {"stream_id": 502, "name": "Film Two", "category_id": "7", "container_extension": "mkv"}]
+          {"stream_id": 502, "name": "Film Two", "category_id": "7", "container_extension": "mkv"},
+          {"stream_id": 503, "name": "Film Three", "category_id": "7", "container_extension": "mkv"}]
 SERIES = [{"series_id": 60, "name": "Show One", "category_id": "8", "cover": ""}]
 EPISODES = {"episodes": {"1": [{"id": "611", "title": "Pilot", "container_extension": "mp4", "episode_num": 1, "info": []},
                                {"id": 612, "title": "Second", "container_extension": "mp4", "episode_num": 2}],
@@ -24,6 +25,11 @@ for kind, seconds in (("movie", 120), ("series", 12)):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=15", "-f", "lavfi", "-i", "sine=330", "-t", str(seconds), "-c:v", "libx264",
                     "-preset", "ultrafast", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", path], check=True)
     FILES[kind] = open(path, "rb").read()
+
+# Film Three is really an HLS playlist behind an .mkv address, with parts called .js, as a real provider does.
+HLS = tempfile.mkdtemp()
+subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=15", "-f", "lavfi", "-i", "sine=550", "-t", "60", "-c:v", "libx264", "-preset", "ultrafast",
+                "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-f", "hls", "-hls_time", "10", "-hls_list_size", "0", "-hls_segment_filename", f"{HLS}/index_%03d.js", f"{HLS}/list"], check=True)
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -61,6 +67,11 @@ class Provider(BaseHTTPRequestHandler):
             except OSError: pass
             finally: show.kill(); show.wait(); viewer.release(); LOG.write(f"stop {part[3]}\n")
             return
+        if part == ["movie", USER, PASS, "503.mkv"]:
+            self.send_response(302); self.send_header("Location", "/cdn/token/list"); self.send_header("Content-Length", "0"); self.end_headers(); return
+        if part[:2] == ["cdn", "token"] and re.fullmatch(r"list|index_\d+\.js", part[-1]):
+            LOG.write(f"hls {part[-1]}\n")
+            return self.send(200, open(f"{HLS}/{part[-1]}", "rb").read(), "application/vnd.apple.mpegurl" if part[-1] == "list" else "application/javascript")
         if part[0] in FILES and part[1:3] == [USER, PASS] and part[3].endswith(".mp4"):
             data = FILES[part[0]]; at = int((re.match(r"bytes=(\d+)", self.headers.get("Range", "")) or [0, 0])[1])
             LOG.write(f"file {part[3]}\n")
