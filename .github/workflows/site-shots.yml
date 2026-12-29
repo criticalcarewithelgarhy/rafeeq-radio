@@ -3,7 +3,7 @@ name: Website screenshots
 on:
   push:
     branches: [feat/tv-in-app]
-    paths: [index.html, sw.js, 'css/**', 'js/**', scripts/build-site.py, .github/workflows/site-shots.yml]
+    paths: [index.html, sw.js, 'css/**', 'js/**', scripts/build-site.py, scripts/shot-feeds.py, 'server/**', .github/workflows/site-shots.yml]
 permissions:
   contents: read
 jobs:
@@ -14,10 +14,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 scripts/build-site.py site
+          python3 scripts/shot-feeds.py site; python3 server/feeds.py site/feeds news
           (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &)
           sleep 2; mkdir shots
           shot() { timeout 60 google-chrome --headless=new --no-sandbox --hide-scrollbars --user-data-dir="/tmp/$1" --virtual-time-budget=12000 --window-size="$2" --screenshot="shots/$1.png" "http://localhost:8123/$3"; }
           shot desktop 1366,768 & shot small 1000,700 & shot phone 500,900 & shot tv 1920,1080 "?tv=1" & wait
+          page() { shot "$1" "$2" "shot.html?$3"; }
+          page news-phone 500,900 "open=headlines&lang=ar" & page news-desktop 1366,768 "open=headlines&lang=en" & page matches-phone 500,900 "open=football&lang=ar" & page table-phone 500,900 "open=football&view=table&lang=ar" & page table-en 500,900 "open=football&view=table&lang=en" & wait
           ls -l shots
       - uses: actions/upload-artifact@v4
         with:

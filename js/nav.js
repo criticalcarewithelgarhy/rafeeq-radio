@@ -25,7 +25,7 @@
   }
 
   function keepVisible(el) {
-    var box = el.closest(".grid, .cats");
+    var box = el.closest(".grid, .cats, .feed-list");
     if (!box) return;
     var r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = 12;
     if (r.top < b.top + pad) box.scrollTop -= (b.top + pad - r.top);

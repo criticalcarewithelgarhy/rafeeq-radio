@@ -9,7 +9,7 @@ app = sys.argv[1] == "--app"
 if out.exists() and any(out.iterdir()): sys.exit(f"{out} is not empty")
 out.mkdir(parents=True, exist_ok=True)
 for folder in ("assets", "css", "data", "js"):
-    shutil.copytree(root / folder, out / folder, ignore=shutil.ignore_patterns("tv.js", *([] if app else ["player-native.js"])))
+    shutil.copytree(root / folder, out / folder, ignore=shutil.ignore_patterns("tv.js", *(["news.js"] if app else ["player-native.js"])))
 for name in ("manifest.json", "config.xml"): shutil.copy2(root / name, out / name)
 
 
@@ -24,7 +24,10 @@ html = cut(html, r"^ *<!-- Android app only, see js/tv\.js -->\n.*?<div id=\"tv-
 html = cut(html, r"^ *<!-- TV channels: Android app only.*?</section>\n", "TV screen")
 html = cut(html, r"^  <div id=\"tv-form\".*?^  </div>\n", "TV source form")
 html = cut(html, r"^ *<script src=\"js/tv\.js\"></script>\n", "tv.js")
-if not app: html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
+if app:  # Google Play has extra rules for apps with news
+    html = cut(html, r"^ *<!-- Headlines and football.*?<div id=\"feed-view\"[^\n]*\n", "news screen")
+    html = cut(html, r"^ *<script src=\"js/news\.js\"></script>\n", "news.js")
+else: html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
 if re.search(r'id="(tv-|mode-)|js/tv\.js', html): sys.exit("TV parts left in index.html")
 if app:
     (out / "index.html").write_text(html)

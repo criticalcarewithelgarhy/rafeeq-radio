@@ -64,10 +64,12 @@
 
   /* ---------- categories ---------- */
   var hasGlobe = !isTvLayout && GlobeView.supported(); // too heavy for TVs, and awkward with a remote
+  function isFeed(id) { return id === "headlines" || id === "football"; }
   function renderCats() {
     var box = $("cats");
     Sources.categories.forEach(function (c) {
       if (c.id === "globe" && !hasGlobe) return;
+      if (isFeed(c.id) && (isTvLayout || !window.FeedView)) return; // a TV cannot open the stories; the store app has no news
       if (c.id === "search" && !isTvLayout) return; // the header has the search box
       var b = el("button", "cat");
       b.dataset.cat = c.id;
@@ -127,7 +129,7 @@
     setParent(null);
     showLocalFilter(false);
     var meta = catMeta(id);
-    if (id !== "search") setFilter(id === "globe" ? "" : meta.name); // search keeps its text
+    if (id !== "search") setFilter(id === "globe" || isFeed(id) ? "" : meta.name); // search keeps its text
     else state.filter = "";
     Array.prototype.forEach.call(document.querySelectorAll(".cat[data-cat]"), function (b) {
       b.classList.toggle("active", b.dataset.cat === id);
@@ -140,9 +142,17 @@
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
     document.querySelector(".content").classList.toggle("globe-on", id === "globe");
+    if (window.FeedView) FeedView.hide();
 
     if (id === "globe") { openGlobe(); return; }
     GlobeView.hide();
+    if (isFeed(id)) {
+      state.view = "stations";
+      setPaging({});
+      renderList([], "");
+      FeedView.show(id, function (cat) { openCat(cat, true); });
+      return;
+    }
     if (id === "search") {
       state.view = "stations";
       renderList(state.searchText ? state.list : [], T("اكتب اسم المحطة أو نوعها واضغط بحث. البحث في دليل Radio Browser العالمي.", "Type a station name or genre and press Search. This searches the worldwide Radio Browser directory."));

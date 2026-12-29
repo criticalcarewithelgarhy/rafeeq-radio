@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Collects headlines and football results into small files that the app reads (js/news.js):
+news-ar.json, news-en.json and football.json.
+Usage: server/feeds.py <output folder> [news] [football]      (both when none is named)
+
+News: headline, source, time and link only. No article text and no pictures.
+Football: TheSportsDB. The free key is for development; publishing needs a paid one, in SPORTSDB_KEY."""
+import calendar, email.utils, html, json, os, pathlib, re, sys, time, urllib.error, urllib.request, zlib
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+
+NOW = int(time.time())
+MAX_BYTES = 4_000_000
+
+# ---------- news ----------
+BBC, F24, DW, UN, SKY = "https://feeds.bbci.co.uk/", "https://www.france24.com/", "https://rss.dw.com/rdf/rss-", "https://news.un.org/feed/subscribe/", "https://www.skynewsarabia.com/rss"
+NAMES = {"bbc": ("BBC عربي", "BBC News"), "f24": ("فرانس 24", "France 24"), "dw": ("DW عربية", "DW"),
+         "un": ("أخبار الأمم المتحدة", "UN News"), "sky": ("سكاي نيوز عربية", "Sky News Arabia")}
+# BBC Arabic answers every section with the same stories, so it is used once.
+NEWS = {
+    "ar": {
+        "top": [("bbc", BBC + "arabic/rss.xml"), ("sky", SKY + ".xml"), ("f24", F24 + "ar/rss"), ("dw", DW + "ar-news")],
+        "mideast": [("f24", F24 + "ar/%D8%A7%D9%84%D8%B4%D8%B1%D9%82-%D8%A7%D9%84%D8%A3%D9%88%D8%B3%D8%B7/rss"), ("un", UN + "ar/news/region/middle-east/feed/rss.xml")],
+        "business": [("sky", SKY + "/business.xml"), ("f24", F24 + "ar/%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF/rss")],
+        "science": [("sky", SKY + "/technology.xml"), ("dw", DW + "ar-sci"), ("un", UN + "ar/news/topic/health/feed/rss.xml")],
+        "sport": [("sky", SKY + "/sport.xml"), ("f24", F24 + "ar/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A9/rss")],
+    },
+    "en": {
+        "top": [("bbc", BBC + "news/rss.xml"), ("f24", F24 + "en/rss"), ("dw", DW + "en-top")],
+        "mideast": [("bbc", BBC + "news/world/middle_east/rss.xml"), ("f24", F24 + "en/middle-east/rss"), ("un", UN + "en/news/region/middle-east/feed/rss.xml")],
+        "business": [("bbc", BBC + "news/business/rss.xml"), ("f24", F24 + "en/business-tech/rss"), ("dw", DW + "en-bus")],
+        "science": [("bbc", BBC + "news/technology/rss.xml"), ("bbc", BBC + "news/health/rss.xml"), ("dw", DW + "en-science"), ("un", UN + "en/news/topic/health/feed/rss.xml")],
+        "sport": [("bbc", BBC + "sport/football/rss.xml"), ("f24", F24 + "en/sport/rss")],
+    },
+}
+PER_FEED, PER_SECTION, MAX_DAYS = 20, 40, 14
+
+
+def download(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; RafeeqRadio)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        data = r.read(MAX_BYTES + 1)
+    if data[:2] == b"\x1f\x8b":  # some send it packed without being asked
+        data = zlib.decompressobj(31).decompress(data, MAX_BYTES + 1)
+    if len(data) > MAX_BYTES: raise ValueError("too big")
+    return data
+
+
+def when(text):
+    text = (text or "").strip()
+    try: return int(email.utils.parsedate_to_datetime(text).timestamp())
+    except (ValueError, TypeError): pass
+    m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z$", text)
+    return calendar.timegm(time.strptime(m[1], "%Y-%m-%dT%H:%M:%S")) if m else 0
+
+
+def parse_feed(data, source):
+    """RSS 2.0 or RDF. Headlines without a time or a web link are left out."""
+    if b"<!ENTITY" in data: raise ValueError("entities are not accepted")
+    out = []
+    for item in ET.fromstring(data).iter():
+        if item.tag.rsplit("}", 1)[-1] != "item": continue
+        f = {}
+        for c in item: f.setdefault(c.tag.rsplit("}", 1)[-1], (c.text or "").strip())
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", f.get("title", "")))).strip()
+        t = min(when(f.get("pubDate") or f.get("date")), NOW)
+        if title and re.match(r"https?://", f.get("link", "")) and t: out.append({"h": title[:220], "u": f["link"], "s": source, "t": t})
+    return out
+
+
+def merge(items):
+    """Newest first, each story once."""
+    seen, out = set(), []
+    for i in sorted(items, key=lambda i: -i["t"]):
+        keys = {i["h"], i["u"].split("?")[0]}
+        if NOW - i["t"] > MAX_DAYS * 86400 or keys & seen: continue
+        seen |= keys
+        out.append(i)
+    return out[:PER_SECTION]
+
+
+def read(path):
+    try: return json.loads(path.read_text())
+    except (OSError, ValueError): return {}
+
+
+def write(path, data):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    os.replace(tmp, path)  # readers never see half a file
+
+
+def news(out):
+    def get(job):
+        lang, section, key, url = job
+        name = NAMES[key][lang == "en"]
+        try: return sorted(parse_feed(download(url), name), key=lambda i: -i["t"])[:PER_FEED]
+        except Exception as e:
+            print("news:", lang, section, name, "failed:", e, file=sys.stderr)
+            return [i for i in read(out / f"news-{lang}.json").get("sections", {}).get(section, []) if i["s"] == name]  # keep the last ones
+    jobs = [(lang, section, key, url) for lang in NEWS for section in NEWS[lang] for key, url in NEWS[lang][section]]
+    with ThreadPoolExecutor(8) as pool: results = list(pool.map(get, jobs))
+    for lang in NEWS:
+        sections = {s: merge([i for job, r in zip(jobs, results) if job[:2] == (lang, s) for i in r]) for s in NEWS[lang]}
+        write(out / f"news-{lang}.json", {"t": NOW, "sections": sections})
+        print(lang, {s: len(v) for s, v in sections.items()})
+
+
+# ---------- football ----------
+LEAGUES = [("4829", "الدوري المصري", "Egyptian League"), ("4480", "دوري أبطال أوروبا", "Champions League"), ("4328", "الدوري الإنجليزي", "Premier League"),
+           ("4335", "الدوري الإسباني", "La Liga"), ("4332", "الدوري الإيطالي", "Serie A"), ("4331", "الدوري الألماني", "Bundesliga"), ("4334", "الدوري الفرنسي", "Ligue 1")]
+KEY = os.environ.get("SPORTSDB_KEY", "123")
+API = f"https://www.thesportsdb.com/api/v1/json/{KEY}/"
+PAUSE = 3  # the free key allows 30 requests a minute
+DONE = {"FT", "AET", "PEN", "Match Finished"}
+OFF = {"PST": "off", "CANC": "off", "ABD": "off", "Postponed": "off", "Match Postponed": "off", "Cancelled": "off"}
+
+
+def season():
+    y, m = time.gmtime(NOW)[:2]
+    return f"{y}-{y + 1}" if m >= 7 else f"{y - 1}-{y}"
+
+
+def api(path):
+    wait = 0
+    for _ in range(5):
+        time.sleep(PAUSE + wait)
+        try: return json.loads(download(API + path))
+        except urllib.error.HTTPError as e:  # 429: it says how long to wait
+            error, wait = e, min(int(e.headers.get("Retry-After") or 20), 90)
+        except (ValueError, urllib.error.URLError, TimeoutError) as e: error, wait = e, 20
+    raise RuntimeError(f"{path}: {error}")
+
+
+def match(e):
+    stamp, status = e.get("strTimestamp") or f"{e['dateEvent']}T{e.get('strTime') or '00:00:00'}", e.get("strStatus") or ""
+    score = [None if e.get(k) in (None, "") else int(e[k]) for k in ("intHomeScore", "intAwayScore")]
+    state = "off" if status in OFF or e.get("strPostponed") == "yes" else "ft" if status in DONE and None not in score else "ns"
+    return {"t": calendar.timegm(time.strptime(stamp[:19], "%Y-%m-%dT%H:%M:%S")), "h": e["strHomeTeam"], "a": e["strAwayTeam"],
+            "hs": score[0], "as": score[1], "st": state, "r": int(e.get("intRound") or 0)}
+
+
+def stale(saved):
+    """Finished rounds never change; the rest are asked for again, often only around their matches."""
+    if not saved: return True
+    waiting = [m for m in saved["m"] if m["st"] == "ns"]
+    if any(m["t"] - 1800 < NOW < m["t"] + 5 * 3600 for m in waiting): return True
+    return (bool(waiting) or not saved["m"] or any(m["st"] == "off" for m in saved["m"])) and NOW - saved["t"] > 12 * 3600
+
+
+def table(matches):
+    rows = {}
+    for m in matches:
+        for team, us, them in ((m["h"], m["hs"], m["as"]), (m["a"], m["as"], m["hs"])):
+            r = rows.setdefault(team, [team, 0, 0, 0, 0, 0, 0, 0])  # team, played, won, drawn, lost, for, against, points
+            if m["st"] != "ft": continue
+            won, drew = us > them, us == them
+            for i, n in enumerate((1, won, drew, us < them, us, them, 3 * won + drew), 1): r[i] += n
+    return sorted(rows.values(), key=lambda r: (-r[7], -(r[5] - r[6]), -r[5], r[0]))
+
+
+def shown(matches):
+    """This week's matches; between seasons or in a break, the nearest ones."""
+    m = sorted(matches, key=lambda m: (m["t"], m["h"]))
+    near = [x for x in m if NOW - 4 * 86400 < x["t"] < NOW + 8 * 86400]
+    past, coming = [x for x in m if x["t"] <= NOW][-10:], [x for x in m if x["t"] > NOW][:10]
+    ids = {id(x) for x in near} | ({id(x) for x in past} if not any(x["t"] <= NOW for x in near) else set()) | ({id(x) for x in coming} if not any(x["t"] > NOW for x in near) else set())
+    return [x for x in m if id(x) in ids]
+
+
+def football(out):
+    store, names, year = out / "football-rounds.json", json.loads((pathlib.Path(__file__).parent / "teams-ar.json").read_text()), season()
+    saved = read(store)
+    if saved.get("season") != year: saved = {"season": year, "leagues": {}}
+    leagues, unknown = [], set()
+    for lid, ar, en in LEAGUES:
+        mine = saved["leagues"].setdefault(lid, {"rounds": {}, "t": 0})
+        try:
+            if NOW - mine["t"] > 6 * 3600:
+                near = [int(e.get("intRound") or 0) for q in ("eventspastleague", "eventsnextleague") for e in (api(f"{q}.php?id={lid}").get("events") or [])]
+                regular = [r for r in near if 0 < r < 100]
+                mine["last"], mine["extra"] = max(regular + [mine.get("last", 0)]), sorted({r for r in near if r >= 100} | set(mine.get("extra", [])))
+                mine["t"] = NOW
+            for r in [*range(1, mine["last"] + 2), *mine["extra"]]:
+                if not stale(mine["rounds"].get(str(r))): continue
+                events = api(f"eventsround.php?id={lid}&r={r}&s={year}").get("events") or []
+                mine["rounds"][str(r)] = {"t": NOW, "m": [match(e) for e in events]}
+                write(store, saved)  # a stopped run goes on from here
+        except Exception as e: print("football:", en, "failed:", e, file=sys.stderr)  # what is saved is still used
+        write(store, saved)
+        rounds = mine["rounds"].items()
+        everything = [m for _, r in rounds for m in r["m"]]
+        unknown |= {t for m in everything for t in (m["h"], m["a"]) if t not in names}
+        leagues.append({"id": lid, "ar": ar, "en": en, "matches": shown(everything), "table": table([m for n, r in rounds if int(n) < 100 for m in r["m"]])})
+    used = {t for lg in leagues for t in [x for m in lg["matches"] for x in (m["h"], m["a"])] + [r[0] for r in lg["table"]]}
+    write(out / "football.json", {"t": NOW, "leagues": leagues, "ar": {t: names[t] for t in sorted(used) if t in names}})
+    print({lg["en"]: (len(lg["matches"]), len(lg["table"])) for lg in leagues})
+    if unknown: print("no Arabic name:", sorted(unknown), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2: sys.exit(__doc__)
+    folder, what = pathlib.Path(sys.argv[1]), sys.argv[2:] or ["news", "football"]
+    folder.mkdir(parents=True, exist_ok=True)
+    if "news" in what: news(folder)
+    if "football" in what: football(folder)

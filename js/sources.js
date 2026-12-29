@@ -27,9 +27,11 @@
     { id: "countries", name: T("دول العالم", "World countries"),       ico: "◍", folder: true, sub: T("الأكثر محطات أولاً", "Most stations first") },
     { id: "globe",     name: T("الكرة الأرضية", "Globe"),    ico: "⊕", sub: T("اضغط على أي مكان واسمع محطاته", "Tap any place to hear its stations") },
     { id: "genres",    name: T("الأنواع", "Genres"),          ico: "♫", folder: true, sub: T("أنواع المحطات العربية ثم العالمية", "Arabic genres, then worldwide") },
+    { id: "headlines", name: T("آخر الأخبار", "Headlines"),    ico: "▤", sub: T("عناوين من مواقع الأخبار", "From news sites") },
+    { id: "football",  name: T("كرة القدم", "Football"),       ico: "⚽︎", sub: T("مباريات ونتائج وترتيب", "Matches, results and tables") },
     { id: "quran",     name: T("القرآن الكريم", "Holy Quran"),    ico: "۞" },
-    { id: "news",      name: T("أخبار", "News"),            ico: "◆", sub: T("إذاعات إخبارية بالعربية", "News stations in Arabic") },
-    { id: "sport",     name: T("رياضة", "Sports"),            ico: "◆", sub: T("إذاعات رياضية بالعربية", "Sports stations in Arabic") },
+    { id: "news",      name: T("إذاعات الأخبار", "News radio"),            ico: "◆", sub: T("إذاعات إخبارية بالعربية", "News stations in Arabic") },
+    { id: "sport",     name: T("إذاعات الرياضة", "Sports radio"),            ico: "◆", sub: T("إذاعات رياضية بالعربية", "Sports stations in Arabic") },
     { id: "search",    name: T("بحث", "Search"),              ico: "⌕" }
   ];
 

@@ -1,4 +1,4 @@
-const CACHE = 'rafeeq-v32';
+const CACHE = 'rafeeq-v33';
 const STATIC = [
   '/',
   '/index.html',
@@ -19,6 +19,7 @@ const STATIC = [
   '/js/nowplaying.js',
   '/js/screen.js',
   '/js/globe.js',
+  '/js/news.js',
   '/js/app.js',
   '/js/tv.js',
   '/assets/icon.png'
