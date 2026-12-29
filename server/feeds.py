@@ -109,6 +109,7 @@ def news(out):
 # ---------- football ----------
 LEAGUES = [("4829", "الدوري المصري", "Egyptian League"), ("4480", "دوري أبطال أوروبا", "Champions League"), ("4328", "الدوري الإنجليزي", "Premier League"),
            ("4335", "الدوري الإسباني", "La Liga"), ("4332", "الدوري الإيطالي", "Serie A"), ("4331", "الدوري الألماني", "Bundesliga"), ("4334", "الدوري الفرنسي", "Ligue 1")]
+CUP = "4480"
 KEY = os.environ.get("SPORTSDB_KEY", "123")
 API = f"https://www.thesportsdb.com/api/v1/json/{KEY}/"
 PAUSE = 3  # the free key allows 30 requests a minute
@@ -173,6 +174,7 @@ def football(out):
     saved = read(store)
     if saved.get("season") != year: saved = {"season": year, "leagues": {}}
     leagues, unknown = [], set()
+    autumn = calendar.timegm((int(year[:4]), 9, 1, 0, 0, 0))  # the summer qualifiers share round numbers with the league phase
     for lid, ar, en in LEAGUES:
         mine = saved["leagues"].setdefault(lid, {"rounds": {}, "t": 0})
         try:
@@ -191,7 +193,7 @@ def football(out):
         rounds = mine["rounds"].items()
         everything = [m for _, r in rounds for m in r["m"]]
         unknown |= {t for m in everything for t in (m["h"], m["a"]) if t not in names}
-        leagues.append({"id": lid, "ar": ar, "en": en, "matches": shown(everything), "table": table([m for n, r in rounds if int(n) < 100 for m in r["m"]])})
+        leagues.append({"id": lid, "ar": ar, "en": en, "matches": shown(everything), "table": table([m for n, r in rounds if int(n) < 100 for m in r["m"] if lid != CUP or m["t"] >= autumn])})
     used = {t for lg in leagues for t in [x for m in lg["matches"] for x in (m["h"], m["a"])] + [r[0] for r in lg["table"]]}
     write(out / "football.json", {"t": NOW, "leagues": leagues, "ar": {t: names[t] for t in sorted(used) if t in names}})
     print({lg["en"]: (len(lg["matches"]), len(lg["table"])) for lg in leagues})
