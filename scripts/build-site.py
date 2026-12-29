@@ -24,11 +24,19 @@ html = cut(html, r"^  <div id=\"tv-form\".*?^  </div>\n", "TV source form")
 html = cut(html, r"^ *<script src=\"js/tv\.js\"></script>\n", "tv.js")
 html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
 if re.search(r'id="(tv-|mode-)|js/tv\.js', html): sys.exit("TV parts left in index.html")
-(out / "index.html").write_text(html)
-
 sw = cut((root / "sw.js").read_text(), r"^ *'/js/tv\.js',\n", "tv.js in sw.js")
 sw = re.sub(r"^ *'/js/player-native\.js',\n", "", sw, flags=re.M)
+# Cloudflare keeps styles and scripts for hours. The version in each address makes sure that a new page
+# never gets old ones; it is the number of the cache in sw.js, so raise that for every release.
+version = re.search(r"rafeeq-v(\d+)", sw).group(1)
+i18n = (out / "js/i18n.js").read_text()
+html, a = re.subn(r'(<script src="js/[\w-]+\.js)"', rf'\1?v={version}"', html)
+sw, b = re.subn(r"('/(?:js|css)/[\w-]+\.(?:js|css))'", rf"\1?v={version}'", sw)
+i18n, c = re.subn(r'("css/[\w-]+\.css)"', rf'\1?v={version}"', i18n)
+if c != 2 or a + c != b: sys.exit(f"versions: {a} scripts and {c} styles in the page, {b} in sw.js")
+(out / "index.html").write_text(html)
 (out / "sw.js").write_text(sw)
+(out / "js/i18n.js").write_text(i18n)
 missing = [p for p in re.findall(r"'/([^'?]+)'", sw) if not (out / p).exists()]
 if missing: sys.exit(f"sw.js lists missing files: {missing}")
 print("site ready:", out)
