@@ -101,7 +101,7 @@
       a.href = i.u; a.target = "_blank"; a.rel = "noopener noreferrer";
       var h = el("b", "", i.h); h.dir = "auto";
       a.appendChild(h);
-      a.appendChild(el("span", "", i.s + " · " + ago(i.t)));
+      a.appendChild(el("span", "", Lang.digits(i.s) + " · " + ago(i.t)));
       list.appendChild(a);
     });
     if (!d.sections[chosen].length) list.appendChild(message(T("لا توجد أخبار الآن.", "No stories right now.")));
@@ -140,7 +140,7 @@
       var row = el("tr"), gd = r[5] - r[6];
       cell(row, "td", "", Lang.digits(i + 1)); cell(row, "td", "side", name(r[0])); cell(row, "td", "", Lang.digits(r[1]));
       [2, 3, 4].forEach(function (k) { cell(row, "td", "wide", Lang.digits(r[k])); });
-      cell(row, "td", "", "\u200e" + (gd > 0 ? "+" : gd < 0 ? "−" : "") + Lang.digits(Math.abs(gd))); cell(row, "td", "pts", Lang.digits(r[7]));
+      cell(row, "td", "", (gd > 0 ? "+" : gd < 0 ? "−" : "") + Lang.digits(Math.abs(gd))); row.lastChild.dir = "ltr"; cell(row, "td", "pts", Lang.digits(r[7]));
       t.appendChild(row);
     });
     return t;
