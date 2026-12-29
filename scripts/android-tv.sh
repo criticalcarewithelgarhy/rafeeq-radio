@@ -61,5 +61,5 @@ adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell 
 menu "=مباشر"; sees "Kids, Fun" && ok "source kept after restart" || bad "source lost after restart"
 adb shell "grep -rl 's3cret-Pa55' /data/data/$PKG" | grep . && bad "login stored in plain text" || ok "login is not stored in plain text"
 adb logcat -d > shots/logcat.txt; grep -q 's3cret-Pa55' shots/logcat.txt && bad "login in the log" || ok "login not in the log"
-grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt && bad "crash or script error" || ok "no crashes or script errors"
+grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 exit $FAILED

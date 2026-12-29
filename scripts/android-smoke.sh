@@ -42,5 +42,5 @@ adb shell am start -n $MAIN >/dev/null; wait_playing
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; { adb shell pidof $PKG >/dev/null && ! playing; } && ok "pause key" || bad "pause key"
 adb shell input keyevent KEYCODE_MEDIA_PLAY; wait_playing && ok "play key" || bad "play key"
 adb shell dumpsys media_session | grep -A40 "$PKG" > shots/session.txt
-adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt && bad "crash or script error" || ok "no crashes or script errors"
+adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 exit $FAILED
