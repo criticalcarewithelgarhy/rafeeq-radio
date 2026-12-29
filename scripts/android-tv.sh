@@ -40,6 +40,12 @@ tap "=Broken News"; sees "غير متاحة الآن" && ok "dead channel explai
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2
 tap "=قنوات مجانية"; sleep 3; N=$(frames); tap "دويتشه"; wait_frames $((N+1)) && ok "free channel shows a picture" || bad "free channel shows nothing"; shot 29-free
 adb shell input keyevent BACK; sleep 2
+tap "=قنواتي"; sleep 2; tap "=أفلام"; sees "Drama Films" && ok "movie groups listed" || bad "movie groups missing"; shot 30-movies
+tap "Drama Films"; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)) && ok "movie shows a picture" || bad "movie shows nothing"; shot 31-movie
+sleep 36; adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)); adb logcat -d -s RafeeqTv:I | grep from | tail -1 | grep -qE "from [3-9][0-9]s" && ok "movie resumes" || bad "movie does not resume"
+adb shell input keyevent BACK; sleep 2; tap "=قنواتي"; sleep 2; tap "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم 2" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
+tap "م1 ح1"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
+adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"
 tap "=قنواتي"; sleep 3; tap "=تغيير المصدر"; sleep 1; tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
 tap "=حفظ"; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
 adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 8

@@ -40,12 +40,16 @@ object TvSource {
     private const val LIST_AGE = 3 * 3600_000L
     private const val KEY_ALIAS = "rafeeq.tv"
 
+    /** The three shelves of a provider. Ids start with the prefix: xt live, vo movie, se series, ep episode, m3 from an M3U link. */
+    private val KINDS = listOf("live", "movie", "series")
+    private val NONE = mapOf("live" to "المزود لم يرسل أي قنوات.", "movie" to "لا توجد أفلام لدى مزودك.", "series" to "لا توجد مسلسلات لدى مزودك.")
+
     private class Channel(val id: String, val name: String, val logo: String, val cat: String, val url: String) {
         val search = name.lowercase()
     }
     private class Lists(val key: String, val at: Long, val cats: List<Pair<String, String>>, val channels: List<Channel>)
 
-    private var lists: Lists? = null
+    private val lists = HashMap<String, Lists>()
 
     /* ---------- called from the web screens ---------- */
 
@@ -53,8 +57,9 @@ object TvSource {
         "status" -> status(load(context))
         "save" -> save(context, args)
         "remove" -> { store(context, null); JSONObject().put("has", false) }
-        "categories" -> categories(context, args.optBoolean("refresh"))
+        "categories" -> categories(context, args.optString("kind", "live"), args.optBoolean("refresh"))
         "channels" -> channels(context, args)
+        "episodes" -> episodes(context, args.optString("id"))
         "free" -> free(context, args.optBoolean("refresh"))
         else -> throw TvError("طلب غير معروف")
     }
@@ -84,7 +89,7 @@ object TvSource {
             s.put("expires", info.optString("exp_date").toLongOrNull() ?: 0L)
         } else {
             s.put("url", address(args.optString("url")))
-            if (fetchM3u(s).channels.isEmpty()) throw TvError("هذا الرابط ليس قائمة قنوات M3U.")
+            if (fetchM3u(s).values.all { it.channels.isEmpty() }) throw TvError("هذا الرابط ليس قائمة قنوات M3U.")
         }
         store(context, s)
         return status(s)
@@ -99,20 +104,21 @@ object TvSource {
         return a
     }
 
-    private fun categories(context: Context, refresh: Boolean): JSONObject {
-        val l = lists(context, refresh)
+    private fun categories(context: Context, kind: String, refresh: Boolean): JSONObject {
+        val l = lists(context, kind, refresh)
         val counts = l.channels.groupingBy { it.cat }.eachCount()
         val out = JSONArray()
         for ((id, name) in l.cats) counts[id]?.let { out.put(JSONObject().put("id", id).put("name", name).put("count", it)) }
         val named = l.cats.mapTo(HashSet()) { it.first }
         val rest = counts.filterKeys { it !in named }
-        if (rest.isNotEmpty()) out.put(JSONObject().put("id", "").put("name", "قنوات أخرى").put("count", rest.values.sum()))
+        if (rest.isNotEmpty()) out.put(JSONObject().put("id", "").put("name", "أخرى").put("count", rest.values.sum()))
         return JSONObject().put("items", out).put("total", l.channels.size)
     }
 
     /** One page of a category, or of a search through everything. */
     private fun channels(context: Context, args: JSONObject): JSONObject {
-        val l = lists(context, false)
+        val kind = args.optString("kind", "live")
+        val l = lists(context, kind, false)
         val words = args.optString("q").lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         val cat = args.optString("cat")
         val named = l.cats.mapTo(HashSet()) { it.first }
@@ -123,8 +129,33 @@ object TvSource {
         }
         val offset = args.optInt("offset"); val limit = args.optInt("limit", 60)
         val out = JSONArray()
-        hits.drop(offset).take(limit).forEach { out.put(JSONObject().put("id", it.id).put("name", it.name).put("logo", it.logo)) }
+        hits.drop(offset).take(limit).forEach { out.put(JSONObject().put("id", it.id).put("name", it.name).put("logo", it.logo).put("vod", kind != "live")) }
         return JSONObject().put("items", out).put("total", hits.size)
+    }
+
+    /** Every episode of a series, by season. */
+    private fun episodes(context: Context, id: String): JSONObject {
+        val s = load(context) ?: throw TvError("أضف مصدر قنواتك أولاً.")
+        val info = get(api(s, "get_series_info&series_id=" + Uri.encode(id.removePrefix("se-")))) { body ->
+            try { JSONObject(body.reader().readText()) } catch (e: JSONException) { throw TvError("المزود لم يرسل حلقات هذا المسلسل.") }
+        }
+        // Seasons come as {"1": [...]} from most providers and as [[...]] from some.
+        val groups = ArrayList<Pair<Int?, JSONArray>>()
+        info.optJSONObject("episodes")?.let { o -> o.keys().forEach { k -> o.optJSONArray(k)?.let { groups.add(k.toIntOrNull() to it) } } }
+        info.optJSONArray("episodes")?.let { a -> for (i in 0 until a.length()) a.optJSONArray(i)?.let { groups.add(null to it) } }
+        val seasons = java.util.TreeMap<Int, ArrayList<Pair<Int, JSONObject>>>()
+        for ((key, list) in groups) for (i in 0 until list.length()) {
+            val e = list.optJSONObject(i) ?: continue
+            val eid = e.optString("id"); if (eid.isEmpty()) continue
+            val season = key ?: e.optInt("season", 1); val number = e.optInt("episode_num", i + 1)
+            val ext = e.optString("container_extension").ifEmpty { "mp4" }
+            seasons.getOrPut(season) { ArrayList() }.add(number to JSONObject().put("id", "ep-$eid.$ext").put("number", number)
+                .put("title", if (e.isNull("title")) "" else e.optString("title")).put("logo", e.optJSONObject("info")?.optString("movie_image") ?: ""))
+        }
+        if (seasons.isEmpty()) throw TvError("لا توجد حلقات متاحة لهذا المسلسل.")
+        val out = JSONArray()
+        for ((n, list) in seasons) out.put(JSONObject().put("season", n).put("items", JSONArray(list.sortedBy { it.first }.map { it.second })))
+        return JSONObject().put("seasons", out)
     }
 
     /** The free channels, checked by the Rafeeq TV server. The last good copy is kept for when it is down. */
@@ -149,38 +180,53 @@ object TvSource {
     /** Links for one of the user's own channels, in the order to try them. */
     fun links(context: Context, id: String): List<String> {
         val s = load(context) ?: throw TvError("أضف مصدر قنواتك أولاً.")
-        if (id.startsWith("xt-") && s.getString("type") == "xtream") {
-            val base = "${s.getString("server")}/live/${Uri.encode(s.getString("username"))}/${Uri.encode(s.getString("password"))}/${Uri.encode(id.drop(3))}"
-            return listOf("$base.ts", "$base.m3u8")
+        if (s.getString("type") == "xtream") {
+            fun at(folder: String) = "${s.getString("server")}/$folder/${Uri.encode(s.getString("username"))}/${Uri.encode(s.getString("password"))}/${Uri.encode(id.drop(3))}"
+            when (id.take(3)) {
+                "xt-" -> return listOf(at("live") + ".ts", at("live") + ".m3u8")
+                "vo-" -> return listOf(at("movie")) // these ids carry the file type: 123.mkv
+                "ep-" -> return listOf(at("series"))
+            }
+            throw TvError("هذه القناة لم تعد في مصدر قنواتك.")
         }
-        return lists(context, false).channels.filter { it.id == id }.map { it.url }.ifEmpty { throw TvError("هذه القناة لم تعد في مصدر قنواتك.") }
+        return KINDS.flatMap { k -> runCatching { lists(context, k, false).channels }.getOrDefault(emptyList()) }.filter { it.id == id }.map { it.url }.ifEmpty { throw TvError("هذه القناة لم تعد في مصدر قنواتك.") }
     }
 
     /* ---------- channel lists ---------- */
 
     @Synchronized
-    private fun lists(context: Context, refresh: Boolean): Lists {
+    private fun lists(context: Context, kind: String, refresh: Boolean): Lists {
+        if (kind !in KINDS) throw TvError("طلب غير معروف")
         val s = load(context) ?: throw TvError("أضف مصدر قنواتك أولاً.")
         val key = s.toString()
-        lists?.let { if (!refresh && it.key == key && System.currentTimeMillis() - it.at < LIST_AGE) return it }
-        val fresh = if (s.getString("type") == "xtream") fetchXtream(s) else fetchM3u(s)
-        if (fresh.channels.isEmpty()) throw TvError("المزود لم يرسل أي قنوات.")
-        lists = fresh
-        return fresh
+        var l = lists[kind]
+        if (refresh || l == null || l.key != key || System.currentTimeMillis() - l.at >= LIST_AGE) {
+            if (s.getString("type") == "xtream") lists[kind] = fetchXtream(s, kind) else lists.putAll(fetchM3u(s))
+            l = lists.getValue(kind)
+        }
+        if (l.channels.isEmpty()) throw TvError(NONE.getValue(kind))
+        return l
     }
 
     private fun api(s: JSONObject, action: String?) =
         "${s.getString("server")}/player_api.php?username=${Uri.encode(s.getString("username"))}&password=${Uri.encode(s.getString("password"))}" +
             if (action != null) "&action=$action" else ""
 
-    private fun fetchXtream(s: JSONObject): Lists {
+    private fun fetchXtream(s: JSONObject, kind: String): Lists {
+        val word = when (kind) { "movie" -> "vod"; "series" -> "series"; else -> "live" }
         val cats = ArrayList<Pair<String, String>>()
-        get(api(s, "get_live_categories")) { rows(it) { r -> r["category_id"]?.let { id -> cats.add(id to (r["category_name"] ?: id)) } } }
+        get(api(s, "get_${word}_categories")) { rows(it) { r -> r["category_id"]?.let { id -> cats.add(id to (r["category_name"] ?: id)) } } }
         val channels = ArrayList<Channel>()
-        get(api(s, "get_live_streams")) {
+        get(api(s, if (kind == "series") "get_series" else "get_${word}_streams")) {
             rows(it) { r ->
-                val id = r["stream_id"]; val name = r["name"]?.trim()
-                if (!id.isNullOrEmpty() && !name.isNullOrEmpty()) channels.add(Channel("xt-$id", name, r["stream_icon"] ?: "", r["category_id"] ?: "", ""))
+                val id = r[if (kind == "series") "series_id" else "stream_id"]; val name = r["name"]?.trim()
+                if (id.isNullOrEmpty() || name.isNullOrEmpty()) return@rows
+                val full = when (kind) {
+                    "movie" -> "vo-$id." + (r["container_extension"]?.ifEmpty { null } ?: "mp4")
+                    "series" -> "se-$id"
+                    else -> "xt-$id"
+                }
+                channels.add(Channel(full, name, r["stream_icon"] ?: r["cover"] ?: "", r["category_id"] ?: "", ""))
             }
         }
         return Lists(s.toString(), System.currentTimeMillis(), cats, channels)
@@ -210,8 +256,9 @@ object TvSource {
         catch (e: android.util.MalformedJsonException) { throw TvError("المزود أرسل قائمة غير مفهومة.") }
     }
 
-    private fun fetchM3u(s: JSONObject): Lists = get(s.getString("url")) { body ->
-        val cats = LinkedHashSet<String>(); val channels = ArrayList<Channel>(); val seen = HashSet<String>()
+    /** One M3U file holds everything; movies and episodes are told apart by their links. */
+    private fun fetchM3u(s: JSONObject): Map<String, Lists> = get(s.getString("url")) { body ->
+        val cats = KINDS.associateWith { LinkedHashSet<String>() }; val channels = KINDS.associateWith { ArrayList<Channel>() }; val seen = HashSet<String>()
         var info: String? = null
         for (raw in body.bufferedReader().lineSequence()) {
             val line = raw.trim().removePrefix("\uFEFF")
@@ -228,11 +275,16 @@ object TvSource {
                 val id = "m3-" + MessageDigest.getInstance("SHA-1").digest(line.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
                 if (name.isEmpty() || !seen.add(id)) continue
                 val group = attr("group-title").ifEmpty { "قنوات" }
-                cats.add(group)
-                channels.add(Channel(id, name, attr("tvg-logo"), group, line))
+                val kind = when {
+                    line.contains("/series/") -> "series"
+                    line.contains("/movie/") || Regex("\\.(mp4|mkv|avi|mov|m4v)(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(line) -> "movie"
+                    else -> "live"
+                }
+                cats.getValue(kind).add(group)
+                channels.getValue(kind).add(Channel(id, name, attr("tvg-logo"), group, line))
             }
         }
-        Lists(s.toString(), System.currentTimeMillis(), cats.map { it to it }, channels)
+        KINDS.associateWith { k -> Lists(s.toString(), System.currentTimeMillis(), cats.getValue(k).map { it to it }, channels.getValue(k)) }
     }
 
     /* ---------- network ---------- */
@@ -289,7 +341,7 @@ object TvSource {
 
     @Synchronized
     private fun store(context: Context, s: JSONObject?) {
-        lists = null
+        lists.clear()
         if (s == null) { prefs(context).edit().remove("source").apply(); return }
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, secret()) }
         val out = c.iv + c.doFinal(s.toString().toByteArray())

@@ -72,8 +72,12 @@ class TvActivity : ComponentActivity() {
     private var played = false
     private var reconnects = 0
     private var secondRound = false
+    private var playing = "" // the id the player is on now
     private var token = 0
+    private var vod = false
+    private var position = 0L // where a movie or episode continues
     private val again = Runnable { load() }
+    private val places by lazy { getSharedPreferences("tv_places", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +89,6 @@ class TvActivity : ComponentActivity() {
         view = PlayerView(this).apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
             setShowNextButton(false); setShowPreviousButton(false)
-            setShowFastForwardButton(false); setShowRewindButton(false)
             setShowSubtitleButton(true)
             controllerShowTimeoutMs = 4000
             setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { bar.visibility = it })
@@ -146,6 +149,7 @@ class TvActivity : ComponentActivity() {
     /** Leaving the screen frees the connection: many providers allow only one at a time. */
     override fun onStop() {
         super.onStop()
+        remember()
         token++
         main.removeCallbacksAndMessages(null)
         if (::view.isInitialized) view.player = null
@@ -156,7 +160,7 @@ class TvActivity : ComponentActivity() {
     private val listener = object : Player.Listener {
         override fun onRenderedFirstFrame() { Log.i(TAG, "first frame"); working() }
         override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) working() }
-        override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) failed(null) } // live should not end
+        override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) { if (vod) finished() else failed(null) } } // live should not end
         override fun onPlayerError(error: PlaybackException) = failed(error)
         override fun onTracksChanged(tracks: Tracks) {
             for ((type, name) in listOf(C.TRACK_TYPE_AUDIO to "صوت", C.TRACK_TYPE_VIDEO to "صورة"))
@@ -170,12 +174,17 @@ class TvActivity : ComponentActivity() {
     private fun working() { played = true; reconnects = 0; message.visibility = View.GONE }
 
     private fun play() {
+        remember()
         val mine = ++token
         main.removeCallbacks(again)
         exo?.run { stop(); clearMediaItems() }
         message.visibility = View.GONE
         val channel = queue.getJSONObject(index)
         title.text = channel.optString("name")
+        vod = channel.optBoolean("vod")
+        position = if (vod) places.getLong(channel.optString("id"), 0) else 0
+        playing = channel.optString("id")
+        view.setShowFastForwardButton(vod); view.setShowRewindButton(vod)
         view.showController()
         link = 0; played = false; reconnects = 0; secondRound = false
         val urls = channel.optJSONArray("urls")
@@ -195,7 +204,9 @@ class TvActivity : ComponentActivity() {
         val url = links.getOrNull(link) ?: return
         val item = MediaItem.Builder().setUri(url)
         if (Regex("\\.m3u8?(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(url)) item.setMimeType(MimeTypes.APPLICATION_M3U8)
-        player.setMediaItem(item.build())
+        if (vod && player.currentPosition > 0 && played) position = player.currentPosition
+        player.setMediaItem(item.build(), if (vod) position else C.TIME_UNSET)
+        if (vod) Log.i(TAG, "from ${position / 1000}s")
         player.prepare()
         player.playWhenReady = true
     }
@@ -206,6 +217,7 @@ class TvActivity : ComponentActivity() {
         Log.w(TAG, "link ${link + 1} of ${links.size}: ${error?.errorCodeName ?: "ended"} ${status ?: ""}") // never the address: it carries the login
         main.removeCallbacks(again)
         if (played && reconnects < RECONNECTS) { reconnects++; main.postDelayed(again, 1500L * reconnects); return }
+        remember()
         played = false; reconnects = 0
         if (++link < links.size) { load(); return }
         link = 0
@@ -218,8 +230,26 @@ class TvActivity : ComponentActivity() {
             error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                 error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تعذّر الاتصال بالقناة. تأكد من الإنترنت."
             error != null -> "هذه القناة لا تعمل الآن (${error.errorCodeName.removePrefix("ERROR_CODE_")})."
-            else -> "توقف بث القناة."
+            else -> "توقف البث."
         } + "\nاضغط هنا للمحاولة مرة أخرى")
+    }
+
+    /** Keeps the place in a movie or episode, unless it is barely started or nearly over. */
+    private fun remember() {
+        val player = exo ?: return
+        if (!vod || !played || playing.isEmpty()) return
+        val at = player.currentPosition; val length = player.duration
+        val over = length != C.TIME_UNSET && at > length * 95 / 100
+        places.edit().run { if (at < 30_000 || over) remove(playing) else putLong(playing, at); apply() }
+    }
+
+    /** The end of a movie closes the player; an episode goes on to the next one. */
+    private fun finished() {
+        Log.i(TAG, "finished")
+        places.edit().remove(playing).apply()
+        val more = playing.startsWith("ep-") && index < queue.length() - 1
+        playing = ""
+        if (more) step(1) else finish()
     }
 
     private fun show(text: String) { message.text = text; message.visibility = View.VISIBLE; view.showController() }

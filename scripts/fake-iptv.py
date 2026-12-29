@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A pretend Xtream Codes provider for the emulator check: http only, refuses script-like
 clients, allows one viewer at a time, and writes what happens to the log given as argument 1."""
-import json, subprocess, sys, threading
+import json, re, subprocess, sys, tempfile, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -11,6 +11,18 @@ viewer = threading.Lock()
 CATS = [{"category_id": "1", "category_name": "رياضة"}, {"category_id": 2, "category_name": "News HD"}]
 CHANNELS = [{"stream_id": 100 + i, "name": f"Sport {i}", "category_id": "1", "stream_icon": "http://10.0.2.2:8099/logo.png", "num": i} for i in range(1, 71)] \
     + [{"stream_id": "900", "name": "Broken News", "category_id": "2", "stream_icon": None}]
+
+MOVIES = [{"stream_id": 501, "name": "Film One", "category_id": "7", "stream_icon": "", "container_extension": "mp4"}]
+SERIES = [{"series_id": 60, "name": "Show One", "category_id": "8", "cover": ""}]
+EPISODES = {"episodes": {"1": [{"id": "611", "title": "Pilot", "container_extension": "mp4", "episode_num": 1, "info": []},
+                               {"id": 612, "title": "Second", "container_extension": "mp4", "episode_num": 2}],
+                         "2": [{"id": "621", "title": "Return", "container_extension": "mp4", "episode_num": 1}]}}
+FILES = {}
+for kind, seconds in (("movie", 120), ("series", 12)):
+    path = f"{tempfile.mkdtemp()}/{kind}.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=15", "-f", "lavfi", "-i", "sine=330", "-t", str(seconds), "-c:v", "libx264",
+                    "-preset", "ultrafast", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", path], check=True)
+    FILES[kind] = open(path, "rb").read()
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -30,7 +42,9 @@ class Provider(BaseHTTPRequestHandler):
             ok = q.get("username") == [USER] and q.get("password") == [PASS]
             if not ok: return self.send(200, b'{"user_info":{"auth":0}}')
             action = q.get("action", [""])[0]
-            data = {"": {"user_info": {"auth": 1, "status": "Active", "exp_date": "1893456000"}}, "get_live_categories": CATS, "get_live_streams": CHANNELS}.get(action, [])
+            data = {"": {"user_info": {"auth": 1, "status": "Active", "exp_date": "1893456000"}}, "get_live_categories": CATS, "get_live_streams": CHANNELS,
+                    "get_vod_categories": [{"category_id": "7", "category_name": "Drama Films"}], "get_vod_streams": MOVIES,
+                    "get_series_categories": [{"category_id": "8", "category_name": "Drama Shows"}], "get_series": SERIES, "get_series_info": EPISODES}.get(action, [])
             return self.send(200, json.dumps(data).encode())
         if part[0] == "live" and part[1:3] == [USER, PASS] and part[3].endswith(".ts") and part[3] != "900.ts":
             if not viewer.acquire(blocking=False): LOG.write("busy\n"); return self.send(403)
@@ -42,6 +56,14 @@ class Provider(BaseHTTPRequestHandler):
                 while data := show.stdout.read(4096): self.wfile.write(data)
             except OSError: pass
             finally: show.kill(); show.wait(); viewer.release(); LOG.write(f"stop {part[3]}\n")
+            return
+        if part[0] in FILES and part[1:3] == [USER, PASS]:
+            data = FILES[part[0]]; at = int((re.match(r"bytes=(\d+)", self.headers.get("Range", "")) or [0, 0])[1])
+            LOG.write(f"file {part[3]}\n")
+            self.send_response(206 if "Range" in self.headers else 200); self.send_header("Content-Type", "video/mp4"); self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {at}-{len(data) - 1}/{len(data)}"); self.send_header("Content-Length", str(len(data) - at)); self.end_headers()
+            try: self.wfile.write(data[at:])
+            except OSError: pass
             return
         self.send(404)
 
