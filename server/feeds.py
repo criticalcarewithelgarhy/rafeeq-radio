@@ -112,6 +112,7 @@ LEAGUES = [("4829", "الدوري المصري", "Egyptian League"), ("4480", "�
 CUP = "4480"
 KEY = os.environ.get("SPORTSDB_KEY", "123")
 API = f"https://www.thesportsdb.com/api/v1/json/{KEY}/"
+BADGE = "https://r2.thesportsdb.com/images/media/team/badge/"
 PAUSE = 3  # the free key allows 30 requests a minute
 DONE = {"FT", "AET", "PEN", "Match Finished"}
 OFF = {"PST": "off", "CANC": "off", "ABD": "off", "Postponed": "off", "Match Postponed": "off", "Cancelled": "off"}
@@ -139,6 +140,26 @@ def match(e):
     state = "off" if status in OFF or e.get("strPostponed") == "yes" else "ft" if status in DONE and None not in score else "ns"
     return {"t": calendar.timegm(time.strptime(stamp[:19], "%Y-%m-%dT%H:%M:%S")), "h": e["strHomeTeam"], "a": e["strAwayTeam"],
             "hs": score[0], "as": score[1], "st": state, "r": int(e.get("intRound") or 0)}
+
+
+def note_logos(events, logos):
+    """Remembers the picture file of each club."""
+    for e in events:
+        for s in ("Home", "Away"):
+            m = re.fullmatch(re.escape(BADGE) + r"([\w-]+\.png)", e.get(f"str{s}TeamBadge") or "")
+            if m: logos[e[f"str{s}Team"]] = m[1]
+
+
+def fetch_logos(files, folder):
+    """Keeps small copies here, so that the app asks no other site for them."""
+    folder.mkdir(exist_ok=True)
+    def get(name):
+        try: data = download(BADGE + name + "/tiny")
+        except Exception as e: return print("logo:", name, "failed:", e, file=sys.stderr)
+        if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) < 200_000:
+            (folder / (name + ".tmp")).write_bytes(data)
+            os.replace(folder / (name + ".tmp"), folder / name)
+    with ThreadPoolExecutor(4) as pool: list(pool.map(get, [f for f in sorted(files) if not (folder / f).exists()]))
 
 
 def stale(saved):
@@ -173,6 +194,7 @@ def football(out):
     store, names, year = out / "football-rounds.json", json.loads((pathlib.Path(__file__).parent / "teams-ar.json").read_text()), season()
     saved = read(store)
     if saved.get("season") != year: saved = {"season": year, "leagues": {}}
+    logos = saved.setdefault("logos", {})
     autumn = calendar.timegm((int(year[:4]), 9, 1, 0, 0, 0))  # the summer qualifiers share round numbers with the league phase
 
     def publish():
@@ -184,22 +206,32 @@ def football(out):
             counted = [m for n, r in rounds if int(n) < 100 for m in r["m"] if lid != CUP or m["t"] >= autumn]
             leagues.append({"id": lid, "ar": ar, "en": en, "matches": shown(everything), "table": table(counted)})
         used = {t for lg in leagues for t in [x for m in lg["matches"] for x in (m["h"], m["a"])] + [r[0] for r in lg["table"]]}
-        write(out / "football.json", {"t": NOW, "leagues": leagues, "ar": {t: names[t] for t in sorted(used) if t in names}})
+        fetch_logos({logos[t] for t in used if t in logos}, out / "logos")
+        write(out / "football.json", {"t": NOW, "leagues": leagues, "ar": {t: names[t] for t in sorted(used) if t in names},
+                                      "logo": {t: logos[t] for t in sorted(used) if t in logos and (out / "logos" / logos[t]).exists()}})
         return {lg["en"]: (len(lg["matches"]), len(lg["table"])) for lg in leagues}, sorted(used - names.keys())
 
     for lid, _, en in LEAGUES:
         mine = saved["leagues"].setdefault(lid, {"rounds": {}, "t": 0})
         try:
             if NOW - mine["t"] > 6 * 3600:
-                near = [int(e.get("intRound") or 0) for q in ("eventspastleague", "eventsnextleague") for e in (api(f"{q}.php?id={lid}").get("events") or [])]
+                events = [e for q in ("eventspastleague", "eventsnextleague") for e in (api(f"{q}.php?id={lid}").get("events") or [])]
+                note_logos(events, logos)
+                near = [int(e.get("intRound") or 0) for e in events]
                 mine["last"] = max([r for r in near if 0 < r < 100] + [mine.get("last", 0)])
                 mine["extra"] = sorted({r for r in near if r >= 100} | set(mine.get("extra", [])))  # knockout rounds
                 mine["t"] = NOW
             for r in [*range(1, mine["last"] + 2), *mine["extra"]]:
                 if not stale(mine["rounds"].get(str(r))): continue
                 events = api(f"eventsround.php?id={lid}&r={r}&s={year}").get("events") or []
+                note_logos(events, logos)
                 mine["rounds"][str(r)] = {"t": NOW, "m": [match(e) for e in events]}
                 write(store, saved)  # a stopped run goes on from here
+            if NOW - mine.get("logos", 0) > 24 * 3600:  # clubs without a logo: ask for a round they play in
+                for r in range(1, mine["last"] + 1):
+                    teams = {m[k] for m in mine["rounds"][str(r)]["m"] if lid != CUP or m["t"] >= autumn for k in "ha"}
+                    if teams - logos.keys(): note_logos(api(f"eventsround.php?id={lid}&r={r}&s={year}").get("events") or [], logos)
+                mine["logos"] = NOW
         except Exception as e: print("football:", en, "failed:", e, file=sys.stderr)  # what is saved is still used
         write(store, saved)
         counts, unknown = publish()

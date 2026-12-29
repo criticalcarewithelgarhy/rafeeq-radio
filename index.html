@@ -82,12 +82,14 @@
 
     <div class="menu-shade" id="menu-shade" data-action="menu-close" hidden></div>
     <nav class="cats" id="cats" aria-label="الأقسام" data-en-label="Sections">
-      <!-- Android app only, see js/tv.js -->
+      <!-- Parts of the app -->
       <div id="mode-switch" class="mode-switch" hidden>
         <button id="mode-radio" class="on" aria-pressed="true" data-en="Radio">راديو</button>
-        <button id="mode-tv" aria-pressed="false" data-en="TV">تلفزيون</button>
+        <button id="mode-tv" aria-pressed="false" data-en="TV" hidden>تلفزيون</button>
+        <button id="mode-feed" aria-pressed="false" data-en="News &amp; football">أخبار وكرة</button>
       </div>
-      <div id="tv-cats" class="tv-cats" hidden></div>
+      <div id="feed-cats" class="mode-cats feed-cats"></div>
+      <div id="tv-cats" class="mode-cats tv-cats" hidden></div>
     </nav>
 
     <main class="content">

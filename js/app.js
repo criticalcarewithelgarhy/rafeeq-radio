@@ -69,7 +69,7 @@
     var box = $("cats");
     Sources.categories.forEach(function (c) {
       if (c.id === "globe" && !hasGlobe) return;
-      if (isFeed(c.id) && (isTvLayout || !window.FeedView)) return; // a TV cannot open the stories; the store app has no news
+      if (isFeed(c.id)) return; // these have their own menu, see "parts of the app"
       if (c.id === "search" && !isTvLayout) return; // the header has the search box
       var b = el("button", "cat");
       b.dataset.cat = c.id;
@@ -111,6 +111,27 @@
     box.appendChild(tools);
   }
 
+  /* ---------- parts of the app: radio, TV (js/tv.js), news and football ---------- */
+  var hasFeeds = !isTvLayout && !!window.FeedView; // a TV cannot open the stories; the store app has no news
+  function paintMode() {
+    var on = document.body.classList.contains("tv-mode") ? "tv" : isFeed(state.cat) ? "feed" : "radio";
+    document.body.classList.toggle("feed-mode", on === "feed");
+    ["radio", "tv", "feed"].forEach(function (m) {
+      var b = $("mode-" + m);
+      if (!b) return; // left out of this edition
+      b.classList.toggle("on", m === on);
+      b.setAttribute("aria-pressed", String(m === on));
+    });
+  }
+  window.RadioMode = { paint: paintMode };
+  function openRadio() { if (isFeed(state.cat)) openCat(state.radioCat || "quran", false); }
+  if (hasFeeds) {
+    FeedView.menu($("feed-cats"), function (id) { openCat(id, false); });
+    $("mode-switch").hidden = false;
+    $("mode-radio").addEventListener("click", openRadio);
+    $("mode-feed").addEventListener("click", function () { if (!isFeed(state.cat)) openCat(Store.get("feed", "headlines"), false); });
+  }
+
   /* ---------- phone menu ---------- */
   function setMenu(open) {
     document.body.classList.toggle("menu-open", open);
@@ -125,7 +146,10 @@
   function catMeta(id) { return Sources.categories.filter(function (c) { return c.id === id; })[0]; }
 
   function openCat(id, focusList) {
+    if (isFeed(id)) Store.set("feed", id);
+    else if (id !== "search") state.radioCat = id; // where the Radio button goes back to
     state.cat = id;
+    paintMode();
     setParent(null);
     showLocalFilter(false);
     var meta = catMeta(id);
@@ -899,6 +923,7 @@
     if (window.TvScreen && TvScreen.active()) return false; // radio folders are hidden behind the TV screen
     if ($("top-search").value) { clearSearch(); return true; }
     if (state.parent) { backToFolder(); return true; }
+    if (isFeed(state.cat)) { openRadio(); return true; }
     return false;
   };
 
@@ -1037,7 +1062,10 @@
     });
   }
 
-  openCat(Store.favorites().length ? "fav" : "quran", true);
+  /* Direct links: #headlines and #football open that section. */
+  var linkedCat = location.hash.slice(1);
+  if (!isFeed(linkedCat) || !hasFeeds) linkedCat = "";
+  openCat(linkedCat || (Store.favorites().length ? "fav" : "quran"), true);
 
   /* Station health: fetch once at startup, dim confirmed-dead stations. */
   fetch("https://radioproxy.elgarhy.uk/station-health")

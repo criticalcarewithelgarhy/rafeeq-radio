@@ -423,8 +423,7 @@
     state.on = tv;
     document.body.classList.toggle("tv-mode", tv);
     $("tv-view").hidden = $("tv-cats").hidden = !tv;
-    $("mode-tv").classList.toggle("on", tv); $("mode-radio").classList.toggle("on", !tv);
-    $("mode-tv").setAttribute("aria-pressed", String(tv)); $("mode-radio").setAttribute("aria-pressed", String(!tv));
+    RadioMode.paint();
     RadioSearch.reset();
     if (tv) { $("top-search").placeholder = T("ابحث عن قناة…", "Search channels…"); $("top-search").setAttribute("aria-label", T("ابحث عن قناة", "Search channels")); }
     Store.set("tv_mode", tv);
@@ -456,9 +455,10 @@
     b.addEventListener("click", function () { openTab(t[0]); });
     $("tv-cats").appendChild(b);
   });
-  $("mode-switch").hidden = false;
+  $("mode-switch").hidden = $("mode-tv").hidden = false;
   $("mode-radio").addEventListener("click", function () { setMode(false); });
   $("mode-tv").addEventListener("click", function () { setMode(true); });
+  $("mode-feed").addEventListener("click", function () { setMode(false); });
   $("tv-back").addEventListener("click", function () { TvScreen.back(); });
   $("tv-kind-xtream").addEventListener("click", function () { setKind("xtream"); });
   $("tv-kind-m3u").addEventListener("click", function () { setKind("m3u"); });

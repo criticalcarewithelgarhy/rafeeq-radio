@@ -20,15 +20,17 @@ def cut(text, pattern, what):
 
 
 html = (root / "index.html").read_text()
-html = cut(html, r"^ *<!-- Android app only, see js/tv\.js -->\n.*?<div id=\"tv-cats\"[^\n]*\n", "radio/TV switch")
+html = cut(html, r"^ *<button id=\"mode-tv\"[^\n]*\n", "TV button")
+html = cut(html, r"^ *<div id=\"tv-cats\"[^\n]*\n", "TV menu")
 html = cut(html, r"^ *<!-- TV channels: Android app only.*?</section>\n", "TV screen")
 html = cut(html, r"^  <div id=\"tv-form\".*?^  </div>\n", "TV source form")
 html = cut(html, r"^ *<script src=\"js/tv\.js\"></script>\n", "tv.js")
 if app:  # Google Play has extra rules for apps with news
+    html = cut(html, r"^ *<!-- Parts of the app -->\n.*?<div id=\"feed-cats\"[^\n]*\n", "radio/news switch")
     html = cut(html, r"^ *<!-- Headlines and football.*?<div id=\"feed-view\"[^\n]*\n", "news screen")
     html = cut(html, r"^ *<script src=\"js/news\.js\"></script>\n", "news.js")
 else: html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
-if re.search(r'id="(tv-|mode-)|js/tv\.js', html): sys.exit("TV parts left in index.html")
+if re.search(r'id="(tv-|mode-tv)|js/tv\.js', html) or app and re.search(r'id="(mode|feed)-|js/news\.js', html): sys.exit("parts left in index.html that do not belong there")
 if app:
     (out / "index.html").write_text(html)
     sys.exit()  # no caches in the app, so no versions and no service worker
