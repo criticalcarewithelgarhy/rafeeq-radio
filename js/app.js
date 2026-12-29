@@ -114,9 +114,10 @@
   /* ---------- parts of the app: radio, TV (js/tv.js), news and football ---------- */
   var hasFeeds = !isTvLayout && !!window.FeedView; // a TV cannot open the stories; the store app has no news
   function paintMode() {
-    var on = document.body.classList.contains("tv-mode") ? "tv" : isFeed(state.cat) ? "feed" : "radio";
-    document.body.classList.toggle("feed-mode", on === "feed");
-    ["radio", "tv", "feed"].forEach(function (m) {
+    var on = document.body.classList.contains("tv-mode") ? "tv" : isFeed(state.cat) ? state.cat : "radio";
+    document.body.classList.toggle("feed-mode", isFeed(on));
+    Array.prototype.forEach.call(document.querySelectorAll("#feed-cats > div"), function (d) { d.hidden = d.dataset.part !== on; });
+    ["radio", "tv", "headlines", "football"].forEach(function (m) {
       var b = $("mode-" + m);
       if (!b) return; // left out of this edition
       b.classList.toggle("on", m === on);
@@ -129,7 +130,9 @@
     FeedView.menu($("feed-cats"), function (id) { openCat(id, false); });
     $("mode-switch").hidden = false;
     $("mode-radio").addEventListener("click", openRadio);
-    $("mode-feed").addEventListener("click", function () { if (!isFeed(state.cat)) openCat(Store.get("feed", "headlines"), false); });
+    ["headlines", "football"].forEach(function (id) {
+      $("mode-" + id).addEventListener("click", function () { if (state.cat !== id) openCat(id, false); });
+    });
   }
 
   /* ---------- phone menu ---------- */
@@ -146,8 +149,7 @@
   function catMeta(id) { return Sources.categories.filter(function (c) { return c.id === id; })[0]; }
 
   function openCat(id, focusList) {
-    if (isFeed(id)) Store.set("feed", id);
-    else if (id !== "search") state.radioCat = id; // where the Radio button goes back to
+    if (!isFeed(id) && id !== "search") state.radioCat = id; // where the Radio button goes back to
     state.cat = id;
     paintMode();
     setParent(null);

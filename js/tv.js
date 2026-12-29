@@ -458,7 +458,7 @@
   $("mode-switch").hidden = $("mode-tv").hidden = false;
   $("mode-radio").addEventListener("click", function () { setMode(false); });
   $("mode-tv").addEventListener("click", function () { setMode(true); });
-  $("mode-feed").addEventListener("click", function () { setMode(false); });
+  ["mode-headlines", "mode-football"].forEach(function (id) { $(id).addEventListener("click", function () { setMode(false); }); });
   $("tv-back").addEventListener("click", function () { TvScreen.back(); });
   $("tv-kind-xtream").addEventListener("click", function () { setKind("xtream"); });
   $("tv-kind-m3u").addEventListener("click", function () { setKind("m3u"); });

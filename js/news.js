@@ -191,21 +191,22 @@
   }
 
   window.FeedView = {
-    /* The side menu of this part: news sections, then leagues. */
+    /* The side menus: news sections and leagues. */
     menu: function (into, open) {
-      function part(heading, items, key, what) {
-        into.appendChild(el("div", "group-title", heading));
+      function part(items, key, what) {
+        var box = into.appendChild(el("div"));
+        box.dataset.part = what; box.hidden = true;
         items.forEach(function (i) {
           var b = el("button", "cat"), ico = el("span", "ico", ICONS[i[0]] || "⚽︎");
           ico.setAttribute("aria-hidden", "true");
           b.dataset.feed = i[0];
           b.appendChild(ico); b.appendChild(el("span", "", i[1]));
           b.addEventListener("click", function () { Store.set(key, i[0]); open(what); });
-          into.appendChild(b);
+          box.appendChild(b);
         });
       }
-      part(T("آخر الأخبار", "Headlines"), SECTIONS, "news_tab", "headlines");
-      part(T("كرة القدم", "Football"), LEAGUES, "fb_league", "football");
+      part(SECTIONS, "news_tab", "headlines");
+      part(LEAGUES, "fb_league", "football");
     },
     show: function (what, open) {
       kind = what; openCat = open;
