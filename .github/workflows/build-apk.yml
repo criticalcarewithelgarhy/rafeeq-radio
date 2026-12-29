@@ -52,7 +52,7 @@ jobs:
           files: rafeeq-radio-signed.apk
           name: Rafeeq Radio ${{ github.ref_name }}
 
-  # Installs the APK on two emulators, uses the radio and the TV side, and keeps screenshots.
+  # Installs the APK on three emulators, uses the radio, the TV side and the alarm, and keeps screenshots.
   emulator:
     needs: build
     if: github.event_name == 'workflow_dispatch'
@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [smoke, tv]
+        side: [smoke, tv, alarm]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

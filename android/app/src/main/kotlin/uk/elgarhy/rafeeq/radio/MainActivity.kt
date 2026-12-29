@@ -53,9 +53,12 @@ class MainActivity : ComponentActivity() {
         pendingLocation = null
     }
 
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Lang.load(this)
 
         // Binding the service keeps it alive while the app is open and lets it post the notification.
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, RadioService::class.java))).buildAsync()
@@ -131,6 +134,12 @@ class MainActivity : ComponentActivity() {
         }.getOrDefault(none)
     }
 
+    /** Without the notification permission this is the only way to reach the stop button. */
+    override fun onStart() {
+        super.onStart()
+        if (AlarmService.ringing != null) startActivity(Intent(this, AlarmActivity::class.java))
+    }
+
     override fun onDestroy() {
         background.shutdown()
         RadioEngine.get(this).run { if (listener === engineListener) listener = null } // a newer screen may have taken over
@@ -149,6 +158,15 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun prime(station: String) { val s = JSONObject(station); engine { prime(s) } }
         @JavascriptInterface fun clock24() = android.text.format.DateFormat.is24HourFormat(this@MainActivity)
+        @JavascriptInterface fun setLang(lang: String) = Lang.set(applicationContext, lang)
+        @JavascriptInterface fun getAlarm(): String = Alarms.get(applicationContext)?.toString() ?: ""
+        @JavascriptInterface fun cancelAlarm() = Alarms.cancel(applicationContext)
+        @JavascriptInterface fun setAlarm(alarm: String): String {
+            Alarms.set(applicationContext, JSONObject(alarm))
+            if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                runOnUiThread { if (!isDestroyed) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) } // for the stop and snooze buttons
+            return JSONObject().put("silent", Alarms.silent(applicationContext)).toString()
+        }
         @JavascriptInterface fun resume() = engine { resume() }
         @JavascriptInterface fun pause() = engine { pause() }
         @JavascriptInterface fun stop() = engine { stop() }
@@ -162,7 +180,7 @@ class MainActivity : ComponentActivity() {
             background.execute {
                 val (ok, data) = try { true to TvSource.handle(applicationContext, action, JSONObject(args)) }
                 catch (e: TvError) { false to e.message }
-                catch (e: Exception) { Log.w("RafeeqTv", "$action: ${e.javaClass.simpleName}"); false to "حدث خطأ غير متوقع." }
+                catch (e: Exception) { Log.w("RafeeqTv", "$action: ${e.javaClass.simpleName}"); false to Lang.t("حدث خطأ غير متوقع.", "Something went wrong.") }
                 val value = if (data is String) JSONObject.quote(data) else data.toString()
                 runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.RafeeqTvReply&&RafeeqTvReply($id,$ok,$value)", null) }
             }

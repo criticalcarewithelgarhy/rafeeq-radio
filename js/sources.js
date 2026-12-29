@@ -13,24 +13,24 @@
   ];
   var PAGE = 60;
   var CACHE_MS = 12 * 3600e3, FOLDER_CACHE_MS = 24 * 3600e3;
-  var AR = window.RAFEEQ_COUNTRIES_AR || {};
+  var AR = window.RAFEEQ_COUNTRIES_AR || {}, EN = window.RAFEEQ_COUNTRIES_EN || {}, LANG = T("", ".en");
 
   /* Shown first in the countries view, in this order. */
   var ARAB = ["EG", "SA", "AE", "KW", "QA", "BH", "OM", "JO", "LB", "PS", "SY", "IQ", "YE",
               "SD", "LY", "TN", "DZ", "MA", "MR", "SO", "DJ", "KM"];
 
   var CATEGORIES = [
-    { id: "fav",       name: "المفضلة",          ico: "★" },
-    { id: "recent",    name: "سمعتها مؤخراً",    ico: "↺", sub: "آخر 30 محطة شغّلتها" },
-    { id: "top",       name: "الأكثر استماعاً",  ico: "▲", sub: "حول العالم" },
-    { id: "arabic",    name: "الدول العربية",    ico: "ع", folder: true, sub: "محطات كل دولة عربية" },
-    { id: "countries", name: "دول العالم",       ico: "◍", folder: true, sub: "الأكثر محطات أولاً" },
-    { id: "globe",     name: "الكرة الأرضية",    ico: "⊕", sub: "اضغط على أي مكان واسمع محطاته" },
-    { id: "genres",    name: "الأنواع",          ico: "♫", folder: true, sub: "أنواع المحطات العربية ثم العالمية" },
-    { id: "quran",     name: "القرآن الكريم",    ico: "۞" },
-    { id: "news",      name: "أخبار",            ico: "◆", sub: "إذاعات إخبارية بالعربية" },
-    { id: "sport",     name: "رياضة",            ico: "◆", sub: "إذاعات رياضية بالعربية" },
-    { id: "search",    name: "بحث",              ico: "⌕" }
+    { id: "fav",       name: T("المفضلة", "Favorites"),          ico: "★" },
+    { id: "recent",    name: T("سمعتها مؤخراً", "Recently played"),    ico: "↺", sub: T("آخر 30 محطة شغّلتها", "The last 30 stations you played") },
+    { id: "top",       name: T("الأكثر استماعاً", "Most popular"),  ico: "▲", sub: T("حول العالم", "Around the world") },
+    { id: "arabic",    name: T("الدول العربية", "Arab countries"),    ico: T("ع", "A"), folder: true, sub: T("محطات كل دولة عربية", "Stations from each Arab country") },
+    { id: "countries", name: T("دول العالم", "World countries"),       ico: "◍", folder: true, sub: T("الأكثر محطات أولاً", "Most stations first") },
+    { id: "globe",     name: T("الكرة الأرضية", "Globe"),    ico: "⊕", sub: T("اضغط على أي مكان واسمع محطاته", "Tap any place to hear its stations") },
+    { id: "genres",    name: T("الأنواع", "Genres"),          ico: "♫", folder: true, sub: T("أنواع المحطات العربية ثم العالمية", "Arabic genres, then worldwide") },
+    { id: "quran",     name: T("القرآن الكريم", "Holy Quran"),    ico: "۞" },
+    { id: "news",      name: T("أخبار", "News"),            ico: "◆", sub: T("إذاعات إخبارية بالعربية", "News stations in Arabic") },
+    { id: "sport",     name: T("رياضة", "Sports"),            ico: "◆", sub: T("إذاعات رياضية بالعربية", "Sports stations in Arabic") },
+    { id: "search",    name: T("بحث", "Search"),              ico: "⌕" }
   ];
 
   /* Arabic labels for the most common directory tags; others keep their original name. */
@@ -92,15 +92,45 @@
   function httpsFirst(urls) {
     return urls.slice().sort(function (a, b) { return (b.indexOf("https:") === 0) - (a.indexOf("https:") === 0); });
   }
-  function countryName(code, fallback) { return AR[code] || fallback || code; }
-  function tagLabel(t) { var k = (t || "").toLowerCase().trim(); return TAG_AR[k] || t; }
+  function countryName(code, fallback) { return (Lang.en ? EN : AR)[code] || fallback || code; }
+  function tagLabel(t) {
+    var k = (t || "").toLowerCase().trim();
+    return Lang.en ? k.charAt(0).toUpperCase() + k.slice(1) : TAG_AR[k] || t;
+  }
+
+  /* Saved stations keep the words of the language they were saved in: show them in today's. */
+  var OTHER = { "تلاوات": "Recitations", "تفسير": "Tafsir", "أغاني": "Songs", "أغاني أجنبية": "International songs", "بالعربية": "In Arabic", "أضفتها بنفسك": "Added by you" };
+  var words = null;
+  function localTags(tags) {
+    if (!words) {
+      words = {};
+      [[TAG_AR, function (en, ar) { return [ar, tagLabel(en)]; }], [AR, function (code, ar) { return [ar, EN[code]]; }]].forEach(function (t) {
+        Object.keys(t[0]).forEach(function (k) {
+          var p = t[1](k, t[0][k]);
+          if (Lang.en) { if (!words[p[0]]) words[p[0]] = p[1]; }
+          else words[(t[0] === AR ? EN[k] || "" : k).toLowerCase()] = p[0];
+        });
+      });
+      Object.keys(OTHER).forEach(function (ar) { words[Lang.en ? ar : OTHER[ar].toLowerCase()] = T(ar, OTHER[ar]); });
+    }
+    return (tags || "").split(" · ").map(function (w) { return words[Lang.en ? w : w.toLowerCase()] || w; }).join(" · ");
+  }
+  /* A copy of a saved station in today's language. */
+  function local(s) {
+    if (!s) return s;
+    var out = {}, seed = (window.RAFEEQ_SEED || []).filter(function (x) { return x.id === s.id; })[0];
+    Object.keys(s).forEach(function (k) { out[k] = s[k]; });
+    out.name = seed ? T(seed.name, seed.en) : s.name;
+    out.tags = localTags(s.tags);
+    return out;
+  }
 
   function fromRB(s) {
     var tags = (s.tags || "").split(",").filter(Boolean).slice(0, 2).map(tagLabel).join(" · ");
     var cc = (s.countrycode || "").toUpperCase();
     return {
       id: "rb-" + s.stationuuid, uuid: s.stationuuid,
-      name: (s.name || "").trim() || "محطة بلا اسم",
+      name: (s.name || "").trim() || T("محطة بلا اسم", "Unnamed station"),
       tags: [tags, cc ? countryName(cc, s.country) : s.country].filter(Boolean).join(" · "),
       country: cc,
       logo: s.favicon || "",
@@ -118,9 +148,9 @@
   }
 
   function mp3quran() {
-    return xhrJSON("https://mp3quran.net/api/v3/radios?language=ar").then(function (d) {
+    return xhrJSON("https://mp3quran.net/api/v3/radios?language=" + T("ar", "eng")).then(function (d) {
       return { stations: (d.radios || []).map(function (r) {
-        return { id: "mq-" + r.id, name: (r.name || "").trim(), tags: "قرآن · تلاوات", country: "", cat: "quran",
+        return { id: "mq-" + r.id, name: (r.name || "").trim(), tags: T("قرآن · تلاوات", "Quran · Recitations"), country: "", cat: "quran",
                  urls: unique([r.url]) };
       }).filter(function (s) { return s.name && s.urls.length; }), full: false };
     });
@@ -135,7 +165,7 @@
   };
 
   function seedFor(cat) {
-    return (window.RAFEEQ_SEED || []).filter(function (s) { return s.cat === cat; });
+    return (window.RAFEEQ_SEED || []).filter(function (s) { return s.cat === cat; }).map(local);
   }
 
   function dedupe(list) {
@@ -155,7 +185,7 @@
     var seed = list.seed || [];
     var c = Store.cached(list.key, CACHE_MS);
     if (c && c.fresh && c.data.stations) return Promise.resolve({ stations: dedupe(seed.concat(c.data.stations)), source: "cache", full: c.data.full, rows: c.data.rows || 0 });
-    var get = list.key === "quran" ? mp3quran() : rbPage(list.query, 0);
+    var get = list.key.indexOf("quran") === 0 ? mp3quran() : rbPage(list.query, 0);
     return get.then(function (res) {
       Store.cache(list.key, res);
       return { stations: dedupe(seed.concat(res.stations)), source: "live", full: res.full, rows: res.rows || 0 };
@@ -166,14 +196,14 @@
   }
 
   function listFor(cat) {
-    if (cat === "quran") return { key: "quran", seed: seedFor("quran") };
-    if (QUERIES.hasOwnProperty(cat)) return { key: cat, query: QUERIES[cat], seed: seedFor(cat) };
+    if (cat === "quran") return { key: "quran" + LANG, seed: seedFor("quran") };
+    if (QUERIES.hasOwnProperty(cat)) return { key: cat + LANG, query: QUERIES[cat], seed: seedFor(cat) };
     return null;
   }
 
   function load(cat) {
-    if (cat === "fav") return Promise.resolve({ stations: Store.favorites(), source: "local", full: false });
-    if (cat === "recent") return Promise.resolve({ stations: Store.recent(), source: "local", full: false });
+    if (cat === "fav") return Promise.resolve({ stations: Store.favorites().map(local), source: "local", full: false });
+    if (cat === "recent") return Promise.resolve({ stations: Store.recent().map(local), source: "local", full: false });
     var list = listFor(cat);
     if (!list) return Promise.resolve({ stations: [], source: "seed", full: false });
     return loadList(list).then(function (r) { r.list = list; return r; });
@@ -215,7 +245,7 @@
   }
 
   function arabicCountries() {
-    return cachedFolder("folder.arabic-countries.v2", function () {
+    return cachedFolder("folder.arabic-countries.v2" + LANG, function () {
       return rb("/json/countries?hidebroken=true").then(function (rows) {
         var byCode = countryItems(rows);
         return ARAB.filter(function (code) { return byCode[code]; })
@@ -225,7 +255,7 @@
   }
 
   function countries() {
-    return cachedFolder("folder.countries.v2", function () {
+    return cachedFolder("folder.countries.v2" + LANG, function () {
       return rb("/json/countries?hidebroken=true").then(function (rows) {
         var byCode = countryItems(rows);
         return Object.keys(byCode)
@@ -240,7 +270,7 @@
   /* Arabic genres are counted from the 500 most-played Arabic stations, so every
      tile leads to real stations. World genres come from the directory's tag list. */
   function genres() {
-    return cachedFolder("folder.genres", function () {
+    return cachedFolder("folder.genres" + LANG, function () {
       var skip = { "arabic": 1, "arab": 1, "radio": 1, "fm": 1, "am": 1 };
       var arabicP = rb("/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=500&language=arabic")
         .then(function (rows) {
@@ -283,8 +313,8 @@
 
   /* Station list behind a country or genre tile. */
   function openFolderItem(item) {
-    return loadList({ key: "list." + item.id, query: item.query, seed: item.kind === "country" ? seedFor(item.code.toLowerCase()) : [] })
-      .then(function (r) { r.list = { key: "list." + item.id, query: item.query }; return r; });
+    return loadList({ key: "list." + item.id + LANG, query: item.query, seed: item.kind === "country" ? seedFor(item.code.toLowerCase()) : [] })
+      .then(function (r) { r.list = { key: "list." + item.id + LANG, query: item.query }; return r; });
   }
 
   /* Stations behind a dot or a country marker on the globe. Kept in memory only:
@@ -319,9 +349,9 @@
   /* Resolve a station by its app ID — used for shareable links (#s=<id>).
      Checks seed + favorites + recent first, falls back to Radio Browser by UUID. */
   function resolveById(id) {
-    var local = (window.RAFEEQ_SEED || []).concat(Store.favorites()).concat(Store.recent());
-    for (var i = 0; i < local.length; i++) {
-      if (local[i].id === id) return Promise.resolve(local[i]);
+    var saved = (window.RAFEEQ_SEED || []).concat(Store.favorites()).concat(Store.recent());
+    for (var i = 0; i < saved.length; i++) {
+      if (saved[i].id === id) return Promise.resolve(local(saved[i]));
     }
     if (id.indexOf("rb-") === 0) {
       return rb("/json/stations/byuuid/" + id.slice(3)).then(function (rows) {
@@ -350,6 +380,6 @@
   window.Sources = {
     categories: CATEGORIES, load: load, more: more, folder: folder, openFolderItem: openFolderItem, atPlace: atPlace,
     search: search, stats: stats, reportClick: reportClick, dedupe: dedupe, PAGE: PAGE,
-    resolveById: resolveById
+    resolveById: resolveById, local: local
   };
 })();

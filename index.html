@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>رفيق · راديو</title>
+  <script src="js/i18n.js"></script>
   <script>
     /* TV mode on Samsung/LG TVs (or ?tv=1 on a computer to preview it); otherwise computer or phone layout. */
     (function () {
@@ -13,7 +14,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="css/app.css">
+  <script>document.write('<link rel="stylesheet" href="' + Lang.stylesheet + '">');</script>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0d1220">
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,80 +27,81 @@
 <body>
   <div id="app">
     <header class="top">
-      <button class="menu-btn phone-only" id="btn-menu" data-action="menu" aria-label="القائمة" aria-expanded="false" aria-controls="cats">☰</button>
+      <button class="menu-btn phone-only" id="btn-menu" data-action="menu" aria-label="القائمة" data-en-label="Menu" aria-expanded="false" aria-controls="cats">☰</button>
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">رفيق</span>
-        <span class="brand-sub">راديو وقرآن</span>
+        <span class="brand-name" data-en="Rafeeq">رفيق</span>
+        <span class="brand-sub" data-en="Radio and Quran">راديو وقرآن</span>
         <span class="brand-count" id="dir-count"></span>
       </div>
       <div class="top-search-wrap">
-        <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" aria-label="ابحث عن محطة" autocomplete="off">
-        <button id="top-clear" class="search-clear" data-action="top-clear" aria-label="إلغاء البحث" hidden>✕</button>
+        <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" data-en-placeholder="Search stations…" aria-label="ابحث عن محطة" data-en-label="Search stations" autocomplete="off">
+        <button id="top-clear" class="search-clear" data-action="top-clear" aria-label="إلغاء البحث" data-en-label="Close search" hidden>✕</button>
       </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
         <span id="alarm-badge" class="badge badge-alarm" hidden></span>
-        <button class="chip focusable" id="btn-prayer" data-action="prayer-toggle" hidden>الصلاة</button>
+        <button class="chip focusable" id="btn-prayer" data-action="prayer-toggle" hidden data-en="Prayer">الصلاة</button>
         <button id="prayer-next" class="prayer-next focusable" data-action="prayer-times" aria-haspopup="true" hidden></button>
-        <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle">منبه</button>
-        <button class="chip focusable" id="btn-textsize" data-action="textsize">تكبير الخط</button>
-        <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط">A−</button>
-        <button class="chip focusable font-btn" data-action="font-up" aria-label="تكبير الخط">A+</button>
-        <button id="clock" class="clock focusable" data-action="clock-switch" title="12 / 24 ساعة">--:--</button>
+        <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle" data-en="Alarm">منبه</button>
+        <button class="chip focusable" id="btn-textsize" data-action="textsize" data-en="Bigger text">تكبير الخط</button>
+        <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط" data-en-label="Smaller text">A−</button>
+        <button class="chip focusable font-btn" data-action="font-up" aria-label="تكبير الخط" data-en-label="Bigger text">A+</button>
+        <button class="chip focusable" id="btn-lang" data-action="lang-switch" lang="en" data-en="العربية">English</button>
+        <button id="clock" class="clock focusable" data-action="clock-switch" title="12 / 24 ساعة" data-en-title="12 / 24 hours">--:--</button>
       </div>
       <div id="alarm-panel" class="alarm-panel" hidden>
-        <input type="time" id="alarm-time" class="focusable">
-        <select id="alarm-station" class="focusable">
-          <option value="">آخر محطة</option>
-          <option value="quran">القرآن الكريم</option>
-        </select>
-        <button class="chip focusable" data-action="alarm-set">تعيين</button>
-        <button class="chip focusable" data-action="alarm-cancel">إلغاء المنبه</button>
+        <input type="time" id="alarm-time" class="focusable" aria-label="وقت المنبه" data-en-label="Alarm time">
+        <select id="alarm-station" class="focusable" aria-label="محطة المنبه" data-en-label="Alarm station"></select>
+        <div id="alarm-days" class="alarm-days" role="group" aria-label="التكرار" data-en-label="Repeat"></div>
+        <p id="alarm-repeat" class="alarm-line" role="status"></p>
+        <p id="alarm-note" class="alarm-line muted" hidden></p>
+        <button class="chip focusable" data-action="alarm-set" data-en="Set alarm">ضبط المنبه</button>
+        <button class="chip focusable" id="alarm-off" data-action="alarm-cancel" data-en="Cancel alarm">إلغاء المنبه</button>
       </div>
       <div id="prayer-times" class="prayer-times" role="dialog" aria-labelledby="pt-title" hidden>
         <div class="pt-head"><b id="pt-title"></b><span id="pt-date"></span></div>
         <div id="pt-list"></div>
         <div class="pt-foot">
-          <button class="chip focusable" data-action="prayer-toggle">تغيير المدينة</button>
-          <button class="chip focusable" data-action="prayer-times">إغلاق</button>
+          <button class="chip focusable" data-action="prayer-toggle" data-en="Change city">تغيير المدينة</button>
+          <button class="chip focusable" data-action="prayer-times" data-en="Close">إغلاق</button>
         </div>
       </div>
       <div id="prayer-panel" class="prayer-panel" hidden>
-        <button class="chip focusable" id="btn-locate" data-action="prayer-locate">📍 موقعي</button>
-        <select id="prayer-city" class="focusable" aria-label="المدينة"></select>
-        <label class="prayer-opt"><input type="checkbox" id="prayer-pause"> إيقاف عند الأذان</label>
-        <button class="chip focusable" data-action="prayer-close">حسناً</button>
+        <button class="chip focusable" id="btn-locate" data-action="prayer-locate" data-en="📍 My location">📍 موقعي</button>
+        <select id="prayer-city" class="focusable" aria-label="المدينة" data-en-label="City"></select>
+        <label class="prayer-opt"><input type="checkbox" id="prayer-pause"> <span data-en="Pause at the adhan">إيقاف عند الأذان</span></label>
+        <button class="chip focusable" data-action="prayer-close" data-en="OK">حسناً</button>
       </div>
     </header>
 
     <div class="menu-shade" id="menu-shade" data-action="menu-close" hidden></div>
-    <nav class="cats" id="cats" aria-label="الأقسام">
+    <nav class="cats" id="cats" aria-label="الأقسام" data-en-label="Sections">
       <!-- Android app only, see js/tv.js -->
       <div id="mode-switch" class="mode-switch" hidden>
-        <button id="mode-radio" class="on" aria-pressed="true">راديو</button>
-        <button id="mode-tv" aria-pressed="false">تلفزيون</button>
+        <button id="mode-radio" class="on" aria-pressed="true" data-en="Radio">راديو</button>
+        <button id="mode-tv" aria-pressed="false" data-en="TV">تلفزيون</button>
       </div>
       <div id="tv-cats" class="tv-cats" hidden></div>
     </nav>
 
     <main class="content">
       <div class="content-head">
-        <button class="back-btn" id="btn-back" data-action="folder-back" aria-label="رجوع للقائمة" hidden>→</button>
-        <h1 id="list-title">المفضلة</h1>
+        <button class="back-btn" id="btn-back" data-action="folder-back" aria-label="رجوع للقائمة" data-en-label="Back to the list" data-en="←" hidden>→</button>
+        <h1 id="list-title" data-en="Favorites">المفضلة</h1>
         <span id="list-sub" class="muted"></span>
       </div>
       <div id="search-row" class="search-row" hidden>
         <div class="search-wrap">
-          <input id="search-input" class="focusable" type="search" dir="auto" placeholder="اسم المحطة أو نوعها… مثل: نجوم، قرآن، jazz، BBC" autocomplete="off">
-          <button id="search-clear" class="search-clear" data-action="search-clear" aria-label="مسح" hidden>✕</button>
+          <input id="search-input" class="focusable" type="search" dir="auto" placeholder="اسم المحطة أو نوعها… مثل: نجوم، قرآن، jazz، BBC" data-en-placeholder="Station name or genre… e.g. Nogoum, Quran, jazz, BBC" autocomplete="off">
+          <button id="search-clear" class="search-clear" data-action="search-clear" aria-label="مسح" data-en-label="Clear" hidden>✕</button>
         </div>
-        <button class="chip focusable" data-action="do-search">بحث</button>
+        <button class="chip focusable" data-action="do-search" data-en="Search">بحث</button>
       </div>
       <div id="local-filter-row" class="local-filter-row" hidden>
         <div class="search-wrap">
-          <input id="local-filter" class="focusable" type="search" dir="auto" placeholder="بحث في هذه القائمة…" autocomplete="off">
-          <button id="local-filter-clear" class="search-clear" data-action="local-filter-clear" aria-label="مسح" hidden>✕</button>
+          <input id="local-filter" class="focusable" type="search" dir="auto" placeholder="بحث في هذه القائمة…" data-en-placeholder="Search this list…" autocomplete="off">
+          <button id="local-filter-clear" class="search-clear" data-action="local-filter-clear" aria-label="مسح" data-en-label="Clear" hidden>✕</button>
         </div>
       </div>
       <div id="globe-view" class="globe-view" hidden>
@@ -113,9 +115,9 @@
     </main>
 
     <!-- TV channels: Android app only, see js/tv.js -->
-    <section id="tv-view" class="tv-view" aria-label="تلفزيون" hidden>
+    <section id="tv-view" class="tv-view" aria-label="تلفزيون" data-en-label="TV" hidden>
       <div class="content-head">
-        <button class="back-btn" id="tv-back" aria-label="رجوع" hidden>→</button>
+        <button class="back-btn" id="tv-back" aria-label="رجوع" data-en-label="Back" data-en="←" hidden>→</button>
         <h1 id="tv-title"></h1>
         <span id="tv-sub" class="muted"></span>
       </div>
@@ -128,84 +130,84 @@
     <footer class="now" id="now">
       <div class="now-art" id="now-art" aria-hidden="true"></div>
       <div class="now-text">
-        <div class="now-name" id="now-name">اختر محطة</div>
+        <div class="now-name" id="now-name" data-en="Pick a station">اختر محطة</div>
         <div class="now-status" id="now-status"></div>
       </div>
       <div class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="now-actions">
-        <button class="act focusable" data-action="toggle" id="btn-toggle">تشغيل</button>
-        <button class="act focusable" data-action="fav-current" id="btn-fav">★ للمفضلة</button>
-        <button class="act phone-only" data-action="now-more" id="btn-more" aria-label="المزيد" aria-expanded="false">⋯</button>
+        <button class="act focusable" data-action="toggle" id="btn-toggle" data-en="Play">تشغيل</button>
+        <button class="act focusable" data-action="fav-current" id="btn-fav" data-en="☆ Favorite">★ للمفضلة</button>
+        <button class="act phone-only" data-action="now-more" id="btn-more" aria-label="المزيد" data-en-label="More" aria-expanded="false">⋯</button>
       </div>
       <div class="now-extra">
-        <button class="act focusable" data-action="sleep" id="btn-sleep">مؤقت النوم</button>
-        <button class="act focusable" data-action="screen-off">إطفاء الشاشة</button>
-        <button class="act focusable" data-action="share" id="btn-share">مشاركة</button>
-        <button class="act focusable" data-action="report-broken" id="btn-broken">لا تعمل</button>
+        <button class="act focusable" data-action="sleep" id="btn-sleep" data-en="Sleep timer">مؤقت النوم</button>
+        <button class="act focusable" data-action="screen-off" data-en="Screen off">إطفاء الشاشة</button>
+        <button class="act focusable" data-action="share" id="btn-share" data-en="Share">مشاركة</button>
+        <button class="act focusable" data-action="report-broken" id="btn-broken" data-en="Not working">لا تعمل</button>
       </div>
     </footer>
 
     <div class="legend" aria-hidden="true">
-      <span><b class="k red"></b>مفضلة</span>
-      <span><b class="k green"></b>مؤقت النوم</span>
-      <span><b class="k yellow"></b>إطفاء الشاشة</span>
-      <span><b class="k blue"></b>بحث</span>
-      <span><b class="k num">1–9</b>محطاتك المفضلة</span>
-      <span><b class="k num">CH ▲▼</b>المحطة التالية</span>
+      <span><b class="k red"></b><span data-en="Favorite">مفضلة</span></span>
+      <span><b class="k green"></b><span data-en="Sleep timer">مؤقت النوم</span></span>
+      <span><b class="k yellow"></b><span data-en="Screen off">إطفاء الشاشة</span></span>
+      <span><b class="k blue"></b><span data-en="Search">بحث</span></span>
+      <span><b class="k num">1–9</b><span data-en="Your favorites">محطاتك المفضلة</span></span>
+      <span><b class="k num">CH ▲▼</b><span data-en="Next station">المحطة التالية</span></span>
     </div>
   </div>
 
   <div id="screen-off" class="screen-off" hidden>
     <div class="so-clock" id="so-clock"></div>
     <div class="so-name" id="so-name"></div>
-    <div class="so-hint">اضغط أي زر للرجوع</div>
+    <div class="so-hint" data-en="Press any key to return">اضغط أي زر للرجوع</div>
   </div>
 
   <div id="add-panel" class="add-panel" hidden>
     <div class="add-box" role="dialog" aria-modal="true" aria-labelledby="add-title">
-      <b id="add-title">إضافة محطة</b>
-      <label for="add-name">اسم المحطة</label>
+      <b id="add-title" data-en="Add a station">إضافة محطة</b>
+      <label for="add-name" data-en="Station name">اسم المحطة</label>
       <input id="add-name" type="text" dir="auto" maxlength="80" autocomplete="off">
-      <label for="add-url">رابط البث المباشر</label>
+      <label for="add-url" data-en="Live stream link">رابط البث المباشر</label>
       <input id="add-url" type="url" dir="ltr" inputmode="url" placeholder="https://…" autocomplete="off">
-      <p class="add-note">الصق رابط البث نفسه، وليس رابط صفحة المحطة.</p>
+      <p class="add-note" data-en="Paste the stream link itself, not the station’s web page.">الصق رابط البث نفسه، وليس رابط صفحة المحطة.</p>
       <p id="add-error" class="add-error" role="alert" hidden></p>
       <div class="add-actions">
-        <button class="act" data-action="add-save">حفظ وتشغيل</button>
-        <button class="act" data-action="add-close">إلغاء</button>
+        <button class="act" data-action="add-save" data-en="Save and play">حفظ وتشغيل</button>
+        <button class="act" data-action="add-close" data-en="Cancel">إلغاء</button>
       </div>
     </div>
   </div>
 
   <div id="tv-form" class="add-panel" hidden>
     <div class="add-box" role="dialog" aria-modal="true" aria-labelledby="tv-form-title">
-      <b id="tv-form-title">مصدر قنواتك</b>
+      <b id="tv-form-title" data-en="Your channel source">مصدر قنواتك</b>
       <div id="tv-account" class="tv-account" hidden></div>
       <div class="mode-switch tv-kind">
         <button id="tv-kind-xtream" class="on">Xtream Codes</button>
-        <button id="tv-kind-m3u">رابط M3U</button>
+        <button id="tv-kind-m3u" data-en="M3U link">رابط M3U</button>
       </div>
       <div id="tv-f-xtream">
-        <label for="tv-server">عنوان الخادم</label>
+        <label for="tv-server" data-en="Server address">عنوان الخادم</label>
         <input id="tv-server" type="url" enterkeyhint="next" dir="ltr" inputmode="url" placeholder="http://example.com:80" autocomplete="off">
-        <label for="tv-user">اسم المستخدم</label>
+        <label for="tv-user" data-en="Username">اسم المستخدم</label>
         <input id="tv-user" type="text" enterkeyhint="next" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
-        <label for="tv-pass">كلمة المرور</label>
+        <label for="tv-pass" data-en="Password">كلمة المرور</label>
         <input id="tv-pass" type="password" enterkeyhint="go" dir="ltr" autocomplete="off">
       </div>
       <div id="tv-f-m3u" hidden>
-        <label for="tv-url">رابط القائمة</label>
+        <label for="tv-url" data-en="Playlist link">رابط القائمة</label>
         <input id="tv-url" type="url" enterkeyhint="go" dir="ltr" inputmode="url" placeholder="http://…" autocomplete="off">
       </div>
-      <p class="add-note">بيانات مزود القنوات. تبقى على هاتفك مشفّرة، ولا تُرسل إلا للمزود.</p>
+      <p class="add-note" data-en="Your TV provider’s details. They stay encrypted on your phone and are sent only to the provider.">بيانات مزود القنوات. تبقى على هاتفك مشفّرة، ولا تُرسل إلا للمزود.</p>
       <p id="tv-form-msg" class="tv-form-msg" role="alert" hidden></p>
       <div class="add-actions">
-        <button class="act" id="tv-save">حفظ</button>
-        <button class="act" id="tv-cancel">إلغاء</button>
+        <button class="act" id="tv-save" data-en="Save">حفظ</button>
+        <button class="act" id="tv-cancel" data-en="Cancel">إلغاء</button>
       </div>
       <div id="tv-manage" class="tv-tools" hidden>
-        <button class="chip" id="tv-refresh">تحديث القوائم</button>
-        <button class="chip" id="tv-remove">حذف المصدر</button>
+        <button class="chip" id="tv-refresh" data-en="Refresh lists">تحديث القوائم</button>
+        <button class="chip" id="tv-remove" data-en="Remove source">حذف المصدر</button>
       </div>
     </div>
   </div>
@@ -216,6 +218,7 @@
 
   <script src="js/stations-seed.js"></script>
   <script src="js/countries-ar.js"></script>
+  <script src="js/countries-en.js"></script>
   <script src="js/store.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/player.js"></script>

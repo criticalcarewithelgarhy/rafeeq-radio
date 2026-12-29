@@ -1,0 +1,37 @@
+/* رفيق · راديو — Arabic or English. Loaded first, in the page head.
+   In code: T("عربي", "English"). In index.html: the Arabic is the text itself and the English
+   sits next to it in data-en (text), data-en-label, data-en-placeholder or data-en-title.
+   The page reloads when the language changes, so every text is chosen only once. */
+(function () {
+  "use strict";
+  var en = false;
+  try { en = localStorage.getItem("rafeeq.radio.lang") === '"en"'; } catch (e) {}
+  var root = document.documentElement;
+  root.lang = en ? "en" : "ar";
+  root.dir = en ? "ltr" : "rtl";
+
+  window.T = function (ar, english) { return en ? english : ar; };
+  window.Lang = {
+    en: en,
+    /* css/app-ltr.css is css/app.css mirrored by scripts/make-ltr.py. */
+    stylesheet: en ? "css/app-ltr.css" : "css/app.css",
+    /* 3 stations, 1 station. shown = the number as it should be written. */
+    count: function (shown, ar, one, many) { return shown + " " + (en ? (String(shown) === "1" ? one : many || one + "s") : ar); },
+    digits: function (n) { return en ? String(n) : String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); },
+    /* Puts the English texts of index.html in place. */
+    apply: function () {
+      if (!en) return;
+      document.title = "Rafeeq · Radio";
+      [["data-en", null], ["data-en-label", "aria-label"], ["data-en-placeholder", "placeholder"], ["data-en-title", "title"]].forEach(function (p) {
+        Array.prototype.forEach.call(document.querySelectorAll("[" + p[0] + "]"), function (n) {
+          if (p[1]) n.setAttribute(p[1], n.getAttribute(p[0])); else n.textContent = n.getAttribute(p[0]);
+        });
+      });
+    },
+    set: function (lang) {
+      try { localStorage.setItem("rafeeq.radio.lang", JSON.stringify(lang)); } catch (e) {}
+      if (window.RafeeqNative && RafeeqNative.setLang) RafeeqNative.setLang(lang);
+      location.reload();
+    }
+  };
+})();

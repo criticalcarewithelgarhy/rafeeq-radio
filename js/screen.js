@@ -21,7 +21,7 @@
   function formatTime(time) {
     if (!is12h()) return time;
     var p = time.split(":"), h = parseInt(p[0], 10);
-    return (h % 12 || 12) + ":" + p[1] + (h < 12 ? " ص" : " م");
+    return (h % 12 || 12) + ":" + p[1] + (h < 12 ? T(" ص", " AM") : T(" م", " PM"));
   }
   function showClock() {
     var twelve = is12h();
@@ -46,14 +46,14 @@
     var badge = $("sleep-badge"), btn = $("btn-sleep");
     clearInterval(sleepTick);
     if (!info.minutes) {
-      badge.hidden = true; btn.textContent = "مؤقت النوم"; btn.classList.remove("on"); sleepStep = 0;
+      badge.hidden = true; btn.textContent = T("مؤقت النوم", "Sleep timer"); btn.classList.remove("on"); sleepStep = 0;
       return;
     }
     btn.classList.add("on");
     function tick() {
       var mins = Math.ceil(Player.sleepRemaining() / 60e3);
-      badge.hidden = false; badge.textContent = "⏾ " + mins + " د";
-      btn.textContent = "مؤقت النوم · " + mins + " د";
+      badge.hidden = false; badge.textContent = "⏾ " + mins + T(" د", " min");
+      btn.textContent = T("مؤقت النوم · ", "Sleep timer · ") + mins + T(" د", " min");
     }
     tick(); sleepTick = setInterval(tick, 15000);
   }
@@ -88,7 +88,7 @@
   function setTextScale(s) {
     scale = SCALES.indexOf(s) >= 0 ? s : 1;
     document.documentElement.style.setProperty("--scale", scale);
-    $("btn-textsize").textContent = scale > 1 ? "خط عادي" : "تكبير الخط"; // the TV's single button
+    $("btn-textsize").textContent = scale > 1 ? T("خط عادي", "Normal text") : T("تكبير الخط", "Bigger text"); // the TV's single button
     var pct = $("font-pct");
     if (pct) pct.textContent = Math.round(scale * 100) + "%";
     return scale;

@@ -9,10 +9,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 60, RECENT_MAX = 30;
   /* The side menu: [id, icon, name], or a heading. The first three are the user's own provider. */
-  var TABS = ["قنواتي", ["live", "◉", "مباشر"], ["movie", "▶", "أفلام"], ["series", "▤", "مسلسلات"], ["source", "⚙", "مصدر القنوات"],
-              "قنوات مجانية", ["main", "✦", "القنوات الرئيسية"], ["more", "ع", "قنوات عربية أخرى"],
-              "محفوظات", ["fav", "★", "المفضلة"], ["recent", "↺", "شاهدتها مؤخراً"]];
-  var KINDS = [["live", "مباشر", "قناة"], ["movie", "أفلام", "فيلم"], ["series", "مسلسلات", "مسلسل"]];
+  var TABS = [T("قنواتي", "My channels"), ["live", "◉", T("مباشر", "Live")], ["movie", "▶", T("أفلام", "Movies")], ["series", "▤", T("مسلسلات", "Series")], ["source", "⚙", T("مصدر القنوات", "Channel source")],
+              T("قنوات مجانية", "Free channels"), ["main", "✦", T("القنوات الرئيسية", "Main channels")], ["more", T("ع", "A"), T("قنوات عربية أخرى", "More Arabic channels")],
+              T("محفوظات", "Saved"), ["fav", "★", T("المفضلة", "Favorites")], ["recent", "↺", T("شاهدتها مؤخراً", "Recently watched")]];
+  /* id, name, one and many (English), counted word (Arabic) */
+  var KINDS = [["live", T("مباشر", "Live"), "channel", "channels", "قناة"], ["movie", T("أفلام", "Movies"), "movie", "movies", "فيلم"], ["series", T("مسلسلات", "Series"), "series", "series", "مسلسل"]];
   /* items: what is on screen. kind: the open shelf of "mine". token: marks the current screen, so late answers are dropped. */
   var state = { on: false, tab: "main", kind: "live", items: [], query: "", token: 0 };
   var stack = [], tokens = 0; // stack: the screens under this one, put back as they were
@@ -66,7 +67,7 @@
   function markTab(id) {
     Array.prototype.forEach.call(document.querySelectorAll("#tv-cats .cat"), function (b) { b.classList.toggle("active", b.dataset.tab === id); });
   }
-  function noun(kind) { return KINDS.filter(function (k) { return k[0] === kind; })[0][2]; }
+  function counted(n, kind) { var k = KINDS.filter(function (k) { return k[0] === kind; })[0]; return Lang.count(n, k[4], k[2], k[3]); }
   /* Free links change: a saved channel uses today's links when the list is loaded. */
   function current(c) {
     if (isMine(c) || !free) return c;
@@ -78,8 +79,8 @@
     if (free) return Promise.resolve(free);
     return ask("free").then(function (d) {
       function tidy(c) {
-        return { id: c.id, name: c.name_ar || c.name, alt: c.name, logo: c.logo || "", urls: c.urls || [], dead: c.health === "dead",
-                 tags: c.category === "news" ? "أخبار" : c.category === "religious" ? "قرآن ودين" : c.name_ar ? "" : c.category || "" };
+        return { id: c.id, name: Lang.en ? c.name : c.name_ar || c.name, alt: Lang.en ? c.name_ar || "" : c.name, logo: c.logo || "", urls: c.urls || [], dead: c.health === "dead",
+                 tags: c.category === "news" ? T("أخبار", "News") : c.category === "religious" ? T("قرآن ودين", "Quran and religion") : c.name_ar ? "" : c.category || "" };
       }
       free = { main: d.main.map(tidy), more: d.more.map(tidy) };
       return free;
@@ -104,7 +105,7 @@
   function card(c) {
     var b = el("div", "st" + (c.dead ? " broken" : "") + (/^(vo|se)-/.test(c.id) ? " poster" : ""));
     b.setAttribute("role", "button"); b.tabIndex = 0; b.dataset.tv = c.id; b.setAttribute("aria-label", c.name);
-    var logo = el("span", "logo"), meta = el("span", "meta"), nm = el("div", "name", c.name), tg = el("div", "tags", c.tags || (isSeries(c) ? "مسلسل" : /^vo-/.test(c.id) ? "فيلم" : ""));
+    var logo = el("span", "logo"), meta = el("span", "meta"), nm = el("div", "name", c.name), tg = el("div", "tags", c.tags || (isSeries(c) ? T("مسلسل", "Series") : /^vo-/.test(c.id) ? T("فيلم", "Movie") : ""));
     paintLogo(logo, c);
     nm.dir = "auto"; tg.dir = "auto";
     meta.appendChild(nm); meta.appendChild(tg);
@@ -113,12 +114,12 @@
       var on = isFav(c.id);
       star.textContent = on ? "★" : "☆";
       star.classList.toggle("on", on);
-      star.setAttribute("aria-label", (on ? "إزالة من المفضلة: " : "إضافة للمفضلة: ") + c.name);
+      star.setAttribute("aria-label", (on ? T("إزالة من المفضلة: ", "Remove from favorites: ") : T("إضافة للمفضلة: ", "Add to favorites: ")) + c.name);
     }
     paintStar();
     star.addEventListener("click", function (e) {
       e.stopPropagation();
-      toast(toggleFav(c) ? "أُضيفت للمفضلة" : "حُذفت من المفضلة");
+      toast(toggleFav(c) ? T("أُضيفت للمفضلة", "Added to favorites") : T("حُذفت من المفضلة", "Removed from favorites"));
       paintStar();
       if (state.tab === "fav" && !state.query && !stack.length) openTab("fav");
     });
@@ -131,7 +132,7 @@
     var b = el("button", "st folder"), logo = el("span", "logo", "▦"), meta = el("span", "meta"), nm = el("div", "name", f.name);
     nm.dir = "auto";
     logo.style.background = "var(--bg-2)"; logo.style.color = "var(--gold)";
-    meta.appendChild(nm); meta.appendChild(el("div", "tags", f.count + " " + noun(state.kind)));
+    meta.appendChild(nm); meta.appendChild(el("div", "tags", counted(f.count, state.kind)));
     b.appendChild(logo); b.appendChild(meta);
     b.addEventListener("click", function () { openFolder(f); });
     return b;
@@ -158,15 +159,15 @@
     state.items = state.items.concat(items);
     items.forEach(function (c) { g.appendChild(card(c)); });
     if (state.items.length >= total || !items.length) return;
-    var b = el("button", "st more"), meta = el("span", "meta"), nm = el("div", "name", "تحميل المزيد"), token = state.token;
+    var b = el("button", "st more"), meta = el("span", "meta"), nm = el("div", "name", T("تحميل المزيد", "Load more")), token = state.token;
     b.appendChild(el("span", "more-ico", "+")); meta.appendChild(nm);
-    meta.appendChild(el("div", "tags", (total - state.items.length) + " أخرى"));
+    meta.appendChild(el("div", "tags", (total - state.items.length) + T(" أخرى", " more")));
     b.appendChild(meta);
     b.addEventListener("click", function () {
       if (b.disabled) return;
-      b.disabled = true; nm.textContent = "جارِ التحميل…";
+      b.disabled = true; nm.textContent = T("جارِ التحميل…", "Loading…");
       more(state.items.length).then(function (r) { if (token === state.token) append(r.items, r.total, more); },
-        function (e) { b.disabled = false; nm.textContent = "تحميل المزيد"; toast(e.message); });
+        function (e) { b.disabled = false; nm.textContent = T("تحميل المزيد", "Load more"); toast(e.message); });
     });
     g.appendChild(b);
   }
@@ -204,14 +205,14 @@
     if (isKind(id)) { openMine(id, false); return; }
     var name = TABS.filter(function (t) { return t[0] === id; })[0][2], token;
     head(name);
-    if (id === "fav") { clear(); showLocal(favs(), "لا توجد قنوات مفضلة بعد.\nاضغط ☆ على أي قناة لتظهر هنا."); return; }
-    if (id === "recent") { clear(); showLocal(Store.get("tv_recent", []), "القنوات التي تشاهدها ستظهر هنا."); return; }
-    token = clear("جارِ تحميل القنوات…");
+    if (id === "fav") { clear(); showLocal(favs(), T("لا توجد قنوات مفضلة بعد.\nاضغط ☆ على أي قناة لتظهر هنا.", "No favorite channels yet.\nTap ☆ on any channel to keep it here.")); return; }
+    if (id === "recent") { clear(); showLocal(Store.get("tv_recent", []), T("القنوات التي تشاهدها ستظهر هنا.", "Channels you watch will appear here.")); return; }
+    token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
     loadFree().then(function (f) {
       if (token !== state.token) return;
-      $("tv-sub").textContent = f[id].length + " قناة";
-      showLocal(f[id], "لا توجد قنوات الآن.");
-    }, function (e) { if (token === state.token) { say(e.message); tool("إعادة المحاولة", function () { openTab(id); }); } });
+      $("tv-sub").textContent = counted(f[id].length, "live");
+      showLocal(f[id], T("لا توجد قنوات الآن.", "No channels right now."));
+    }, function (e) { if (token === state.token) { say(e.message); tool(T("إعادة المحاولة", "Try again"), function () { openTab(id); }); } });
   }
 
   /* ---------- the user's own provider ---------- */
@@ -230,31 +231,31 @@
     stack = []; state.query = ""; state.kind = kind;
     head(KINDS.filter(function (k) { return k[0] === kind; })[0][1], source.has ? source.host : "");
     if (!source.has) {
-      clear("أضف حساب مزود القنوات لتشاهد قنواتك هنا.\nبيانات الدخول تبقى على هاتفك مشفّرة.");
-      tool("＋ إضافة مصدر", function () { openForm(true); });
+      clear(T("أضف حساب مزود القنوات لتشاهد قنواتك هنا.\nبيانات الدخول تبقى على هاتفك مشفّرة.", "Add your provider account to watch your channels here.\nYour login stays encrypted on your phone."));
+      tool(T("＋ إضافة مصدر", "＋ Add a source"), function () { openForm(true); });
       return Promise.resolve();
     }
-    var token = clear("جارِ التحميل… قد يستغرق ذلك دقيقة في المرة الأولى.");
+    var token = clear(T("جارِ التحميل… قد يستغرق ذلك دقيقة في المرة الأولى.", "Loading… the first time can take a minute."));
     return ask("categories", { kind: kind, refresh: refresh }).then(function (r) {
       if (token !== state.token) return;
       say("");
-      $("tv-sub").textContent = r.total + " " + noun(kind);
+      $("tv-sub").textContent = counted(r.total, kind);
       r.items.forEach(function (f) { $("tv-grid").appendChild(folderCard(f)); });
     }, function (e) {
       if (token !== state.token) return;
       say(e.message);
-      tool("إعادة المحاولة", function () { openMine(kind, true); });
+      tool(T("إعادة المحاولة", "Try again"), function () { openMine(kind, true); });
     });
   }
   function openFolder(f) {
     var kind = state.kind;
     push();
-    head(f.name, f.count + " " + noun(kind), true);
-    var token = clear("جارِ التحميل…");
+    head(f.name, counted(f.count, kind), true);
+    var token = clear(T("جارِ التحميل…", "Loading…"));
     function page(at) { return ask("channels", { kind: kind, cat: f.id, offset: at, limit: PAGE }); }
     page(0).then(function (r) {
       if (token !== state.token) return;
-      say(r.items.length ? "" : "هذا القسم فارغ.");
+      say(r.items.length ? "" : T("هذا القسم فارغ.", "This section is empty."));
       append(r.items, r.total, page);
     }, function (e) { if (token === state.token) say(e.message); });
   }
@@ -262,51 +263,51 @@
   function openSeries(c) {
     push();
     head(c.name, "", true);
-    var token = clear("جارِ تحميل الحلقات…");
+    var token = clear(T("جارِ تحميل الحلقات…", "Loading episodes…"));
     ask("episodes", { id: c.id }).then(function (r) {
       if (token !== state.token) return;
       function show(n) {
         var s = r.seasons[n];
         $("tv-grid").textContent = ""; $("tv-grid").scrollTop = 0; state.items = [];
         Array.prototype.forEach.call($("tv-tools").children, function (b, i) { b.classList.toggle("on", i === n); });
-        $("tv-sub").textContent = s.items.length + " حلقة";
+        $("tv-sub").textContent = Lang.count(s.items.length, "حلقة", "episode");
         showLocal(s.items.map(function (e) {
-          return { id: e.id, name: c.name + " · م" + s.season + " ح" + e.number, logo: e.logo || c.logo, vod: true, tags: e.title };
+          return { id: e.id, name: c.name + T(" · م", " · S") + s.season + T(" ح", " E") + e.number, logo: e.logo || c.logo, vod: true, tags: e.title };
         }), "");
       }
-      r.seasons.forEach(function (s, n) { tool("الموسم " + s.season, function () { show(n); }); });
+      r.seasons.forEach(function (s, n) { tool(T("الموسم ", "Season ") + s.season, function () { show(n); }); });
       show(0);
     }, function (e) { if (token === state.token) say(e.message); });
   }
 
   var armed = 0;
   function removeSource() {
-    if (Date.now() - armed > 3000) { armed = Date.now(); toast("اضغط مرة أخرى لحذف المصدر"); return; }
+    if (Date.now() - armed > 3000) { armed = Date.now(); toast(T("اضغط مرة أخرى لحذف المصدر", "Tap again to remove the source")); return; }
     armed = 0;
     ask("remove").then(function (s) {
       source = s;
       ["tv_favs", "tv_recent"].forEach(function (k) { Store.set(k, Store.get(k, []).filter(function (c) { return !isMine(c); })); });
       openForm(false); showAccount();
       openTab("live");
-      toast("حُذف المصدر");
+      toast(T("حُذف المصدر", "Source removed"));
     }, function (e) { toast(e.message); });
   }
 
   /* Expiry date in words; days is negative once it has passed. */
   function expiry(seconds) {
-    if (!seconds) return { text: "بلا تاريخ انتهاء", days: Infinity };
-    var days = Math.ceil((seconds * 1000 - Date.now()) / 864e5), date = new Date(seconds * 1000).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" });
-    return { text: date + (days > 0 ? " · باقي " + days + " يوم" : " · انتهى"), days: days };
+    if (!seconds) return { text: T("بلا تاريخ انتهاء", "No expiry date"), days: Infinity };
+    var days = Math.ceil((seconds * 1000 - Date.now()) / 864e5), date = new Date(seconds * 1000).toLocaleDateString(T("ar-EG", "en-GB"), { day: "numeric", month: "long", year: "numeric" });
+    return { text: date + (days > 0 ? T(" · باقي " + days + " يوم", " · " + Lang.count(days, "", "day") + " left") : T(" · انتهى", " · expired")), days: days };
   }
   function showAccount() {
     var box = $("tv-account"), menu = document.querySelector('#tv-cats [data-tab="source"] .cat-note');
     box.hidden = menu.hidden = !source.has || source.type === "m3u";
     if (box.hidden) return;
     var e = expiry(source.expires), low = e.days <= 7;
-    menu.textContent = (e.days === Infinity ? "" : "الاشتراك حتى ") + e.text;
+    menu.textContent = (e.days === Infinity ? "" : T("الاشتراك حتى ", "Subscribed until ")) + e.text;
     menu.classList.toggle("bad", low); box.classList.toggle("bad", low);
     box.textContent = "";
-    [["انتهاء الاشتراك", e.text], ["حالة الحساب", source.status === "Active" ? "نشط" : source.status], ["الأجهزة المتصلة", source.max && source.max !== "0" ? (source.active || "0") + " من " + source.max : ""]].forEach(function (r) {
+    [[T("انتهاء الاشتراك", "Subscription ends"), e.text], [T("حالة الحساب", "Account status"), source.status === "Active" ? T("نشط", "Active") : source.status], [T("الأجهزة المتصلة", "Connected devices"), source.max && source.max !== "0" ? (source.active || "0") + T(" من ", " of ") + source.max : ""]].forEach(function (r) {
       if (!r[1]) return;
       var row = el("div");
       row.appendChild(el("span", "", r[0])); row.appendChild(el("b", "", r[1]));
@@ -344,12 +345,12 @@
       ? { type: "m3u", url: $("tv-url").value }
       : { type: "xtream", server: $("tv-server").value, username: $("tv-user").value, password: $("tv-pass").value };
     saving = true;
-    msg.hidden = false; msg.classList.remove("bad"); msg.textContent = "جارِ التحقق من المزود…";
+    msg.hidden = false; msg.classList.remove("bad"); msg.textContent = T("جارِ التحقق من المزود…", "Checking with the provider…");
     ask("save", args).then(function (s) {
       saving = false; source = s;
       openForm(false); checkAccount();
       openTab("live");
-      toast("حُفظ المصدر");
+      toast(T("حُفظ المصدر", "Source saved"));
     }, function (e) { saving = false; msg.classList.add("bad"); msg.textContent = e.message; });
   }
 
@@ -358,8 +359,8 @@
     var words = text.trim().toLowerCase().split(/\s+/), q = text.trim(), found = {}, picked = false, failed = "";
     stack = []; state.query = q;
     markTab("");
-    head("بحث: " + q, "", true);
-    var token = clear("جارِ البحث…");
+    head(T("بحث: ", "Search: ") + q, "", true);
+    var token = clear(T("جارِ البحث…", "Searching…"));
     function mine(kind, at) { return ask("channels", { kind: kind, q: q, offset: at, limit: PAGE }); }
     var free = loadFree().then(function (f) {
       return f.main.concat(f.more).filter(function (c) {
@@ -379,8 +380,8 @@
       token = clear();
       if (source.has) paintKinds(counts(), function (k) { picked = true; if (found[k]) show(k); });
       var total = r.total + skip;
-      $("tv-sub").textContent = total + " نتيجة" + (kind === "live" && failed ? " · قنواتك: " + failed : "");
-      say(total ? "" : "لا توجد نتائج لـ «" + q + "». جرّب الاسم بالإنجليزية.");
+      $("tv-sub").textContent = Lang.count(total, "نتيجة", "result") + (kind === "live" && failed ? T(" · قنواتك: ", " · your channels: ") + failed : "");
+      say(total ? "" : T("لا توجد نتائج لـ «" + q + "». جرّب الاسم بالإنجليزية.", "No results for “" + q + "”."));
       append(r.items.concat(extra), total, function (at) {
         return mine(kind, at - skip).then(function (m) { return { items: m.items, total: m.total + skip }; });
       });
@@ -425,7 +426,7 @@
     $("mode-tv").classList.toggle("on", tv); $("mode-radio").classList.toggle("on", !tv);
     $("mode-tv").setAttribute("aria-pressed", String(tv)); $("mode-radio").setAttribute("aria-pressed", String(!tv));
     RadioSearch.reset();
-    if (tv) { $("top-search").placeholder = "ابحث عن قناة…"; $("top-search").setAttribute("aria-label", "ابحث عن قناة"); }
+    if (tv) { $("top-search").placeholder = T("ابحث عن قناة…", "Search channels…"); $("top-search").setAttribute("aria-label", T("ابحث عن قناة", "Search channels")); }
     Store.set("tv_mode", tv);
     if (tv && !$("tv-grid").children.length) openTab(state.tab);
   }

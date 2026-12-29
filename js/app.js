@@ -1,6 +1,7 @@
 /* رفيق · راديو — screens, remote keys and wiring between Sources, Player and Nav. */
 (function () {
   "use strict";
+  Lang.apply();
 
   var $ = function (id) { return document.getElementById(id); };
   /* view: "stations" or "folder". listDesc/rows/full drive "load more";
@@ -49,6 +50,7 @@
     while (s.length > 3) { out = "," + s.slice(-3) + out; s = s.slice(0, -3); }
     return s + out;
   }
+  var SAVED = T("من آخر تحديث محفوظ", "from the last saved update");
   var toastTimer;
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -76,26 +78,34 @@
     });
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
-    [["add-open", "＋ إضافة محطة"], ["prayer-toggle", "مدينة الصلاة"], ["alarm-toggle", "المنبه"], ["fullscreen", "ملء الشاشة"]].forEach(function (t) {
+    [["add-open", T("＋ إضافة محطة", "＋ Add a station")], ["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["alarm-toggle", T("المنبه", "Alarm")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
       if (t[0] === "fullscreen" && !document.fullscreenEnabled) return;
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];
       tools.appendChild(b);
     });
     var font = el("div", "font-ctl"), down = el("button", "chip", "A−"), up = el("button", "chip", "A+"), pct = el("span", "", "");
-    down.dataset.action = "font-down"; down.setAttribute("aria-label", "تصغير الخط");
-    up.dataset.action = "font-up"; up.setAttribute("aria-label", "تكبير الخط");
+    down.dataset.action = "font-down"; down.setAttribute("aria-label", T("تصغير الخط", "Smaller text"));
+    up.dataset.action = "font-up"; up.setAttribute("aria-label", T("تكبير الخط", "Bigger text"));
     pct.id = "font-pct";
-    [el("span", "font-name", "حجم الخط"), down, pct, up].forEach(function (n) { font.appendChild(n); });
+    [el("span", "font-name", T("حجم الخط", "Text size")), down, pct, up].forEach(function (n) { font.appendChild(n); });
     tools.appendChild(font);
     var clock = el("div", "font-ctl");
-    clock.appendChild(el("span", "font-name", "نظام الساعة"));
+    clock.appendChild(el("span", "font-name", T("نظام الساعة", "Clock")));
     ["12", "24"].forEach(function (n) {
       var b = el("button", "chip", n);
-      b.id = "clock-" + n; b.dataset.action = "clock-" + n; b.setAttribute("aria-label", n + " ساعة");
+      b.id = "clock-" + n; b.dataset.action = "clock-" + n; b.setAttribute("aria-label", n + T(" ساعة", "-hour clock"));
       clock.appendChild(b);
     });
     tools.appendChild(clock);
+    var lang = el("div", "font-ctl");
+    lang.appendChild(el("span", "font-name", "اللغة · Language"));
+    [["ar", "ع", "العربية"], ["en", "EN", "English"]].forEach(function (l) {
+      var b = el("button", "chip" + (Lang.en === (l[0] === "en") ? " on" : ""), l[1]);
+      b.dataset.action = "lang-" + l[0]; b.setAttribute("aria-label", l[2]);
+      lang.appendChild(b);
+    });
+    tools.appendChild(lang);
     box.appendChild(tools);
   }
 
@@ -135,7 +145,7 @@
     GlobeView.hide();
     if (id === "search") {
       state.view = "stations";
-      renderList(state.searchText ? state.list : [], "اكتب اسم المحطة أو نوعها واضغط بحث. البحث في دليل Radio Browser العالمي.");
+      renderList(state.searchText ? state.list : [], T("اكتب اسم المحطة أو نوعها واضغط بحث. البحث في دليل Radio Browser العالمي.", "Type a station name or genre and press Search. This searches the worldwide Radio Browser directory."));
       if (focusList) Nav.focus($(isTvLayout ? "search-input" : "top-search"));
       return;
     }
@@ -147,11 +157,11 @@
         if (token !== state.loadingToken) return;
         state.folderItems = res.items;
         renderFolder(res.items);
-        if (res.source === "cache") $("list-sub").textContent = meta.sub + " · من آخر تحديث محفوظ";
+        if (res.source === "cache") $("list-sub").textContent = meta.sub + " · " + SAVED;
         if (focusList) focusFirst();
       }, function () {
         if (token !== state.loadingToken) return;
-        renderList([], "تعذّر تحميل القائمة الآن. تأكد من الإنترنت وحاول مرة أخرى.");
+        renderList([], T("تعذّر تحميل القائمة الآن. تأكد من الإنترنت وحاول مرة أخرى.", "Could not load the list. Check your internet connection and try again."));
       });
       return;
     }
@@ -160,13 +170,13 @@
     Sources.load(id).then(function (res) {
       if (token !== state.loadingToken) return;
       var empty = id === "fav"
-        ? "لا توجد محطات مفضلة بعد.\nاختر محطة واضغط الزر الأحمر أو «★ للمفضلة» لتظهر هنا وعلى أزرار الأرقام."
-        : id === "recent" ? "لم تشغّل أي محطة بعد. المحطات التي تسمعها ستظهر هنا."
-        : "تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.";
+        ? T("لا توجد محطات مفضلة بعد.\nاختر محطة واضغط الزر الأحمر أو «★ للمفضلة» لتظهر هنا وعلى أزرار الأرقام.", "No favorite stations yet.\nPick a station and press the red button or “☆ Favorite” to keep it here and on the number keys.")
+        : id === "recent" ? T("لم تشغّل أي محطة بعد. المحطات التي تسمعها ستظهر هنا.", "Nothing played yet. Stations you listen to will appear here.")
+        : T("تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.", "Could not load stations. Check your internet connection and try again.");
       setPaging(res);
       renderList(res.stations, empty);
-      if (res.source === "cache") $("list-sub").textContent = (meta.sub ? meta.sub + " · " : "") + "من آخر تحديث محفوظ";
-      if (res.source === "seed" && id !== "fav" && id !== "recent") $("list-sub").textContent = "الدليل غير متاح الآن · قائمة أساسية";
+      if (res.source === "cache") $("list-sub").textContent = (meta.sub ? meta.sub + " · " : "") + SAVED;
+      if (res.source === "seed" && id !== "fav" && id !== "recent") $("list-sub").textContent = T("الدليل غير متاح الآن · قائمة أساسية", "Directory unavailable · basic list");
       if (focusList) focusFirst();
     });
   }
@@ -175,11 +185,11 @@
   function openGlobe() {
     state.view = "stations";
     setPaging({});
-    renderList([], "اختر مكاناً على الكرة لتظهر محطاته هنا.");
+    renderList([], T("اختر مكاناً على الكرة لتظهر محطاته هنا.", "Pick a place on the globe to see its stations here."));
     GlobeView.show(openPlace).then(function () {
       if (state.cat === "globe" && GlobeView.selected()) openPlace(GlobeView.selected());
     }, function () {
-      if (state.cat === "globe") renderList([], "تعذّر تحميل الكرة الأرضية. تأكد من الإنترنت ثم اضغط على القسم مرة أخرى.");
+      if (state.cat === "globe") renderList([], T("تعذّر تحميل الكرة الأرضية. تأكد من الإنترنت ثم اضغط على القسم مرة أخرى.", "Could not load the globe. Check your internet connection, then open this section again."));
     });
   }
 
@@ -207,11 +217,11 @@
     Sources.atPlace(place).then(function (res) {
       if (token !== state.loadingToken) return;
       setPaging(res);
-      renderList(res.stations, "لا توجد محطات تعمل هنا الآن. جرّب مكاناً آخر.");
-      $("list-sub").textContent = res.stations.length + (res.full ? "+" : "") + " محطة";
+      renderList(res.stations, T("لا توجد محطات تعمل هنا الآن. جرّب مكاناً آخر.", "No working stations here right now. Try another place."));
+      $("list-sub").textContent = Lang.count(res.stations.length + (res.full ? "+" : ""), "محطة", "station");
       if (play) autoPlay(res.stations);
     }, function () {
-      if (token === state.loadingToken) renderList([], "تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.");
+      if (token === state.loadingToken) renderList([], T("تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.", "Could not load stations. Check your internet connection and try again."));
     });
   }
 
@@ -229,13 +239,13 @@
     grid.textContent = "";
     state.list = [];
     empty.hidden = items.length > 0;
-    empty.textContent = state.emptyText = "لا توجد عناصر.";
+    empty.textContent = state.emptyText = T("لا توجد عناصر.", "Nothing here.");
     state.ready = true;
     var titles = cat === "arabic"
       ? { arab: "" }
       : cat === "countries"
       ? { world: "" }
-      : { arab: "أنواع المحطات العربية", world: "أنواع من كل العالم" };
+      : { arab: T("أنواع المحطات العربية", "Arabic station genres"), world: T("أنواع من كل العالم", "Genres from around the world") };
     items.forEach(function (it) {
       if (it.group !== lastGroup) {
         lastGroup = it.group;
@@ -251,7 +261,7 @@
       var meta = el("span", "meta");
       var nm = el("div", "name", it.label);
       /* Arabic genre counts come from a 500-station sample, so they are not shown as totals. */
-      var countText = it.group === "arab" && it.kind === "genre" ? "" : fmt(it.count) + " محطة";
+      var countText = it.group === "arab" && it.kind === "genre" ? "" : Lang.count(fmt(it.count), "محطة", "station");
       var subText = [countText, it.sub && it.sub !== it.label ? it.sub : ""].filter(Boolean).join(" · ");
       var sub = el("div", "tags", subText);
       nm.dir = "auto"; sub.dir = "auto";
@@ -269,15 +279,15 @@
     state.view = "stations";
     $("list-title").textContent = it.label;
     setFilter(it.label);
-    $("list-sub").textContent = meta.name + (it.group === "arab" && it.kind === "genre" ? "" : " · " + fmt(it.count) + " محطة") + " · رجوع للعودة";
+    $("list-sub").textContent = meta.name + (it.group === "arab" && it.kind === "genre" ? "" : " · " + Lang.count(fmt(it.count), "محطة", "station")) + T(" · رجوع للعودة", " · Back to return");
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
     renderList(null);
     Sources.openFolderItem(it).then(function (res) {
       if (token !== state.loadingToken) return;
       setPaging(res);
-      renderList(res.stations, "تعذّر تحميل محطات «" + it.label + "» الآن. تأكد من الإنترنت.");
-      if (res.source === "cache") $("list-sub").textContent += " · من آخر تحديث محفوظ";
+      renderList(res.stations, T("تعذّر تحميل محطات «" + it.label + "» الآن. تأكد من الإنترنت.", "Could not load stations for “" + it.label + "”. Check your internet connection."));
+      if (res.source === "cache") $("list-sub").textContent += " · " + SAVED;
       focusFirst();
       showLocalFilter(true);
     });
@@ -314,7 +324,7 @@
     var grid = $("grid"), empty = $("empty");
     grid.textContent = "";
     state.ready = stations !== null;
-    if (stations === null) { empty.hidden = false; empty.textContent = "جارِ تحميل المحطات…"; state.list = []; return; }
+    if (stations === null) { empty.hidden = false; empty.textContent = T("جارِ تحميل المحطات…", "Loading stations…"); state.list = []; return; }
     state.list = stations;
     empty.hidden = stations.length > 0;
     empty.textContent = state.emptyText = emptyText || "";
@@ -341,8 +351,8 @@
       more.dataset.id = "__more";
       more.appendChild(el("span", "more-ico", "+"));
       var mm = el("span", "meta");
-      mm.appendChild(el("div", "name", "تحميل المزيد"));
-      mm.appendChild(el("div", "tags", "60 محطة أخرى"));
+      mm.appendChild(el("div", "name", T("تحميل المزيد", "Load more")));
+      mm.appendChild(el("div", "tags", T("60 محطة أخرى", "60 more stations")));
       more.appendChild(mm);
       more.addEventListener("click", loadMore);
       grid.appendChild(more);
@@ -352,8 +362,8 @@
       add.dataset.id = "__add"; add.dataset.action = "add-open";
       add.appendChild(el("span", "more-ico", "+"));
       var am = el("span", "meta");
-      am.appendChild(el("div", "name", "إضافة محطة"));
-      am.appendChild(el("div", "tags", "برابط البث"));
+      am.appendChild(el("div", "name", T("إضافة محطة", "Add a station")));
+      am.appendChild(el("div", "tags", T("برابط البث", "By stream link")));
       add.appendChild(am);
       grid.appendChild(add);
     }
@@ -370,17 +380,17 @@
     var name = $("add-name").value.trim(), url = $("add-url").value.trim(), err = "";
     var valid = false;
     try { valid = /^https?:$/.test(new URL(url).protocol); } catch (e) {}
-    if (!name) err = "اكتب اسم المحطة.";
-    else if (!valid) err = "الرابط غير صحيح. يجب أن يبدأ بـ https:// أو http://";
-    else if (/\.(pls|m3u|asx|xspf)(\?|$)/i.test(url)) err = "هذا رابط قائمة تشغيل. افتحه بمحرر نصوص وانسخ رابط البث من داخله.";
-    else if (Store.favorites().some(function (s) { return s.urls.indexOf(url) >= 0; })) err = "هذه المحطة موجودة في المفضلة.";
+    if (!name) err = T("اكتب اسم المحطة.", "Enter the station name.");
+    else if (!valid) err = T("الرابط غير صحيح. يجب أن يبدأ بـ https:// أو http://", "That link is not valid. It must start with https:// or http://");
+    else if (/\.(pls|m3u|asx|xspf)(\?|$)/i.test(url)) err = T("هذا رابط قائمة تشغيل. افتحه بمحرر نصوص وانسخ رابط البث من داخله.", "This is a playlist link. Open it in a text editor and copy the stream link inside.");
+    else if (Store.favorites().some(function (s) { return s.urls.indexOf(url) >= 0; })) err = T("هذه المحطة موجودة في المفضلة.", "This station is already in your favorites.");
     if (err) { $("add-error").textContent = err; $("add-error").hidden = false; return; }
-    var station = { id: "my-" + Date.now().toString(36), name: name, tags: "أضفتها بنفسك", country: "", logo: "", urls: [url] };
+    var station = { id: "my-" + Date.now().toString(36), name: name, tags: T("أضفتها بنفسك", "Added by you"), country: "", logo: "", urls: [url] };
     Store.toggleFavorite(station);
     openAdd(false);
     openCat("fav", false);
     playStation(station);
-    toast("أُضيفت «" + name + "» للمفضلة");
+    toast(T("أُضيفت «" + name + "» للمفضلة", "“" + name + "” added to favorites"));
   }
 
   var loadingMore = false;
@@ -388,7 +398,7 @@
     if (loadingMore || !state.full || !state.listDesc) return;
     loadingMore = true;
     var btn = $("grid").querySelector(".st.more");
-    if (btn) btn.querySelector(".name").textContent = "جارِ التحميل…";
+    if (btn) btn.querySelector(".name").textContent = T("جارِ التحميل…", "Loading…");
     var token = state.loadingToken, before = state.list.length;
     Sources.more(state.listDesc, state.rows).then(function (res) {
       loadingMore = false;
@@ -400,11 +410,11 @@
       $("grid").scrollTop = keepScroll;
       var cards = $("grid").querySelectorAll(".st");
       Nav.focus(cards[Math.min(before, cards.length - 1)]);
-      if (state.list.length === before) toast("لا توجد محطات أخرى هنا");
+      if (state.list.length === before) toast(T("لا توجد محطات أخرى هنا", "No more stations here"));
     }, function () {
       loadingMore = false;
-      if (btn) btn.querySelector(".name").textContent = "تحميل المزيد";
-      toast("تعذّر تحميل المزيد. تأكد من الإنترنت.");
+      if (btn) btn.querySelector(".name").textContent = T("تحميل المزيد", "Load more");
+      toast(T("تعذّر تحميل المزيد. تأكد من الإنترنت.", "Could not load more. Check your internet connection."));
     });
   }
 
@@ -440,9 +450,9 @@
   }
 
   function playFavorite(n) {
-    var f = Store.favorites()[n - 1];
+    var f = Sources.local(Store.favorites()[n - 1]);
     if (f) { playStation(f); toast("★ " + n + " · " + f.name); }
-    else toast("لا توجد محطة مفضلة على الرقم " + n);
+    else toast(T("لا توجد محطة مفضلة على الرقم ", "No favorite station on number ") + n);
   }
 
   function toggleFavorite() {
@@ -451,9 +461,9 @@
       state.list.forEach(function (s) { if (s.id === foc.dataset.id) target = s; });
     }
     target = target || Player.current();
-    if (!target) { toast("اختر محطة أولاً"); return; }
+    if (!target) { toast(T("اختر محطة أولاً", "Pick a station first")); return; }
     var added = Store.toggleFavorite(target), fi = favIndex(target.id);
-    toast(added ? "أُضيفت للمفضلة" + (fi < 9 ? " على الرقم " + (fi + 1) : "") : "حُذفت من المفضلة");
+    toast(added ? T("أُضيفت للمفضلة", "Added to favorites") + (fi < 9 ? T(" على الرقم ", " as number ") + (fi + 1) : "") : T("حُذفت من المفضلة", "Removed from favorites"));
     var keepId = foc && foc.dataset && foc.dataset.id;
     if (state.cat === "fav" && !state.parent) openCat("fav", false); else renderList(state.list, state.emptyText);
     if (keepId) { var c = $("grid").querySelector('.st[data-id="' + keepId.replace(/"/g, "") + '"]'); if (c) Nav.focus(c); }
@@ -463,13 +473,13 @@
   function updateFavButton() {
     var cur = Player.current(), b = $("btn-fav");
     var on = !!cur && Store.isFavorite(cur.id);
-    b.textContent = on ? "★ في المفضلة" : "☆ للمفضلة";
+    b.textContent = on ? T("★ في المفضلة", "★ Favorite") : T("☆ للمفضلة", "☆ Favorite");
     b.classList.toggle("on", on);
   }
 
   Player.on(function (st, info) {
     var s = info.station, status = $("now-status");
-    if (st === "sleep") { ScreenUI.updateSleep(info); if (info.fired) toast("انتهى مؤقت النوم · تصبح على خير"); refreshControls(); return; }
+    if (st === "sleep") { ScreenUI.updateSleep(info); if (info.fired) toast(T("انتهى مؤقت النوم · تصبح على خير", "Sleep timer finished · good night")); refreshControls(); return; }
     document.body.classList.toggle("playing-on", st === "playing");
     status.classList.toggle("err", st === "error" || st === "blocked");
     if (s) {
@@ -477,16 +487,16 @@
       $("so-name").textContent = s.name;
       paintLogo($("now-art"), s);
     }
-    if (st === "connecting") status.textContent = info.of > 1 ? "جارِ الاتصال… (رابط " + info.attempt + " من " + info.of + ")" : "جارِ الاتصال…";
-    if (st === "playing") { status.textContent = "يعمل الآن · " + (s.tags || ""); markWorking(s.id); NowPlaying.start(s); }
-    if (st === "buffering") status.textContent = "الإشارة ضعيفة… جارِ التحميل";
-    if (st === "paused") { status.textContent = "متوقف مؤقتاً · اضغط تشغيل"; NowPlaying.stop(); }
-    if (st === "stopped") { status.textContent = "متوقف"; NowPlaying.stop(); }
-    if (st === "blocked") status.textContent = "المتصفح منع التشغيل التلقائي. اضغط تشغيل.";
+    if (st === "connecting") status.textContent = T("جارِ الاتصال…", "Connecting…") + (info.of > 1 ? T(" (رابط ", " (link ") + info.attempt + T(" من ", " of ") + info.of + ")" : "");
+    if (st === "playing") { status.textContent = T("يعمل الآن · ", "Playing · ") + Sources.local(s).tags; markWorking(s.id); NowPlaying.start(s); }
+    if (st === "buffering") status.textContent = T("الإشارة ضعيفة… جارِ التحميل", "Weak signal… buffering");
+    if (st === "paused") { status.textContent = T("متوقف مؤقتاً · اضغط تشغيل", "Paused · press Play"); NowPlaying.stop(); }
+    if (st === "stopped") { status.textContent = T("متوقف", "Stopped"); NowPlaying.stop(); }
+    if (st === "blocked") status.textContent = T("المتصفح منع التشغيل التلقائي. اضغط تشغيل.", "The browser blocked autoplay. Press Play.");
     if (st === "connecting") NowPlaying.stop();
     if (st === "paused" || st === "stopped") NowPlaying.setPaused();
     if (st === "error") {
-      status.textContent = "هذه المحطة لا تعمل الآن. جرّب محطة أخرى.";
+      status.textContent = T("هذه المحطة لا تعمل الآن. جرّب محطة أخرى.", "This station is not working right now. Try another.");
       Store.markBroken(s.id);
       var card = $("grid").querySelector('.st[data-id="' + s.id.replace(/"/g, "") + '"]');
       if (card) card.classList.add("broken");
@@ -500,7 +510,7 @@
   var lastState = "idle";
   function refreshControls() {
     var active = lastState === "playing" || lastState === "connecting" || lastState === "buffering";
-    $("btn-toggle").textContent = active ? "إيقاف" : "تشغيل";
+    $("btn-toggle").textContent = active ? T("إيقاف", "Stop") : T("تشغيل", "Play");
     updateFavButton();
     markPlayingCard();
   }
@@ -508,7 +518,7 @@
   /* ---------- sleep timer ---------- */
   function cycleSleep() {
     var m = ScreenUI.cycleSleep();
-    toast(m ? "سيتوقف الراديو بعد " + m + " دقيقة" : "تم إلغاء مؤقت النوم");
+    toast(m ? T("سيتوقف الراديو بعد " + m + " دقيقة", "The radio will stop in " + m + " minutes") : T("تم إلغاء مؤقت النوم", "Sleep timer cancelled"));
   }
 
   /* ---------- filtering the open list ----------
@@ -527,17 +537,17 @@
     });
     Array.prototype.forEach.call(grid.querySelectorAll(".group-title"), function (t) { t.style.display = q ? "none" : ""; });
     empty.hidden = visible > 0;
-    empty.textContent = q ? "لا توجد نتائج لـ «" + text + "» في هذه القائمة" : state.emptyText;
+    empty.textContent = q ? T("لا توجد نتائج لـ «" + text + "» في هذه القائمة", "Nothing in this list matches “" + text + "”") : state.emptyText;
     if (all) all.remove();
     if (q && !isTvLayout) {
-      all = el("button", "search-all focusable", "ابحث عن «" + text + "» في كل المحطات");
+      all = el("button", "search-all focusable", T("ابحث عن «" + text + "» في كل المحطات", "Search all stations for “" + text + "”"));
       all.dataset.action = "search-all";
       grid.appendChild(all);
     }
   }
   /* name = the list the header box filters; empty when it only searches everything. */
   function setFilter(name) {
-    var box = $("top-search"), hint = name ? "ابحث في " + name : "ابحث عن محطة";
+    var box = $("top-search"), hint = name ? T("ابحث في ", "Search in ") + name : T("ابحث عن محطة", "Search stations");
     state.filter = name;
     box.value = "";
     box.placeholder = hint + "…"; box.setAttribute("aria-label", hint);
@@ -583,38 +593,68 @@
     else { badge.hidden = true; }
   }
 
-  function fireAlarm(stationId) {
-    toast("\u23F0 \u0648\u0642\u062a \u0627\u0644\u0645\u0646\u0628\u0647!");
-    if (stationId === "quran") {
-      openCat("quran", false);
-      /* Play first station in quran list once it loads — wait briefly for Sources.load */
-      setTimeout(function () {
-        var first = $("grid").querySelector(".st");
-        if (first) first.click();
-      }, 1800);
-    } else {
-      var last = Store.lastStation();
-      if (last) playStation(last);
-    }
+  function fireAlarm(station) {
+    toast(T("⏰ وقت المنبه!", "⏰ Alarm!"));
+    playStation(Sources.local(station));
     updateAlarmBadge();
   }
 
-  /* ---------- prayer ---------- */
-  function toArabicNum(n) {
-    return String(n).replace(/\d/g, function (d) { return "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669"[d]; });
+  /* ---------- alarm panel ---------- */
+  var DAYS = [T("الأحد", "Sunday"), T("الاثنين", "Monday"), T("الثلاثاء", "Tuesday"), T("الأربعاء", "Wednesday"), T("الخميس", "Thursday"), T("الجمعة", "Friday"), T("السبت", "Saturday")];
+  var DAY_SHORT = Lang.en ? ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] : ["أحد", "اثن", "ثلا", "أرب", "خمي", "جمع", "سبت"];
+  var alarmDays = [], alarmStations = [];
+  function openAlarm() {
+    var set = Alarm.get(), sel = $("alarm-station"), last = Sources.local(Store.lastStation()), seen = {};
+    alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local))
+      .filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
+    sel.textContent = "";
+    alarmStations.forEach(function (s, n) {
+      var o = document.createElement("option");
+      o.value = n; o.textContent = s.name;
+      sel.appendChild(o);
+    });
+    sel.value = "0";
+    $("alarm-time").value = set ? set.time : "07:00";
+    alarmDays = set ? set.days.slice() : [];
+    $("alarm-off").hidden = !set;
+    showAlarmDays();
+  }
+  function showAlarmDays() {
+    var box = $("alarm-days"), n = alarmDays.length;
+    if (!box.children.length) [6, 0, 1, 2, 3, 4, 5].forEach(function (d) { // the week starts on Saturday
+      var b = el("button", "chip focusable", DAY_SHORT[d]);
+      b.dataset.action = "alarm-day"; b.dataset.day = d; b.setAttribute("aria-label", DAYS[d]);
+      box.appendChild(b);
+    });
+    Array.prototype.forEach.call(box.children, function (b) {
+      var on = alarmDays.indexOf(+b.dataset.day) >= 0;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    });
+    $("alarm-repeat").textContent = !n ? T("مرة واحدة · اختر أياماً للتكرار", "Once · pick days to repeat") : n === 7 ? T("كل يوم", "Every day")
+      : T("كل ", "Every ") + [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return alarmDays.indexOf(d) >= 0; }).map(function (d) { return DAYS[d]; }).join(T(" و", ", "));
+  }
+  function saveAlarm() {
+    var time = $("alarm-time").value, alarm = { time: time, days: alarmDays.slice(), station: alarmStations[+$("alarm-station").value] };
+    if (!time) { toast(T("اختر وقت المنبه أولاً", "Choose the alarm time first")); return; }
+    var res = Alarm.set(alarm);
+    $("alarm-panel").hidden = true;
+    updateAlarmBadge();
+    toast(res.silent ? T("ضُبط المنبه، لكن صوت المنبه في هاتفك مغلق. ارفعه.", "Alarm set, but your phone’s alarm volume is off. Turn it up.")
+      : "⏰ " + Lang.digits(ScreenUI.formatTime(time)) + " · " + T("بعد ", "in ") + duration(Math.max(1, Math.ceil((Alarm.next(alarm) - Date.now()) / 60000))));
   }
 
+  /* ---------- prayer ---------- */
   /* 135 -> "٢ س ١٥ د" */
   function duration(minutes) {
     var h = Math.floor(minutes / 60), m = minutes % 60;
-    return (h ? toArabicNum(h) + " س" : "") + (h && m ? " " : "") + (m || !h ? toArabicNum(m) + " د" : "");
+    return (h ? Lang.digits(h) + T(" س", " h") : "") + (h && m ? " " : "") + (m || !h ? Lang.digits(m) + T(" د", " min") : "");
   }
 
   function updatePrayerDisplay() {
     var cityId = Prayer.currentCityId();
     var btn = $("btn-prayer"), next = $("prayer-next");
     if (!cityId) {
-      btn.textContent = "\u0627\u062e\u062a\u0631 \u0645\u062f\u064a\u0646\u0629 \u0644\u0644\u0635\u0644\u0627\u0629";
+      btn.textContent = T("اختر مدينة للصلاة", "Choose a prayer city");
       btn.hidden = false;
       next.hidden = true;
       return;
@@ -623,7 +663,7 @@
     var info = Prayer.getNext(cityId);
     if (!info) { next.hidden = true; return; }
     /* Format: "العصر ١٥:٣٢ · ٤٥ د" */
-    var timeAr = toArabicNum(ScreenUI.formatTime(info.time));
+    var timeAr = Lang.digits(ScreenUI.formatTime(info.time));
     next.textContent = info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
@@ -632,23 +672,23 @@
     var pauseChecked = Store.get("prayer_pause", false);
     if (pauseChecked && info.minutes === 0) {
       Player.pause();
-      toast(info.name + " \u2013 \u062a\u0648\u0642\u0641 \u0639\u0646\u062f \u0627\u0644\u0623\u0630\u0627\u0646");
+      toast(info.name + T(" – توقف عند الأذان", " – paused for the adhan"));
     }
   }
 
   function renderPrayerTimes() {
     var day = Prayer.getDay(Prayer.currentCityId()), box = $("pt-list");
     if (!day) { $("prayer-times").hidden = true; return; }
-    $("pt-title").textContent = "مواقيت الصلاة · " + day.city;
-    try { $("pt-date").textContent = day.date.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }); } catch (e) {}
+    $("pt-title").textContent = T("مواقيت الصلاة · ", "Prayer times · ") + day.city;
+    try { $("pt-date").textContent = day.date.toLocaleDateString(T("ar-EG", "en-GB"), { weekday: "long", day: "numeric", month: "long" }); } catch (e) {}
     box.textContent = "";
     day.items.forEach(function (p) {
       var row = el("div", "pt-row" + (p.next ? " next" : ""));
       row.appendChild(el("span", "pt-name", p.name));
       if (p.next) {
-        row.appendChild(el("span", "pt-left", "بعد " + duration(p.minutes)));
+        row.appendChild(el("span", "pt-left", T("بعد ", "in ") + duration(p.minutes)));
       }
-      row.appendChild(el("span", "pt-time", toArabicNum(ScreenUI.formatTime(p.time))));
+      row.appendChild(el("span", "pt-time", Lang.digits(ScreenUI.formatTime(p.time))));
       box.appendChild(row);
     });
   }
@@ -659,7 +699,7 @@
     (geo ? [geo] : []).concat(Prayer.CITIES).forEach(function (c) {
       var opt = document.createElement("option");
       opt.value = c.id;
-      opt.textContent = c.name;
+      opt.textContent = Prayer.getCityName(c.id);
       sel.appendChild(opt);
     });
     $("btn-locate").hidden = isTvLayout || !Prayer.canLocate();
@@ -668,29 +708,29 @@
   function locatePrayer() {
     var btn = $("btn-locate");
     btn.disabled = true;
-    toast("جارِ تحديد موقعك…");
+    toast(T("جارِ تحديد موقعك…", "Finding your location…"));
     Prayer.locate().then(function (place) {
       btn.disabled = false;
       $("prayer-panel").hidden = true;
       updatePrayerDisplay();
-      toast("مواقيت الصلاة حسب " + place.name);
+      toast(T("مواقيت الصلاة حسب ", "Prayer times for ") + Prayer.getCityName("geo"));
     }, function (err) {
       btn.disabled = false;
-      toast(err && err.code === 1 ? "لم يُسمح بالموقع. اسمح به من إعدادات المتصفح أو اختر مدينة."
-                                  : "تعذّر تحديد الموقع. فعّل خدمة الموقع أو اختر مدينة.");
+      toast(err && err.code === 1 ? T("لم يُسمح بالموقع. اسمح به من إعدادات المتصفح أو اختر مدينة.", "Location is not allowed. Allow it in your settings or choose a city.")
+                                  : T("تعذّر تحديد الموقع. فعّل خدمة الموقع أو اختر مدينة.", "Could not find your location. Turn on location or choose a city."));
     });
   }
 
   /* ---------- actions ---------- */
-  function doAction(name) {
-    if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast("اختر محطة أولاً"); }
+  function doAction(name, source) {
+    if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast(T("اختر محطة أولاً", "Pick a station first")); }
     if (name === "menu") setMenu(!document.body.classList.contains("menu-open"));
     if (name === "menu-close") setMenu(false);
     if (name === "folder-back" && state.parent) backToFolder();
     if (name === "now-more") $("btn-more").setAttribute("aria-expanded", String($("now").classList.toggle("more")));
     if (name === "fullscreen") {
       var fs = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-      if (fs && fs.catch) fs.catch(function () { toast("ملء الشاشة غير متاح"); });
+      if (fs && fs.catch) fs.catch(function () { toast(T("ملء الشاشة غير متاح", "Full screen is not available")); });
     }
     if (name === "add-open") openAdd(true);
     if (name === "add-close") openAdd(false);
@@ -704,6 +744,10 @@
     if (name === "clock-12" || name === "clock-24" || name === "clock-switch") {
       ScreenUI.setClock12(name === "clock-switch" ? !ScreenUI.is12h() : name === "clock-12");
       updateAlarmBadge(); updatePrayerDisplay();
+    }
+    if (name === "lang-ar" || name === "lang-en" || name === "lang-switch") {
+      var want = name === "lang-switch" ? T("en", "ar") : name.slice(5);
+      if (want !== T("ar", "en")) Lang.set(want);
     }
     if (name === "do-search") runSearch();
     if (name === "search-clear") {
@@ -721,8 +765,8 @@
     }
     if (name === "share") {
       var sh = Player.current();
-      if (!sh) { toast("اختر محطة أولاً"); return; }
-      if (sh.id.indexOf("my-") === 0) { toast("لا يمكن مشاركة محطة أضفتها بنفسك"); return; } // others cannot look it up
+      if (!sh) { toast(T("اختر محطة أولاً", "Pick a station first")); return; }
+      if (sh.id.indexOf("my-") === 0) { toast(T("لا يمكن مشاركة محطة أضفتها بنفسك", "Stations you added yourself cannot be shared")); return; } // others cannot look it up
       var site = window.RafeeqNative ? "https://radio.elgarhy.uk/" : location.origin + location.pathname;
       var shUrl = site + "#s=" + encodeURIComponent(sh.id);
       var shText = sh.name + (sh.tags ? " · " + sh.tags : "");
@@ -730,41 +774,35 @@
       else if (navigator.share) {
         navigator.share({ title: sh.name, text: shText, url: shUrl }).catch(function () {});
       } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(shUrl).then(function () { toast("نُسخ رابط المحطة"); }, function () { toast("تعذّر النسخ"); });
-      } else { toast("المشاركة غير مدعومة"); }
+        navigator.clipboard.writeText(shUrl).then(function () { toast(T("نُسخ رابط المحطة", "Station link copied")); }, function () { toast(T("تعذّر النسخ", "Could not copy")); });
+      } else { toast(T("المشاركة غير مدعومة", "Sharing is not supported")); }
     }
     if (name === "report-broken") {
       var rb = Player.current();
-      if (!rb) { toast("اختر محطة أولاً"); return; }
+      if (!rb) { toast(T("اختر محطة أولاً", "Pick a station first")); return; }
       Store.markBroken(rb.id);
       var rbc = $("grid").querySelector('.st[data-id="' + rb.id.replace(/"/g, "") + '"]');
       if (rbc) rbc.classList.add("broken");
-      toast("تم الإبلاغ عن «" + rb.name + "» كمحطة لا تعمل");
+      toast(T("تم الإبلاغ عن «" + rb.name + "» كمحطة لا تعمل", "“" + rb.name + "” reported as not working"));
     }
     if (name === "alarm-toggle") {
       var panel = $("alarm-panel");
       var wasHidden = panel.hidden;
       panel.hidden = !wasHidden;
       $("prayer-panel").hidden = true;
-      if (wasHidden) {
-        var existing = Alarm.get();
-        if (existing && existing.time) $("alarm-time").value = existing.time;
-      }
+      if (wasHidden) openAlarm();
     }
-    if (name === "alarm-set") {
-      var timeVal = $("alarm-time").value;
-      if (!timeVal) { toast("اختر وقت المنبه أولاً"); return; }
-      var stVal = $("alarm-station").value;
-      Alarm.set(timeVal, stVal);
-      $("alarm-panel").hidden = true;
-      updateAlarmBadge();
-      toast("\u23F0 \u062a\u0645 \u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u0645\u0646\u0628\u0647 \u0639\u0644\u0649 " + toArabicNum(ScreenUI.formatTime(timeVal)));
+    if (name === "alarm-day") {
+      var day = +source.dataset.day, had = alarmDays.indexOf(day);
+      if (had >= 0) alarmDays.splice(had, 1); else alarmDays.push(day);
+      showAlarmDays();
     }
+    if (name === "alarm-set") saveAlarm();
     if (name === "alarm-cancel") {
       Alarm.cancel();
       $("alarm-panel").hidden = true;
       updateAlarmBadge();
-      toast("\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0646\u0628\u0647");
+      toast(T("تم إلغاء المنبه", "Alarm cancelled"));
     }
     if (name === "prayer-times") {
       var showTimes = $("prayer-times").hidden;
@@ -794,7 +832,7 @@
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
-    if (b) { Nav.focus(b); doAction(b.dataset.action); }
+    if (b) { Nav.focus(b); doAction(b.dataset.action, b); }
     if (!e.target.closest("#prayer-times, #prayer-next")) $("prayer-times").hidden = true; // tap outside closes it
     if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
   });
@@ -806,7 +844,7 @@
   /* Header search box: works from any section. */
   function topSearch() {
     var box = $("top-search");
-    if (!box.value.trim()) { toast("اكتب اسم المحطة أولاً"); return; }
+    if (!box.value.trim()) { toast(T("اكتب اسم المحطة أولاً", "Type a station name first")); return; }
     if (window.TvScreen && TvScreen.active()) { box.blur(); TvScreen.search(box.value); return; }
     $("search-input").value = box.value;
     box.blur(); // hides the phone keyboard
@@ -818,17 +856,17 @@
   function runSearch() {
     var text = $("search-input").value;
     state.searchText = text;
-    if (!text.trim()) { toast("اكتب اسم المحطة أولاً"); return; }
+    if (!text.trim()) { toast(T("اكتب اسم المحطة أولاً", "Type a station name first")); return; }
     renderList(null);
     var token = ++state.loadingToken;
     Sources.search(text).then(function (res) {
       if (token !== state.loadingToken) return;
       setPaging(res);
-      renderList(res.stations, "لا توجد نتائج لـ «" + text + "». جرّب اسماً آخر أو بالإنجليزية.");
-      $("list-sub").textContent = res.stations.length + (res.full ? "+" : "") + " نتيجة";
+      renderList(res.stations, T("لا توجد نتائج لـ «" + text + "». جرّب اسماً آخر أو بالإنجليزية.", "No results for “" + text + "”. Try another name."));
+      $("list-sub").textContent = Lang.count(res.stations.length + (res.full ? "+" : ""), "نتيجة", "result");
       var first = $("grid").querySelector(".st"); if (first) Nav.focus(first);
     }, function () {
-      renderList([], "البحث غير متاح الآن. تأكد من الإنترنت.");
+      renderList([], T("البحث غير متاح الآن. تأكد من الإنترنت.", "Search is unavailable. Check your internet connection."));
     });
   }
 
@@ -861,11 +899,11 @@
     }
     if (Date.now() - exitArmed < 2500) {
       if (isTizen) { try { tizen.application.getCurrentApplication().exit(); } catch (e) {} }
-      else toast("على التلفزيون: هنا يُغلق التطبيق");
+      else toast(T("على التلفزيون: هنا يُغلق التطبيق", "On a TV, the app closes here"));
       return;
     }
     exitArmed = Date.now();
-    toast("اضغط رجوع مرة أخرى للخروج");
+    toast(T("اضغط رجوع مرة أخرى للخروج", "Press Back again to exit"));
   }
 
   var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 27, BKSP: 8,
@@ -932,7 +970,7 @@
   /* Directory size on the brand line: a live reminder of how much is out there. */
   function showStats() {
     Sources.stats().then(function (st) {
-      if (st && st.stations) $("dir-count").textContent = fmt(st.stations) + " محطة في الدليل";
+      if (st && st.stations) $("dir-count").textContent = fmt(st.stations) + T(" محطة في الدليل", " stations in the directory");
     });
   }
 
@@ -948,13 +986,18 @@
   showStats();
   ScreenUI.setTextScale(Store.get("scale", Store.get("big", false) ? 1.22 : 1)); // "big" is the old setting
 
+  $("alarm-note").hidden = Alarm.native;
+  $("alarm-note").textContent = isTvLayout ? T("يعمل المنبه فقط والتلفزيون مفتوح على هذا التطبيق.", "The alarm only works while the TV is on and showing this app.")
+    : T("يعمل المنبه فقط وهذه الصفحة مفتوحة والجهاز غير نائم. لمنبه يعتمد عليه استخدم تطبيق رفيق للأندرويد.", "The alarm only works while this page is open and the device is awake. For a reliable alarm, use the Rafeeq Android app.");
+  if (window.RafeeqNative && RafeeqNative.setLang) RafeeqNative.setLang(T("ar", "en"));
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) updateAlarmBadge(); }); // it may have rung meanwhile
   updateAlarmBadge();
   updatePrayerDisplay();
   ScreenUI.startClock(function () { Alarm.check(fireAlarm); updatePrayerDisplay(); });
-  var last = Store.lastStation();
+  var last = Sources.local(Store.lastStation());
   if (last) {
     $("now-name").textContent = last.name;
-    $("now-status").textContent = "آخر محطة · اضغط تشغيل";
+    $("now-status").textContent = T("آخر محطة · اضغط تشغيل", "Last station · press Play");
     paintLogo($("now-art"), last);
     Player.prime(last);
   }
@@ -970,12 +1013,12 @@
       Store.addRecent(s);
       paintLogo($("now-art"), s);
       $("now-name").textContent = s.name;
-      $("now-status").textContent = "محطة مشتركة · اضغط تشغيل";
+      $("now-status").textContent = T("محطة مشتركة · اضغط تشغيل", "Shared station · press Play");
       Player.prime(s);
       Player.play(s);
       toast("🔗 " + s.name);
     }, function () {
-      toast("لم يُعثر على المحطة المشتركة");
+      toast(T("لم يُعثر على المحطة المشتركة", "The shared station was not found"));
     });
   }
 

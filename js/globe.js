@@ -45,7 +45,7 @@
     });
   }
 
-  function countryName(code) { return (window.RAFEEQ_COUNTRIES_AR || {})[code] || code; }
+  function countryName(code) { return (T(window.RAFEEQ_COUNTRIES_AR, window.RAFEEQ_COUNTRIES_EN) || {})[code] || code; }
 
   function vector(lat, lng) {
     var c = Math.cos(lat * rad);
@@ -65,7 +65,7 @@
   function reach(altitude) { return Math.max(0.15, Math.min(8, altitude * 4)); }
 
   function showLabel(place) {
-    $("globe-label").textContent = place ? place.label : "حرّك الكرة أو اضغط على نقطة";
+    $("globe-label").textContent = place ? place.label : T("حرّك الكرة أو اضغط على نقطة", "Move the globe or tap a dot");
   }
 
   /* tap = chosen on purpose (fly there and play); otherwise the globe just came to rest on it. */
@@ -131,7 +131,7 @@
     });
     var countries = data.countries.map(function (c) {
       var name = countryName(c[0]);
-      return { kind: "country", code: c[0], lat: c[1], lng: c[2], count: c[3], name: name, label: name + " · كل المحطات" };
+      return { kind: "country", code: c[0], lat: c[1], lng: c[2], count: c[3], name: name, label: name + T(" · كل المحطات", " · all stations") };
     });
     /* Three dot sizes: villages, towns, big cities. */
     var sizes = [[], [], []];
@@ -186,9 +186,9 @@
       $("globe-view").hidden = false;
       if (globe) { globe.resumeAnimation(); resize(); return Promise.resolve(); }
       if (!starting) {
-        $("globe-label").textContent = "جارِ تحميل الكرة الأرضية…";
+        $("globe-label").textContent = T("جارِ تحميل الكرة الأرضية…", "Loading the globe…");
         starting = Promise.all([loadPlaces(), loadLib()]).then(function (r) { build(r[0]); });
-        starting.then(null, function () { starting = null; $("globe-label").textContent = "تعذّر التحميل"; });
+        starting.then(null, function () { starting = null; $("globe-label").textContent = T("تعذّر التحميل", "Could not load"); });
       }
       return starting;
     },

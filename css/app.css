@@ -184,7 +184,7 @@ html.tv .top-search-wrap, html.tv .font-btn, html:not(.tv) #btn-textsize { displ
   padding: .7rem 1.2rem; font-size: 1.1rem; margin-right: .7rem; cursor: pointer; white-space: nowrap;
 }
 .chip { padding: .5rem 1rem; font-size: 1rem; }
-.act.on, .font-ctl .chip.on { color: var(--gold-2); border-color: rgba(230,182,92,.45); }
+.act.on, .font-ctl .chip.on, .alarm-days .chip.on { color: var(--gold-2); border-color: rgba(230,182,92,.45); }
 
 .legend { grid-area: legend; display: flex; justify-content: center; margin-top: .8rem; color: var(--ink-3); font-size: .95rem; }
 .legend span { display: flex; align-items: center; margin: 0 1rem; }
@@ -390,6 +390,13 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 }
 /* Tizen 5 (Chromium 63) has no flex gap — use margin on children instead */
 .alarm-panel > * + *, .prayer-panel > * + * { margin-right: .7rem; }
+.alarm-panel { max-width: 34rem; }
+.alarm-panel .alarm-days, .alarm-panel .alarm-line { flex: 0 0 100%; margin: .8rem 0 0; }
+.alarm-days { display: flex; justify-content: space-between; }
+.alarm-days .chip { flex: 1 1 0; min-width: 0; margin: 0 .15rem; padding: .6rem 0; text-align: center; }
+.alarm-line { font-size: 1rem; line-height: 1.6; }
+.alarm-panel .chip[data-action="alarm-set"], .alarm-panel #alarm-off { margin-top: .9rem; }
+.alarm-panel #alarm-station { flex: 1 1 10rem; min-width: 0; }
 .alarm-panel input[type="time"], .alarm-panel select, .prayer-panel select {
   font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .8rem;

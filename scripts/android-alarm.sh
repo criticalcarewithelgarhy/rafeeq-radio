@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Runs on the CI emulator: switches the language, then sets the alarm and checks that it rings with the
+# app closed and the screen off, snoozes, falls back to the phone's sound offline, and survives a restart.
+set -uo pipefail
+source "$(dirname "$0")/android-lib.sh"
+sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
+logs() { adb logcat -d -s RafeeqAlarm:I | grep -c "$1"; }
+wait_log() { for _ in $(seq 1 "$3"); do [ "$(logs "$1")" -ge "$2" ] && return 0; sleep 2; done; return 1; } # text, how many, tries
+planned() { adb shell dumpsys alarm | grep -q "uk.elgarhy.rafeeq.RING"; }
+clock() { adb shell "date $DAY$1$YEAR.$2" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; } # hhmm, ss
+
+adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global auto_time 0
+adb shell wm density 480
+read -r DAY YEAR < <(adb shell 'date -d @$(( $(date +%s) + 86400 )) "+%m%d %Y"' | tr -d '\r')
+clock 0650 00
+adb install -r "$APK" && ok "installs" || bad "install"
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity; sleep 10
+
+tap "=القائمة"; sleep 1; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
+tap "=القائمة"; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
+sees "Holy Quran\|Favorites" && ok "switches to English" || bad "does not switch to English"; shot 42-home-en
+tap "=Menu"; sleep 2; shot 43-menu-en; tap "=World countries"; sleep 8; shot 44-countries-en
+tap "=Menu"; sleep 1; tap "=TV"; sleep 5; shot 45-tv-en; tap "=Channel source"; sleep 2; shot 46-source-en; adb shell input keyevent BACK; sleep 1
+tap "=Menu"; sleep 1; tap "=Radio"; sleep 2
+
+tap "=Menu"; sleep 1; tap "=Alarm"; sleep 2; shot 47-alarm-en; tap "=Set alarm"; sleep 3; shot 48-permission; tap "=Allow"; sleep 2
+planned && ok "alarm handed to the phone" || bad "alarm not handed to the phone"
+adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 2
+adb shell pidof $PKG >/dev/null && echo "note: the app is still in memory" || echo "note: the app is closed"
+clock 0659 50
+wait_log "ringing" 1 20 && ok "rings with the app closed" || bad "does not ring"
+wait_log "plays\|beeps" 1 20 && ok "sound: $(adb logcat -d -s RafeeqAlarm:I | grep -E "plays|beeps" | tail -1 | sed 's/.*: //' | tr -d '\r')" || bad "no sound"
+sleep 3; adb shell dumpsys power | grep -q "mWakefulness=Awake" && ok "turns the screen on" || bad "screen stays off"; shot 49-ringing
+tap "=Snooze 10 min"; wait_log "stopped" 1 5 && ok "snooze stops the sound" || bad "snooze does not stop"
+planned && ok "snooze is planned" || bad "snooze not planned"
+clock 0711 00
+wait_log "ringing" 2 20 && ok "rings again after snooze" || bad "does not ring after snooze"; sleep 3
+tap "=Stop"; wait_log "stopped" 2 5 && ok "stop works" || bad "stop does not work"
+sleep 1; planned && bad "still planned after ringing once" || ok "rings only once"
+
+# Every Saturday…Friday, offline: the phone's own sound.
+adb shell svc wifi disable; adb shell svc data disable
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
+tap "=Menu"; sleep 1; tap "=Alarm"; sleep 2
+for d in Saturday Sunday Monday Tuesday Wednesday Thursday Friday; do tap "=$d"; done; sleep 1; shot 50-every-day; tap "=Set alarm"; sleep 2
+DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
+clock 0659 50
+wait_log "ringing" 3 20 && ok "daily alarm rings" || bad "daily alarm does not ring"
+wait_log "alarm sound plays\|beeps" 1 25 && ok "offline: the phone's alarm sound" || bad "offline: silent"
+adb shell cmd statusbar expand-notifications; sleep 2; shot 51-notification; adb shell cmd statusbar collapse; sleep 1
+tap "=Stop"; wait_log "stopped" 3 5 && ok "stop works offline" || bad "stop does not work offline"
+planned && ok "planned for the next day" || bad "daily alarm forgotten"
+adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt && bad "crash or script error" || ok "no crashes or script errors"
+
+adb reboot; adb wait-for-device; for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 15
+planned && ok "still planned after a restart" || bad "forgotten after a restart"
+exit $FAILED

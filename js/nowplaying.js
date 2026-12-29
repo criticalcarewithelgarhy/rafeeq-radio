@@ -42,7 +42,7 @@
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: icyTitle  || station.name,
-        artist: icyArtist || station.tags || "بث مباشر",
+        artist: icyArtist || station.tags || T("بث مباشر", "Live"),
         album: station.name,
         artwork: station.logo
           ? [{ src: station.logo, sizes: "512x512" }]

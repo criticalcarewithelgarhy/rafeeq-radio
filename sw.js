@@ -1,9 +1,12 @@
-const CACHE = 'rafeeq-v27';
+const CACHE = 'rafeeq-v28';
 const STATIC = [
   '/',
   '/index.html',
   '/manifest.json',
   '/css/app.css',
+  '/css/app-ltr.css',
+  '/js/i18n.js',
+  '/js/countries-en.js',
   '/js/stations-seed.js',
   '/js/countries-ar.js',
   '/js/store.js',

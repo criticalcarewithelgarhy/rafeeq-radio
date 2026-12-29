@@ -91,6 +91,7 @@ class TvActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Lang.load(this)
         if (queue.length() == 0) { finish(); return } // the system restarted the app without its list
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -109,11 +110,11 @@ class TvActivity : ComponentActivity() {
         }
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(0x99000000.toInt()); setPadding(dp(8), dp(4), dp(8), dp(4))
-            addView(button("✕", "إغلاق") { finish() })
+            addView(button("✕", Lang.t("إغلاق", "Close")) { finish() })
             addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
-            addView(button("السابقة", "القناة السابقة") { step(-1) })
-            addView(button("التالية", "القناة التالية") { step(1) })
-            addView(button("⤢", "ملء أو ملاءمة الصورة") { zoom() })
+            addView(button(Lang.t("السابقة", "Previous"), Lang.t("القناة السابقة", "Previous channel")) { step(-1) })
+            addView(button(Lang.t("التالية", "Next"), Lang.t("القناة التالية", "Next channel")) { step(1) })
+            addView(button("⤢", Lang.t("ملء أو ملاءمة الصورة", "Fill or fit the picture")) { zoom() })
         }
         bar = row
         message = TextView(this).apply {
@@ -170,10 +171,10 @@ class TvActivity : ComponentActivity() {
         override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) { if (vod) finished() else failed(null) } } // live should not end
         override fun onPlayerError(error: PlaybackException) = failed(error)
         override fun onTracksChanged(tracks: Tracks) {
-            for ((type, name) in listOf(C.TRACK_TYPE_AUDIO to "صوت", C.TRACK_TYPE_VIDEO to "صورة"))
+            for ((type, name) in listOf(C.TRACK_TYPE_AUDIO to Lang.t("صوت", "sound"), C.TRACK_TYPE_VIDEO to Lang.t("صورة", "picture")))
                 if (tracks.containsType(type) && !tracks.isTypeSupported(type)) {
                     val format = tracks.groups.first { it.type == type }.getTrackFormat(0).sampleMimeType?.substringAfter("/")
-                    Toast.makeText(this@TvActivity, "هاتفك لا يدعم صيغة $name هذه القناة ($format)", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@TvActivity, Lang.t("هاتفك لا يدعم صيغة $name هذه القناة ($format)", "Your phone does not support this channel’s $name format ($format)"), Toast.LENGTH_LONG).show()
                 }
         }
     }
@@ -202,7 +203,7 @@ class TvActivity : ComponentActivity() {
             main.post {
                 if (mine != token) return@post
                 found.onSuccess { links = it; load() }
-                    .onFailure { show((it as? TvError)?.message ?: "تعذّر فتح القناة.") }
+                    .onFailure { show((it as? TvError)?.message ?: Lang.t("تعذّر فتح القناة.", "Could not open the channel.")) }
             }
         }
     }
@@ -248,15 +249,15 @@ class TvActivity : ComponentActivity() {
         if (!secondRound && status != null && status != 404) { secondRound = true; tries.clear(); main.postDelayed(again, 2500); return }
         exo?.stop()
         show(when {
-            status == 401 || status == 403 -> "المزود رفض التشغيل."
-            status == 404 -> "غير متاحة الآن لدى المزود."
-            status != null -> "المزود أعاد خطأ. ربما الحساب مستخدم على جهاز آخر."
+            status == 401 || status == 403 -> Lang.t("المزود رفض التشغيل.", "The provider refused to play this.")
+            status == 404 -> Lang.t("غير متاحة الآن لدى المزود.", "Not available from the provider right now.")
+            status != null -> Lang.t("المزود أعاد خطأ. ربما الحساب مستخدم على جهاز آخر.", "The provider returned an error. The account may be in use on another device.")
             error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-                error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تعذّر الاتصال. تأكد من الإنترنت."
-            error != null -> "تعذّر التشغيل."
-            why == "timeout" -> "المزود لم يرسل الفيديو."
-            else -> "توقف البث."
-        } + "\nاضغط هنا للمحاولة مرة أخرى\n\u200E" + tries.joinToString("  |  "))
+                error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> Lang.t("تعذّر الاتصال. تأكد من الإنترنت.", "Could not connect. Check your internet connection.")
+            error != null -> Lang.t("تعذّر التشغيل.", "Could not play this.")
+            why == "timeout" -> Lang.t("المزود لم يرسل الفيديو.", "The provider did not send the video.")
+            else -> Lang.t("توقف البث.", "The stream stopped.")
+        } + Lang.t("\nاضغط هنا للمحاولة مرة أخرى\n\u200E", "\nTap here to try again\n") + tries.joinToString("  |  "))
     }
 
     /** Keeps the place in a movie or episode, unless it is barely started or nearly over. */
