@@ -11,11 +11,14 @@ wait_frames() { for _ in $(seq 1 20); do [ "$(frames)" -ge "$1" ] && return 0; s
 sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
 menu() { tap "=القائمة"; sleep 1; tap "$1"; sleep 2; }
 enter() { sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 1; } # the keyboard key: it covers the save button
+moves() { # the picture changes once the controls have faded
+  sleep 6; local a b; a=$(adb exec-out screencap -p | md5sum); sleep 3; b=$(adb exec-out screencap -p | md5sum); [ "$a" != "$b" ]; }
 last() { tail -1 $P; }
 clear_field() { adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 1 40)); }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher sometimes freezes and covers the app
+adb shell settings put secure immersive_mode_confirmations confirmed # its "Viewing full screen" box takes the first keys and taps
 adb install -r "$APK" && ok "installs" || bad "install"
 adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
@@ -32,7 +35,8 @@ enter; sees "رياضة" && ok "provider saved, groups listed" || { bad "provide
 tap "رياضة"; sees "Sport 1" && ok "channels listed" || bad "channels missing"; sleep 2; shot 24-channels
 grep -q logo $P && ok "http logos load" || bad "http logos do not load"
 tap "=Sport 1"; wait_frames 1 && ok "private channel shows a picture" || { bad "private channel shows nothing"; shot 25-watching; adb logcat -d > shots/logcat.txt; exit 1; }; shot 25-watching
-sleep 6; adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 2 && [ "$(last)" = "start 102.ts" ] && ok "next channel" || bad "next channel: $(last)"
+moves && ok "private channel keeps moving" || bad "private channel picture is frozen"
+adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 2 && [ "$(last)" = "start 102.ts" ] && ok "next channel" || bad "next channel: $(last)"
 shot 26-next
 adb shell input keyevent HOME; sleep 4; grep -q "stop 102.ts" $P && ok "leaving frees the connection" || bad "still connected after leaving"
 adb shell am start -n $PKG/.MainActivity; sleep 4; shot 27-back
