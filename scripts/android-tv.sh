@@ -9,6 +9,7 @@ trap 'kill $FAKE' EXIT
 frames() { adb logcat -d -s RafeeqTv:I | grep -c "first frame"; }
 wait_frames() { for _ in $(seq 1 20); do [ "$(frames)" -ge "$1" ] && return 0; sleep 2; done; return 1; }
 sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
+menu() { tap "=القائمة"; sleep 1; tap "$1"; sleep 2; }
 enter() { sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 1; } # the keyboard key: it covers the save button
 last() { tail -1 $P; }
 clear_field() { adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 1 40)); }
@@ -19,8 +20,8 @@ adb install -r "$APK" && ok "installs" || bad "install"
 adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity; sleep 10
-tap "=تلفزيون"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
-tap "=قنواتي"; sleep 2; shot 21-no-source
+menu "=تلفزيون"; shot 19-menu; tap "=القنوات الرئيسية"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
+menu "=مباشر"; shot 21-no-source
 tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1
 adb shell input text "https://10.0.2.2:8099"; adb shell input keyevent KEYCODE_TAB
 adb shell input text tester; adb shell input keyevent KEYCODE_TAB; adb shell input text wrong
@@ -38,18 +39,18 @@ adb shell am start -n $PKG/.MainActivity; sleep 4; shot 27-back
 tap "بحث|ابحث عن قناة"; adb shell input text "broken"; adb shell input keyevent KEYCODE_ENTER
 tap "=Broken News"; sees "غير متاحة الآن" && ok "dead channel explained" || bad "dead channel not explained"; shot 28-dead
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2
-tap "=قنوات مجانية"; sleep 3; N=$(frames); tap "دويتشه"; wait_frames $((N+1)) && ok "free channel shows a picture" || bad "free channel shows nothing"; shot 29-free
+menu "=القنوات الرئيسية"; sleep 1; N=$(frames); tap "دويتشه"; wait_frames $((N+1)) && ok "free channel shows a picture" || bad "free channel shows nothing"; shot 29-free
 adb shell input keyevent BACK; sleep 2
-tap "=قنواتي"; sleep 2; tap "=أفلام"; sees "Drama Films" && ok "movie groups listed" || bad "movie groups missing"; shot 30-movies
+menu "=أفلام"; sees "Drama Films" && ok "movie groups listed" || bad "movie groups missing"; shot 30-movies
 tap "Drama Films"; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)) && ok "movie shows a picture" || bad "movie shows nothing"; shot 31-movie
 sleep 36; adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)); adb logcat -d -s RafeeqTv:I | grep from | tail -1 | grep -qE "from [3-9][0-9]s" && ok "movie resumes" || bad "movie does not resume"
-adb shell input keyevent BACK; sleep 2; tap "=قنواتي"; sleep 2; tap "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم 2" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
+adb shell input keyevent BACK; sleep 2; menu "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم 2" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
 tap "م1 ح1"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"
-tap "=قنواتي"; sleep 3; tap "=تغيير المصدر"; sleep 1; tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
+menu "=مصدر القنوات";  tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
 enter; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
 adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 8
-tap "=قنواتي"; sees "Kids, Fun" && ok "source kept after restart" || bad "source lost after restart"
+menu "=مباشر"; sees "Kids, Fun" && ok "source kept after restart" || bad "source lost after restart"
 adb shell "grep -rl 's3cret-Pa55' /data/data/$PKG" | grep . && bad "login stored in plain text" || ok "login is not stored in plain text"
 adb logcat -d > shots/logcat.txt; grep -q 's3cret-Pa55' shots/logcat.txt && bad "login in the log" || ok "login not in the log"
 grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt && bad "crash or script error" || ok "no crashes or script errors"

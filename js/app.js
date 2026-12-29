@@ -108,7 +108,7 @@
     setParent(null);
     showLocalFilter(false);
     var meta = catMeta(id);
-    Array.prototype.forEach.call(document.querySelectorAll(".cat"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".cat[data-cat]"), function (b) {
       b.classList.toggle("active", b.dataset.cat === id);
       /* On a phone the categories are a sideways strip: keep the chosen one in view. */
       if (b.dataset.cat === id && !isTvLayout) { try { b.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
@@ -747,7 +747,7 @@
     var b = e.target.closest("[data-action]");
     if (b) { Nav.focus(b); doAction(b.dataset.action); }
     if (!e.target.closest("#prayer-times, #prayer-next")) $("prayer-times").hidden = true; // tap outside closes it
-    if (e.target.closest(".cats button") && !e.target.closest(".font-ctl")) setMenu(false); // font buttons get pressed repeatedly
+    if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
   });
   document.addEventListener("mouseover", function (e) {
     var t = e.target.closest(".st, .cat, .focusable");
@@ -873,7 +873,7 @@
   /* Opening a category when the focus lands on it keeps the remote flow short. */
   var catHoverTimer;
   document.addEventListener("focusin", function (e) {
-    var c = e.target.closest && e.target.closest(".cat");
+    var c = e.target.closest && e.target.closest(".cat[data-cat]");
     clearTimeout(catHoverTimer);
     if (c && (c.dataset.cat !== state.cat || state.parent)) catHoverTimer = setTimeout(function () { openCat(c.dataset.cat, false); }, 350);
   });

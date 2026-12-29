@@ -34,10 +34,6 @@
         <span class="brand-count" id="dir-count"></span>
       </div>
       <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" aria-label="ابحث عن محطة" autocomplete="off">
-      <div id="mode-switch" class="mode-switch" hidden>
-        <button id="mode-radio" class="on" aria-pressed="true">راديو</button>
-        <button id="mode-tv" aria-pressed="false">تلفزيون</button>
-      </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
         <span id="alarm-badge" class="badge badge-alarm" hidden></span>
@@ -75,7 +71,14 @@
     </header>
 
     <div class="menu-shade" id="menu-shade" data-action="menu-close" hidden></div>
-    <nav class="cats" id="cats" aria-label="الأقسام"></nav>
+    <nav class="cats" id="cats" aria-label="الأقسام">
+      <!-- Android app only, see js/tv.js -->
+      <div id="mode-switch" class="mode-switch" hidden>
+        <button id="mode-radio" class="on" aria-pressed="true">راديو</button>
+        <button id="mode-tv" aria-pressed="false">تلفزيون</button>
+      </div>
+      <div id="tv-cats" class="tv-cats" hidden></div>
+    </nav>
 
     <main class="content">
       <div class="content-head">
@@ -108,7 +111,6 @@
 
     <!-- TV channels: Android app only, see js/tv.js -->
     <section id="tv-view" class="tv-view" aria-label="تلفزيون" hidden>
-      <div id="tv-tabs" class="tv-tabs"></div>
       <div class="content-head">
         <button class="back-btn" id="tv-back" aria-label="رجوع" hidden>→</button>
         <h1 id="tv-title"></h1>
@@ -196,6 +198,10 @@
       <div class="add-actions">
         <button class="act" id="tv-save">حفظ</button>
         <button class="act" id="tv-cancel">إلغاء</button>
+      </div>
+      <div id="tv-manage" class="tv-tools" hidden>
+        <button class="chip" id="tv-refresh">تحديث القوائم</button>
+        <button class="chip" id="tv-remove">حذف المصدر</button>
       </div>
     </div>
   </div>
