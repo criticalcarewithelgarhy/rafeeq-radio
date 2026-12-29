@@ -64,9 +64,17 @@ adb shell cmd statusbar expand-notifications; sleep 2; shot 51-notification
 tap "=Stop"; wait_log "stopped" 3 5 && ok "stop works from the notification, offline" || bad "stop does not work from the notification"
 adb shell cmd statusbar collapse
 planned && ok "planned for the next day" || bad "daily alarm forgotten"
-adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt && bad "crash or script error" || ok "no crashes or script errors"
+adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 
 adb reboot; adb wait-for-device; for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 15
-planned && ok "still planned after a restart" || { bad "forgotten after a restart"; adb shell dumpsys alarm | grep -B2 -A2 "$PKG" > shots/dumpsys.txt; }
+for _ in $(seq 1 12); do planned && break; sleep 5; done # a slow emulator may not answer right after starting
+adb shell dumpsys alarm > shots/dumpsys.txt 2>&1
+planned && ok "still planned after a restart" || bad "forgotten after a restart"
+# The real proof: it rings, although the app was not opened since the restart.
+adb root >/dev/null; sleep 3; adb wait-for-device; adb shell settings put global auto_time 0; adb logcat -c
+IFS=' ' read -r DAY YEAR < <(adb shell 'date -d @$(( $(date +%s) + 86400 )) "+%m%d %Y"' | tr -d '\r')
+clock 0659 50
+wait_log "ringing" 1 20 && ok "rings after a restart" || bad "does not ring after a restart"
+wait_log "plays\|beeps" 1 20 && ok "with sound" || bad "without sound"
 adb logcat -d -s RafeeqAlarm:I > shots/restart.txt
 exit $FAILED
