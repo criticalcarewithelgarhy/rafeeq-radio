@@ -54,10 +54,10 @@ button { font: inherit; color: inherit; }
 .brand-text { display: flex; flex-direction: column; margin-left: .8rem; }
 .brand-name { font-size: 2.2rem; font-weight: 700; line-height: 1.3; }
 .brand-sub { font-size: 1.1rem; color: var(--ink-2); }
-.brand-count { font-size: .85rem; line-height: 1.3; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.brand-count { font-size: .85rem; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
 .top-tools { display: flex; align-items: center; }
 .top-tools > * { margin-right: 1rem; }
-.clock { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); direction: rtl; white-space: nowrap; background: none; border: 0; border-radius: .6rem; padding: 0 .3rem; cursor: pointer; }
+.clock { font-size: 2rem; font-weight: 600; color: var(--ink); direction: rtl; white-space: nowrap; background: none; border: 0; border-radius: .6rem; padding: 0 .3rem; cursor: pointer; }
 .badge { background: rgba(230,182,92,.15); color: var(--gold-2); border: 1px solid rgba(230,182,92,.4); padding: .35rem .9rem; border-radius: 2rem; font-size: 1rem; }
 
 /* ---------- categories ---------- */
@@ -243,7 +243,7 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .brand-text { margin-left: .5rem; }
   html:not(.tv) .brand-name { font-size: 1.4rem; line-height: 1.2; }
   html:not(.tv) .brand-sub { font-size: .9rem; }
-  html:not(.tv) .brand-count { font-size: .75rem; line-height: 1.2; }
+  html:not(.tv) .brand-count { font-size: .8rem; line-height: 1.2; }
   html:not(.tv) .clock { font-size: 1.2rem; }
   html:not(.tv) .top-tools > * { margin-right: .6rem; }
   html:not(.tv) .chip { font-size: .85rem; padding: .4rem .8rem; }
