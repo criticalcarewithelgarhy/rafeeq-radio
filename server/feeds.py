@@ -173,15 +173,27 @@ def football(out):
     store, names, year = out / "football-rounds.json", json.loads((pathlib.Path(__file__).parent / "teams-ar.json").read_text()), season()
     saved = read(store)
     if saved.get("season") != year: saved = {"season": year, "leagues": {}}
-    leagues, unknown = [], set()
     autumn = calendar.timegm((int(year[:4]), 9, 1, 0, 0, 0))  # the summer qualifiers share round numbers with the league phase
-    for lid, ar, en in LEAGUES:
+
+    def publish():
+        leagues, unknown = [], set()
+        for lid, ar, en in LEAGUES:
+            rounds = saved["leagues"].get(lid, {}).get("rounds", {}).items()
+            everything = [m for _, r in rounds for m in r["m"]]
+            if not everything: continue
+            counted = [m for n, r in rounds if int(n) < 100 for m in r["m"] if lid != CUP or m["t"] >= autumn]
+            leagues.append({"id": lid, "ar": ar, "en": en, "matches": shown(everything), "table": table(counted)})
+        used = {t for lg in leagues for t in [x for m in lg["matches"] for x in (m["h"], m["a"])] + [r[0] for r in lg["table"]]}
+        write(out / "football.json", {"t": NOW, "leagues": leagues, "ar": {t: names[t] for t in sorted(used) if t in names}})
+        return {lg["en"]: (len(lg["matches"]), len(lg["table"])) for lg in leagues}, sorted(used - names.keys())
+
+    for lid, _, en in LEAGUES:
         mine = saved["leagues"].setdefault(lid, {"rounds": {}, "t": 0})
         try:
             if NOW - mine["t"] > 6 * 3600:
                 near = [int(e.get("intRound") or 0) for q in ("eventspastleague", "eventsnextleague") for e in (api(f"{q}.php?id={lid}").get("events") or [])]
-                regular = [r for r in near if 0 < r < 100]
-                mine["last"], mine["extra"] = max(regular + [mine.get("last", 0)]), sorted({r for r in near if r >= 100} | set(mine.get("extra", [])))
+                mine["last"] = max([r for r in near if 0 < r < 100] + [mine.get("last", 0)])
+                mine["extra"] = sorted({r for r in near if r >= 100} | set(mine.get("extra", [])))  # knockout rounds
                 mine["t"] = NOW
             for r in [*range(1, mine["last"] + 2), *mine["extra"]]:
                 if not stale(mine["rounds"].get(str(r))): continue
@@ -190,14 +202,9 @@ def football(out):
                 write(store, saved)  # a stopped run goes on from here
         except Exception as e: print("football:", en, "failed:", e, file=sys.stderr)  # what is saved is still used
         write(store, saved)
-        rounds = mine["rounds"].items()
-        everything = [m for _, r in rounds for m in r["m"]]
-        unknown |= {t for m in everything for t in (m["h"], m["a"]) if t not in names}
-        leagues.append({"id": lid, "ar": ar, "en": en, "matches": shown(everything), "table": table([m for n, r in rounds if int(n) < 100 for m in r["m"] if lid != CUP or m["t"] >= autumn])})
-    used = {t for lg in leagues for t in [x for m in lg["matches"] for x in (m["h"], m["a"])] + [r[0] for r in lg["table"]]}
-    write(out / "football.json", {"t": NOW, "leagues": leagues, "ar": {t: names[t] for t in sorted(used) if t in names}})
-    print({lg["en"]: (len(lg["matches"]), len(lg["table"])) for lg in leagues})
-    if unknown: print("no Arabic name:", sorted(unknown), file=sys.stderr)
+        counts, unknown = publish()
+    print(counts)
+    if unknown: print("no Arabic name:", unknown, file=sys.stderr)
 
 
 if __name__ == "__main__":
