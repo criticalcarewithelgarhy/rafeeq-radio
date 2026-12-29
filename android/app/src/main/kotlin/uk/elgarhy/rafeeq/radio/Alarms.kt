@@ -33,6 +33,7 @@ object Alarms {
     const val TAG = "RafeeqAlarm"
     const val RING = "uk.elgarhy.rafeeq.RING"
     private const val SNOOZE_MINUTES = 10
+    private const val LATE_MS = 10 * 60_000L
 
     fun prefs(context: Context): SharedPreferences {
         val c = if (Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
@@ -72,14 +73,19 @@ object Alarms {
         return from + 24 * 3600_000L
     }
 
-    /** After a restart, an update or a clock change. An alarm for once that passed meanwhile is dropped. */
+    /**
+     * After a restart, an update or a clock change. One that was missed by less than ten minutes keeps its
+     * time and so rings right away; an older one for once is dropped.
+     */
     fun refresh(context: Context) {
         val now = System.currentTimeMillis()
+        fun justMissed(at: Long) = at <= now && now - at < LATE_MS
         get(context)?.let { a ->
+            if (justMissed(a.optLong("at"))) return@let
             if (a.getJSONArray("days").length() == 0 && a.optLong("at") <= now) write(context, "alarm", null)
             else write(context, "alarm", a.put("at", next(a, now)))
         }
-        if ((read(context, "snooze")?.optLong("at") ?: Long.MAX_VALUE) <= now) write(context, "snooze", null)
+        read(context, "snooze")?.optLong("at")?.let { if (it <= now && !justMissed(it)) write(context, "snooze", null) }
         schedule(context)
     }
 

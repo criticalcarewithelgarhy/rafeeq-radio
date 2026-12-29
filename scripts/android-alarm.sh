@@ -6,7 +6,7 @@ source "$(dirname "$0")/android-lib.sh"
 sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
 logs() { adb logcat -d -s RafeeqAlarm:I | grep -c "$1"; }
 wait_log() { for _ in $(seq 1 "$3"); do [ "$(logs "$1")" -ge "$2" ] && return 0; sleep 2; done; return 1; } # text, how many, tries
-planned() { adb shell dumpsys alarm | grep -q "uk.elgarhy.rafeeq.RING"; }
+planned() { adb shell dumpsys alarm | grep -qE "RTC_WAKEUP #[0-9]+: Alarm\{.*$PKG"; } # pending ones only, not the history
 clock() { adb shell "date $DAY$1$YEAR.$2" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; } # hhmm, ss
 
 adb root >/dev/null; sleep 3; adb wait-for-device
@@ -22,7 +22,7 @@ adb shell am start -W -n $PKG/.MainActivity; sleep 10
 tap "=القائمة"; sleep 1; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
 tap "=القائمة"; sleep 2; adb shell input swipe 500 1900 500 500 300; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
 sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; exit 1; }; shot 42-home-en
-tap "=Menu"; sleep 2; shot 43-menu-en; tap "=World countries"; sleep 8; shot 44-countries-en
+tap "=Menu"; sleep 2; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
 tap "=Menu"; sleep 1; tap "=TV"; sleep 5; shot 45-tv-en; tap "=Channel source"; sleep 2; shot 46-source-en; adb shell input keyevent BACK; sleep 1
 tap "=Menu"; sleep 1; tap "=Radio"; sleep 2
 
@@ -36,8 +36,8 @@ wait_log "plays\|beeps" 1 20 && ok "sound: $(adb logcat -d -s RafeeqAlarm:I | gr
 sleep 3; adb shell dumpsys power | grep -q "mWakefulness=Awake" && ok "turns the screen on" || bad "screen stays off"; shot 49-ringing
 tap "=Snooze 10 min"; wait_log "stopped" 1 5 && ok "snooze stops the sound" || bad "snooze does not stop"
 planned && ok "snooze is planned" || bad "snooze not planned"
-clock 0711 00
-wait_log "ringing" 2 20 && ok "rings again after snooze" || bad "does not ring after snooze"; sleep 3
+clock 0711 00 # jumps over the snooze time: must ring at once
+wait_log "ringing" 2 20 && ok "rings again after snooze, though the clock jumped over it" || bad "does not ring after snooze"; sleep 3
 tap "=Stop"; wait_log "stopped" 2 5 && ok "stop works" || bad "stop does not work"
 sleep 1; planned && bad "still planned after ringing once" || ok "rings only once"
 
@@ -50,11 +50,13 @@ DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=
 clock 0659 50
 wait_log "ringing" 3 20 && ok "daily alarm rings" || bad "daily alarm does not ring"
 wait_log "alarm sound plays\|beeps" 1 25 && ok "offline: the phone's alarm sound" || bad "offline: silent"
-adb shell cmd statusbar expand-notifications; sleep 2; shot 51-notification; adb shell cmd statusbar collapse; sleep 1
-tap "=Stop"; wait_log "stopped" 3 5 && ok "stop works offline" || bad "stop does not work offline"
+adb shell cmd statusbar expand-notifications; sleep 2; shot 51-notification
+tap "=Stop"; wait_log "stopped" 3 5 && ok "stop works from the notification, offline" || bad "stop does not work from the notification"
+adb shell cmd statusbar collapse
 planned && ok "planned for the next day" || bad "daily alarm forgotten"
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt && bad "crash or script error" || ok "no crashes or script errors"
 
 adb reboot; adb wait-for-device; for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 15
-planned && ok "still planned after a restart" || bad "forgotten after a restart"
+planned && ok "still planned after a restart" || { bad "forgotten after a restart"; adb shell dumpsys alarm | grep -B2 -A2 "$PKG" > shots/dumpsys.txt; }
+adb logcat -d -s RafeeqAlarm:I > shots/restart.txt
 exit $FAILED
