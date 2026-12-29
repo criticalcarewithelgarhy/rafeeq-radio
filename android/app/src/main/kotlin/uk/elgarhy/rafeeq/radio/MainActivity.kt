@@ -28,6 +28,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.webkit.WebViewAssetLoader
@@ -82,6 +83,15 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent(page, Uri.parse("package:$packageName")))
         Toast.makeText(this, why, Toast.LENGTH_LONG).show()
     }.isSuccess
+
+    /** Hides the phone's own bars; a swipe from the edge shows them for a moment. */
+    private var fullScreen = false
+    private fun showBars() = WindowInsetsControllerCompat(window, web).run {
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (fullScreen) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
+    }
+    /** Some phones bring the bars back after another window was on top. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus && fullScreen) showBars() }
 
     override fun onStop() { super.onStop(); away = true }
     override fun onResume() { super.onResume(); if (away) { away = false; askNext() } }
@@ -189,6 +199,7 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun prime(station: String) { val s = JSONObject(station); engine { prime(s) } }
         @JavascriptInterface fun clock24() = android.text.format.DateFormat.is24HourFormat(this@MainActivity)
+        @JavascriptInterface fun fullScreen(on: Boolean) = runOnUiThread { if (!isDestroyed && on != fullScreen) { fullScreen = on; showBars() } }
         @JavascriptInterface fun setLang(lang: String) = Lang.set(applicationContext, lang)
         @JavascriptInterface fun getAlarm(): String = Alarms.get(applicationContext)?.toString() ?: ""
         @JavascriptInterface fun cancelAlarm() = Alarms.cancel(applicationContext)

@@ -65,6 +65,14 @@
   /* ---------- categories ---------- */
   var hasGlobe = !isTvLayout && GlobeView.supported(); // too heavy for TVs, and awkward with a remote
   function isFeed(id) { return id === "headlines" || id === "football"; }
+  /* The Android app hides the phone's bars itself, and remembers it. */
+  var appFullScreen = !!(window.RafeeqNative && RafeeqNative.fullScreen);
+  function setAppFullScreen(on) {
+    Store.set("fullscreen", on);
+    RafeeqNative.fullScreen(on);
+    $("btn-fullscreen").classList.toggle("on", on);
+    $("btn-fullscreen").setAttribute("aria-pressed", String(on));
+  }
   function renderCats() {
     var box = $("cats");
     Sources.categories.forEach(function (c) {
@@ -81,9 +89,10 @@
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
     [["add-open", T("＋ إضافة محطة", "＋ Add a station")], ["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["alarm-toggle", T("المنبه", "Alarm")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
-      if (t[0] === "fullscreen" && !document.fullscreenEnabled) return;
+      if (t[0] === "fullscreen" && !document.fullscreenEnabled && !appFullScreen) return;
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];
+      if (t[0] === "fullscreen" && appFullScreen) b.id = "btn-fullscreen";
       tools.appendChild(b);
     });
     var font = el("div", "font-ctl"), down = el("button", "chip", "A−"), up = el("button", "chip", "A+"), pct = el("span", "", "");
@@ -767,7 +776,8 @@
     if (name === "menu-close") setMenu(false);
     if (name === "folder-back" && state.parent) backToFolder();
     if (name === "now-more") $("btn-more").setAttribute("aria-expanded", String($("now").classList.toggle("more")));
-    if (name === "fullscreen") {
+    if (name === "fullscreen" && appFullScreen) setAppFullScreen(!Store.get("fullscreen", false));
+    else if (name === "fullscreen") {
       var fs = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       if (fs && fs.catch) fs.catch(function () { toast(T("ملء الشاشة غير متاح", "Full screen is not available")); });
     }
@@ -1023,6 +1033,7 @@
 
   /* ---------- start ---------- */
   renderCats();
+  if (appFullScreen) setAppFullScreen(Store.get("fullscreen", false));
   showStats();
   ScreenUI.setTextScale(Store.get("scale", Store.get("big", false) ? 1.22 : 1)); // "big" is the old setting
 

@@ -8,6 +8,7 @@ playing() { adb shell dumpsys media_session | grep -A25 "$PKG" | grep -qE "state
 wait_playing() { for _ in $(seq 1 15); do playing && return 0; sleep 2; done; return 1; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell settings put secure immersive_mode_confirmations confirmed # its "Viewing full screen" box takes the first taps
 adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher sometimes freezes and covers the app
 adb install -r "$APK" && ok "installs" || bad "install"
 U=$(adb shell stat -c %U /data/data/$PKG | tr -d '\r')
@@ -42,5 +43,16 @@ adb shell am start -n $MAIN >/dev/null; wait_playing
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; { adb shell pidof $PKG >/dev/null && ! playing; } && ok "pause key" || bad "pause key"
 adb shell input keyevent KEYCODE_MEDIA_PLAY; wait_playing && ok "play key" || bad "play key"
 adb shell dumpsys media_session | grep -A40 "$PKG" > shots/session.txt
+# Full screen: the page gets taller, also after a restart, and goes back.
+tall() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; b=[list(map(int,m)) for m in re.findall(r"class=\"android.webkit.WebView\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.stdin.read())]; print(max([y2-y1 for _,y1,_,y2 in b] or [0]))'; }
+H1=$(tall); tap "=القائمة"; sleep 1; tap "=ملء الشاشة"; sleep 3; H2=$(tall); shot 11-full-screen
+adb shell am force-stop $PKG; adb shell am start -W -n $MAIN >/dev/null; sleep 10; H3=$(tall)
+tap "=القائمة"; sleep 1; tap "=ملء الشاشة"; sleep 3; H4=$(tall); echo "heights: $H1 $H2 $H3 $H4"
+[ "$H2" -gt "$H1" ] && [ "$H3" = "$H2" ] && [ "$H4" = "$H1" ] && ok "full screen on, kept after a restart, off" || bad "full screen"
+if [ "$PKG" != uk.elgarhy.rafeeq ]; then
+  sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
+  tap "=القائمة"; sleep 1; tap "=أخبار"; sleep 1; tap "=أهم الأخبار"; sees "BBC\|فرانس\|سكاي\|DW" && ok "headlines load" || bad "no headlines"; shot 12-news
+  tap "=القائمة"; sleep 1; tap "=كرة القدم"; sleep 1; tap "=الدوري المصري"; sleep 3; tap "=الترتيب"; sees "الأهلي" && ok "football table loads" || bad "no football table"; sleep 3; shot 13-football
+fi
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 exit $FAILED
