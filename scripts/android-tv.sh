@@ -30,7 +30,7 @@ tap "=كلمة المرور"; clear_field; adb shell input text "s3cret-Pa55"
 enter; sees "رياضة" && ok "provider saved, groups listed" || { bad "provider not saved"; shot 23-groups; adb logcat -d > shots/logcat.txt; exit 1; }; shot 23-groups
 tap "رياضة"; sees "Sport 1" && ok "channels listed" || bad "channels missing"; sleep 2; shot 24-channels
 grep -q logo $P && ok "http logos load" || bad "http logos do not load"
-tap "=Sport 1"; wait_frames 1 && ok "private channel shows a picture" || bad "private channel shows nothing"; shot 25-watching
+tap "=Sport 1"; wait_frames 1 && ok "private channel shows a picture" || { bad "private channel shows nothing"; shot 25-watching; adb logcat -d > shots/logcat.txt; exit 1; }; shot 25-watching
 sleep 6; adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 2 && [ "$(last)" = "start 102.ts" ] && ok "next channel" || bad "next channel: $(last)"
 shot 26-next
 adb shell input keyevent HOME; sleep 4; grep -q "stop 102.ts" $P && ok "leaving frees the connection" || bad "still connected after leaving"

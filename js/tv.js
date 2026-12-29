@@ -98,7 +98,7 @@
 
   function card(c) {
     var b = el("div", "st" + (c.dead ? " broken" : "") + (/^(vo|se)-/.test(c.id) ? " poster" : ""));
-    b.setAttribute("role", "button"); b.tabIndex = 0; b.dataset.tv = c.id;
+    b.setAttribute("role", "button"); b.tabIndex = 0; b.dataset.tv = c.id; b.setAttribute("aria-label", c.name);
     var logo = el("span", "logo"), meta = el("span", "meta"), nm = el("div", "name", c.name), tg = el("div", "tags", c.tags || (isSeries(c) ? "مسلسل" : /^vo-/.test(c.id) ? "فيلم" : ""));
     paintLogo(logo, c);
     nm.dir = "auto"; tg.dir = "auto";
