@@ -17,11 +17,11 @@
       return !!new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12;
     } catch (e) { return false; }
   }
-  /* "15:05" becomes "3:05 م", or stays as it is. */
+  /* "15:05" becomes "٣:٠٥ م" or "١٥:٠٥"; in English "3:05 PM" or "15:05". */
   function formatTime(time) {
-    if (!is12h()) return time;
+    if (!is12h()) return Lang.digits(time);
     var p = time.split(":"), h = parseInt(p[0], 10);
-    return (h % 12 || 12) + ":" + p[1] + (h < 12 ? T(" ص", " AM") : T(" م", " PM"));
+    return Lang.digits((h % 12 || 12) + ":" + p[1]) + (h < 12 ? T(" ص", " AM") : T(" م", " PM"));
   }
   function showClock() {
     var twelve = is12h();
@@ -51,7 +51,7 @@
     }
     btn.classList.add("on");
     function tick() {
-      var mins = Math.ceil(Player.sleepRemaining() / 60e3);
+      var mins = Lang.digits(Math.ceil(Player.sleepRemaining() / 60e3));
       badge.hidden = false; badge.textContent = "⏾ " + mins + T(" د", " min");
       btn.textContent = T("مؤقت النوم · ", "Sleep timer · ") + mins + T(" د", " min");
     }
@@ -90,7 +90,7 @@
     document.documentElement.style.setProperty("--scale", scale);
     $("btn-textsize").textContent = scale > 1 ? T("خط عادي", "Normal text") : T("تكبير الخط", "Bigger text"); // the TV's single button
     var pct = $("font-pct");
-    if (pct) pct.textContent = Math.round(scale * 100) + "%";
+    if (pct) pct.textContent = Lang.digits(Math.round(scale * 100)) + T("٪", "%");
     return scale;
   }
   /* dir = -1 smaller, 1 bigger, 0 switches between normal and big. Returns the new scale. */

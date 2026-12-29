@@ -20,14 +20,14 @@ adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity; sleep 10
 
 tap "=القائمة"; sleep 1; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
-tap "=القائمة"; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
-sees "Holy Quran\|Favorites" && ok "switches to English" || bad "does not switch to English"; shot 42-home-en
+tap "=القائمة"; sleep 2; adb shell input swipe 500 1900 500 500 300; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
+sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; exit 1; }; shot 42-home-en
 tap "=Menu"; sleep 2; shot 43-menu-en; tap "=World countries"; sleep 8; shot 44-countries-en
 tap "=Menu"; sleep 1; tap "=TV"; sleep 5; shot 45-tv-en; tap "=Channel source"; sleep 2; shot 46-source-en; adb shell input keyevent BACK; sleep 1
 tap "=Menu"; sleep 1; tap "=Radio"; sleep 2
 
 tap "=Menu"; sleep 1; tap "=Alarm"; sleep 2; shot 47-alarm-en; tap "=Set alarm"; sleep 3; shot 48-permission; tap "=Allow"; sleep 2
-planned && ok "alarm handed to the phone" || bad "alarm not handed to the phone"
+planned && ok "alarm handed to the phone" || { bad "alarm not handed to the phone"; adb logcat -d > shots/logcat.txt; exit 1; }
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 2
 adb shell pidof $PKG >/dev/null && echo "note: the app is still in memory" || echo "note: the app is closed"
 clock 0659 50

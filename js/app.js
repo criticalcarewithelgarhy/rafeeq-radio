@@ -47,7 +47,7 @@
   }
   function fmt(n) {
     var s = String(n), out = "";
-    while (s.length > 3) { out = "," + s.slice(-3) + out; s = s.slice(0, -3); }
+    while (s.length > 3) { out = T("٬", ",") + s.slice(-3) + out; s = s.slice(0, -3); }
     return s + out;
   }
   var SAVED = T("من آخر تحديث محفوظ", "from the last saved update");
@@ -93,7 +93,7 @@
     var clock = el("div", "font-ctl");
     clock.appendChild(el("span", "font-name", T("نظام الساعة", "Clock")));
     ["12", "24"].forEach(function (n) {
-      var b = el("button", "chip", n);
+      var b = el("button", "chip", Lang.digits(n));
       b.id = "clock-" + n; b.dataset.action = "clock-" + n; b.setAttribute("aria-label", n + T(" ساعة", "-hour clock"));
       clock.appendChild(b);
     });
@@ -352,7 +352,7 @@
       more.appendChild(el("span", "more-ico", "+"));
       var mm = el("span", "meta");
       mm.appendChild(el("div", "name", T("تحميل المزيد", "Load more")));
-      mm.appendChild(el("div", "tags", T("60 محطة أخرى", "60 more stations")));
+      mm.appendChild(el("div", "tags", T("٦٠ محطة أخرى", "60 more stations")));
       more.appendChild(mm);
       more.addEventListener("click", loadMore);
       grid.appendChild(more);
@@ -451,8 +451,8 @@
 
   function playFavorite(n) {
     var f = Sources.local(Store.favorites()[n - 1]);
-    if (f) { playStation(f); toast("★ " + n + " · " + f.name); }
-    else toast(T("لا توجد محطة مفضلة على الرقم ", "No favorite station on number ") + n);
+    if (f) { playStation(f); toast("★ " + Lang.digits(n) + " · " + f.name); }
+    else toast(T("لا توجد محطة مفضلة على الرقم ", "No favorite station on number ") + Lang.digits(n));
   }
 
   function toggleFavorite() {
@@ -518,7 +518,7 @@
   /* ---------- sleep timer ---------- */
   function cycleSleep() {
     var m = ScreenUI.cycleSleep();
-    toast(m ? T("سيتوقف الراديو بعد " + m + " دقيقة", "The radio will stop in " + m + " minutes") : T("تم إلغاء مؤقت النوم", "Sleep timer cancelled"));
+    toast(m ? T("سيتوقف الراديو بعد " + Lang.digits(m) + " دقيقة", "The radio will stop in " + m + " minutes") : T("تم إلغاء مؤقت النوم", "Sleep timer cancelled"));
   }
 
   /* ---------- filtering the open list ----------
@@ -615,10 +615,12 @@
     });
     sel.value = "0";
     $("alarm-time").value = set ? set.time : "07:00";
+    showAlarmTime();
     alarmDays = set ? set.days.slice() : [];
     $("alarm-off").hidden = !set;
     showAlarmDays();
   }
+  function showAlarmTime() { var t = $("alarm-time").value; $("alarm-time-text").textContent = t ? ScreenUI.formatTime(t) : "--:--"; }
   function showAlarmDays() {
     var box = $("alarm-days"), n = alarmDays.length;
     if (!box.children.length) [6, 0, 1, 2, 3, 4, 5].forEach(function (d) { // the week starts on Saturday
@@ -640,7 +642,7 @@
     $("alarm-panel").hidden = true;
     updateAlarmBadge();
     toast(res.silent ? T("ضُبط المنبه، لكن صوت المنبه في هاتفك مغلق. ارفعه.", "Alarm set, but your phone’s alarm volume is off. Turn it up.")
-      : "⏰ " + Lang.digits(ScreenUI.formatTime(time)) + " · " + T("بعد ", "in ") + duration(Math.max(1, Math.ceil((Alarm.next(alarm) - Date.now()) / 60000))));
+      : "⏰ " + ScreenUI.formatTime(time) + " · " + T("بعد ", "in ") + duration(Math.max(1, Math.ceil((Alarm.next(alarm) - Date.now()) / 60000))));
   }
 
   /* ---------- prayer ---------- */
@@ -663,7 +665,7 @@
     var info = Prayer.getNext(cityId);
     if (!info) { next.hidden = true; return; }
     /* Format: "العصر ١٥:٣٢ · ٤٥ د" */
-    var timeAr = Lang.digits(ScreenUI.formatTime(info.time));
+    var timeAr = ScreenUI.formatTime(info.time);
     next.textContent = info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
@@ -688,7 +690,7 @@
       if (p.next) {
         row.appendChild(el("span", "pt-left", T("بعد ", "in ") + duration(p.minutes)));
       }
-      row.appendChild(el("span", "pt-time", Lang.digits(ScreenUI.formatTime(p.time))));
+      row.appendChild(el("span", "pt-time", ScreenUI.formatTime(p.time)));
       box.appendChild(row);
     });
   }
@@ -986,6 +988,8 @@
   showStats();
   ScreenUI.setTextScale(Store.get("scale", Store.get("big", false) ? 1.22 : 1)); // "big" is the old setting
 
+  $("alarm-time").addEventListener("input", showAlarmTime);
+  $("alarm-time").addEventListener("change", showAlarmTime);
   $("alarm-note").hidden = Alarm.native;
   $("alarm-note").textContent = isTvLayout ? T("يعمل المنبه فقط والتلفزيون مفتوح على هذا التطبيق.", "The alarm only works while the TV is on and showing this app.")
     : T("يعمل المنبه فقط وهذه الصفحة مفتوحة والجهاز غير نائم. لمنبه يعتمد عليه استخدم تطبيق رفيق للأندرويد.", "The alarm only works while this page is open and the device is awake. For a reliable alarm, use the Rafeeq Android app.");

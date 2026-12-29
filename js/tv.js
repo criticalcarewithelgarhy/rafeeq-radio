@@ -272,10 +272,10 @@
         Array.prototype.forEach.call($("tv-tools").children, function (b, i) { b.classList.toggle("on", i === n); });
         $("tv-sub").textContent = Lang.count(s.items.length, "حلقة", "episode");
         showLocal(s.items.map(function (e) {
-          return { id: e.id, name: c.name + T(" · م", " · S") + s.season + T(" ح", " E") + e.number, logo: e.logo || c.logo, vod: true, tags: e.title };
+          return { id: e.id, name: c.name + T(" · م", " · S") + Lang.digits(s.season) + T(" ح", " E") + Lang.digits(e.number), logo: e.logo || c.logo, vod: true, tags: e.title };
         }), "");
       }
-      r.seasons.forEach(function (s, n) { tool(T("الموسم ", "Season ") + s.season, function () { show(n); }); });
+      r.seasons.forEach(function (s, n) { tool(T("الموسم ", "Season ") + Lang.digits(s.season), function () { show(n); }); });
       show(0);
     }, function (e) { if (token === state.token) say(e.message); });
   }
@@ -297,7 +297,7 @@
   function expiry(seconds) {
     if (!seconds) return { text: T("بلا تاريخ انتهاء", "No expiry date"), days: Infinity };
     var days = Math.ceil((seconds * 1000 - Date.now()) / 864e5), date = new Date(seconds * 1000).toLocaleDateString(T("ar-EG", "en-GB"), { day: "numeric", month: "long", year: "numeric" });
-    return { text: date + (days > 0 ? T(" · باقي " + days + " يوم", " · " + Lang.count(days, "", "day") + " left") : T(" · انتهى", " · expired")), days: days };
+    return { text: date + (days > 0 ? T(" · باقي " + Lang.digits(days) + " يوم", " · " + Lang.count(days, "", "day") + " left") : T(" · انتهى", " · expired")), days: days };
   }
   function showAccount() {
     var box = $("tv-account"), menu = document.querySelector('#tv-cats [data-tab="source"] .cat-note');

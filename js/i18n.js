@@ -16,7 +16,7 @@
     /* css/app-ltr.css is css/app.css mirrored by scripts/make-ltr.py. */
     stylesheet: en ? "css/app-ltr.css" : "css/app.css",
     /* 3 stations, 1 station. shown = the number as it should be written. */
-    count: function (shown, ar, one, many) { return shown + " " + (en ? (String(shown) === "1" ? one : many || one + "s") : ar); },
+    count: function (shown, ar, one, many) { return this.digits(shown) + " " + (en ? (String(shown) === "1" ? one : many || one + "s") : ar); },
     digits: function (n) { return en ? String(n) : String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); },
     /* Puts the English texts of index.html in place. */
     apply: function () {

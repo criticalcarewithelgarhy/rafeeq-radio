@@ -391,6 +391,14 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 /* Tizen 5 (Chromium 63) has no flex gap — use margin on children instead */
 .alarm-panel > * + *, .prayer-panel > * + * { margin-right: .7rem; }
 .alarm-panel { max-width: 34rem; }
+/* On touch screens a tap opens the phone's time picker, and the time is written in the app's own language. */
+.time-box { position: relative; }
+.time-box span { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  html:not(.tv) .time-box span { display: block; min-width: 7.5rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--bg); font-size: 1.1rem; text-align: center; }
+  html:not(.tv) .alarm-panel .time-box input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+  html:not(.tv) .time-box input:focus + span { border-color: var(--gold); }
+}
 .alarm-panel .alarm-days, .alarm-panel .alarm-line { flex: 0 0 100%; margin: .8rem 0 0; }
 .alarm-days { display: flex; justify-content: space-between; }
 .alarm-days .chip { flex: 1 1 0; min-width: 0; margin: 0 .15rem; padding: .6rem 0; text-align: center; }

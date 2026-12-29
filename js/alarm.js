@@ -62,7 +62,7 @@
     /* "⏰ ٧:٠٠", or "" if no alarm is set. */
     badge: function () {
       var alarm = this.get();
-      return alarm ? "⏰ " + Lang.digits(ScreenUI.formatTime(alarm.time)) : "";
+      return alarm ? "⏰ " + ScreenUI.formatTime(alarm.time) : "";
     }
   };
 

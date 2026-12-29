@@ -48,10 +48,13 @@
         <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط" data-en-label="Smaller text">A−</button>
         <button class="chip focusable font-btn" data-action="font-up" aria-label="تكبير الخط" data-en-label="Bigger text">A+</button>
         <button class="chip focusable" id="btn-lang" data-action="lang-switch" lang="en" data-en="العربية">English</button>
-        <button id="clock" class="clock focusable" data-action="clock-switch" title="12 / 24 ساعة" data-en-title="12 / 24 hours">--:--</button>
+        <button id="clock" class="clock focusable" data-action="clock-switch" title="١٢ / ٢٤ ساعة" data-en-title="12 / 24 hours">--:--</button>
       </div>
       <div id="alarm-panel" class="alarm-panel" hidden>
-        <input type="time" id="alarm-time" class="focusable" aria-label="وقت المنبه" data-en-label="Alarm time">
+        <label class="time-box">
+          <input type="time" id="alarm-time" class="focusable" aria-label="وقت المنبه" data-en-label="Alarm time">
+          <span id="alarm-time-text" aria-hidden="true"></span>
+        </label>
         <select id="alarm-station" class="focusable" aria-label="محطة المنبه" data-en-label="Alarm station"></select>
         <div id="alarm-days" class="alarm-days" role="group" aria-label="التكرار" data-en-label="Repeat"></div>
         <p id="alarm-repeat" class="alarm-line" role="status"></p>

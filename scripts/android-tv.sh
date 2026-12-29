@@ -52,8 +52,8 @@ tap "Drama Films"; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)) &
 sleep 36; adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)); adb logcat -d -s RafeeqTv:I | grep from | tail -1 | grep -qE "from [3-9][0-9]s" && ok "movie resumes" || bad "movie does not resume"
 adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film Two"; wait_frames $((N+1)) && ok "refused mkv falls back to mp4" || bad "refused mkv does not fall back"
 adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film Three"; wait_frames $((N+1)) && moves && ok "playlist named mkv plays" || bad "playlist named mkv does not play"; shot 31b-hls
-adb shell input keyevent BACK; sleep 2; menu "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم 2" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
-tap "م1 ح1"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
+adb shell input keyevent BACK; sleep 2; menu "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم ٢" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
+tap "م١ ح١"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"
 menu "مصدر القنوات"; sees "انتهاء الاشتراك" && ok "expiry date shown" || bad "expiry date missing"; shot 34-account;  tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
 enter; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
