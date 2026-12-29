@@ -9,6 +9,7 @@ trap 'kill $FAKE' EXIT
 frames() { adb logcat -d -s RafeeqTv:I | grep -c "first frame"; }
 wait_frames() { for _ in $(seq 1 20); do [ "$(frames)" -ge "$1" ] && return 0; sleep 2; done; return 1; }
 sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
+enter() { sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 1; } # the keyboard key: it covers the save button
 last() { tail -1 $P; }
 clear_field() { adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 1 40)); }
 
@@ -23,11 +24,10 @@ tap "=قنواتي"; sleep 2; shot 21-no-source
 tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1
 adb shell input text "https://10.0.2.2:8099"; adb shell input keyevent KEYCODE_TAB
 adb shell input text tester; adb shell input keyevent KEYCODE_TAB; adb shell input text wrong
-tap "=حفظ"; sees "لا يعمل بـ https" && ok "https mistake explained" || bad "https mistake not explained"; shot 22-https
-tap "=عنوان الخادم"; clear_field; adb shell input text "http://10.0.2.2:8099"
-tap "=حفظ"; sees "رفض اسم المستخدم" && ok "wrong password explained" || bad "wrong password not explained"
+enter; sees "لا يعمل بـ https" && ok "https mistake explained" || bad "https mistake not explained"; shot 22-https
+tap "=عنوان الخادم"; clear_field; adb shell input text "http://10.0.2.2:8099"; adb shell input keyevent BACK; sleep 1; tap "=كلمة المرور"; enter; sees "رفض اسم المستخدم" && ok "wrong password explained" || bad "wrong password not explained"
 tap "=كلمة المرور"; clear_field; adb shell input text "s3cret-Pa55"
-tap "=حفظ"; sees "رياضة" && ok "provider saved, groups listed" || bad "provider not saved"; shot 23-groups
+enter; sees "رياضة" && ok "provider saved, groups listed" || { bad "provider not saved"; shot 23-groups; adb logcat -d > shots/logcat.txt; exit 1; }; shot 23-groups
 tap "رياضة"; sees "Sport 1" && ok "channels listed" || bad "channels missing"; sleep 2; shot 24-channels
 grep -q logo $P && ok "http logos load" || bad "http logos do not load"
 tap "=Sport 1"; wait_frames 1 && ok "private channel shows a picture" || bad "private channel shows nothing"; shot 25-watching
@@ -47,7 +47,7 @@ adb shell input keyevent BACK; sleep 2; tap "=قنواتي"; sleep 2; tap "=مس
 tap "م1 ح1"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"
 tap "=قنواتي"; sleep 3; tap "=تغيير المصدر"; sleep 1; tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
-tap "=حفظ"; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
+enter; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
 adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 8
 tap "=قنواتي"; sees "Kids, Fun" && ok "source kept after restart" || bad "source lost after restart"
 adb shell "grep -rl 's3cret-Pa55' /data/data/$PKG" | grep . && bad "login stored in plain text" || ok "login is not stored in plain text"

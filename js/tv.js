@@ -417,6 +417,14 @@
   $("tv-kind-xtream").addEventListener("click", function () { setKind("xtream"); });
   $("tv-kind-m3u").addEventListener("click", function () { setKind("m3u"); });
   $("tv-save").addEventListener("click", saveForm);
+  /* The keyboard covers the save button: its own key goes to the next box, then saves. */
+  $("tv-form").addEventListener("keydown", function (e) {
+    if (e.keyCode !== 13 || e.target.tagName !== "INPUT") return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.target.id === "tv-server") $("tv-user").focus();
+    else if (e.target.id === "tv-user") $("tv-pass").focus();
+    else { e.target.blur(); saveForm(); }
+  });
   $("tv-cancel").addEventListener("click", function () { openForm(false); });
 
   var saved = Store.get("tv_tab", "main");
