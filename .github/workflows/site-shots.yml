@@ -1,6 +1,9 @@
 name: Website screenshots
 # Builds the website (radio only) and photographs it in Chrome. Publishes nothing.
-on: workflow_dispatch
+on:
+  push:
+    branches: [feat/tv-in-app]
+    paths: [index.html, sw.js, 'css/**', 'js/**', scripts/build-site.py, .github/workflows/site-shots.yml]
 permissions:
   contents: read
 jobs:
