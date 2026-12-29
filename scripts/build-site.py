@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Makes the website: the radio only. Leaves out the TV screens and the native player, which belong to
+the Android app. Usage: scripts/build-site.py <empty output folder>"""
+import pathlib, re, shutil, sys
+
+root, out = pathlib.Path(__file__).resolve().parent.parent, pathlib.Path(sys.argv[1])
+if out.exists() and any(out.iterdir()): sys.exit(f"{out} is not empty")
+out.mkdir(parents=True, exist_ok=True)
+for folder in ("assets", "css", "data", "js"):
+    shutil.copytree(root / folder, out / folder, ignore=shutil.ignore_patterns("tv.js", "player-native.js"))
+for name in ("manifest.json", "config.xml"): shutil.copy2(root / name, out / name)
+
+
+def cut(text, pattern, what):
+    text, n = re.subn(pattern, "", text, flags=re.S | re.M)
+    if n != 1: sys.exit(f"{what}: found {n} times, expected once")
+    return text
+
+
+html = (root / "index.html").read_text()
+html = cut(html, r"^ *<!-- Android app only, see js/tv\.js -->\n.*?<div id=\"tv-cats\"[^\n]*\n", "radio/TV switch")
+html = cut(html, r"^ *<!-- TV channels: Android app only.*?</section>\n", "TV screen")
+html = cut(html, r"^  <div id=\"tv-form\".*?^  </div>\n", "TV source form")
+html = cut(html, r"^ *<script src=\"js/tv\.js\"></script>\n", "tv.js")
+html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
+if re.search(r'id="(tv-|mode-)|js/tv\.js', html): sys.exit("TV parts left in index.html")
+(out / "index.html").write_text(html)
+
+sw = cut((root / "sw.js").read_text(), r"^ *'/js/tv\.js',\n", "tv.js in sw.js")
+sw = re.sub(r"^ *'/js/player-native\.js',\n", "", sw, flags=re.M)
+(out / "sw.js").write_text(sw)
+missing = [p for p in re.findall(r"'/([^'?]+)'", sw) if not (out / p).exists()]
+if missing: sys.exit(f"sw.js lists missing files: {missing}")
+print("site ready:", out)
