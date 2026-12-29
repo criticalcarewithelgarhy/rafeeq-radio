@@ -8,7 +8,9 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 60, RECENT_MAX = 30;
-  var TABS = [["fav", "★ المفضلة"], ["recent", "الأخيرة"], ["main", "قنوات مجانية"], ["more", "قنوات عربية"], ["mine", "قنواتي"]];
+  /* id, short name on the tab (all five must fit a 360px phone), full title */
+  var TABS = [["mine", "قنواتي", "قنواتي"], ["main", "مجانية", "قنوات مجانية"], ["more", "عربية", "قنوات عربية"],
+              ["fav", "★", "المفضلة"], ["recent", "الأخيرة", "شاهدتها مؤخراً"]];
   /* items: what is on screen. next: loads the following page, or null. folder: the open group of "mine". */
   var state = { on: false, tab: "main", items: [], next: null, folder: null, folderScroll: 0, query: "", token: 0 };
   var source = { has: false }, free = null;
@@ -170,8 +172,8 @@
     state.tab = id; state.folder = null; state.query = "";
     Store.set("tv_tab", id);
     Array.prototype.forEach.call($("tv-tabs").children, function (b) { b.classList.toggle("on", b.dataset.tab === id); });
-    var name = TABS.filter(function (t) { return t[0] === id; })[0][1], token;
-    head(name.replace("★ ", ""));
+    var name = TABS.filter(function (t) { return t[0] === id; })[0][2], token;
+    head(name);
     if (id === "fav") { clear(); showLocal(favs(), "لا توجد قنوات مفضلة بعد.\nاضغط ☆ على أي قناة لتظهر هنا."); return; }
     if (id === "recent") { clear(); showLocal(Store.get("tv_recent", []), "القنوات التي تشاهدها ستظهر هنا."); return; }
     if (id === "mine") { openMine(false); return; }
@@ -324,7 +326,7 @@
   /* ---------- start ---------- */
   TABS.forEach(function (t) {
     var b = el("button", "chip", t[1]);
-    b.dataset.tab = t[0];
+    b.dataset.tab = t[0]; b.setAttribute("aria-label", t[2]);
     b.addEventListener("click", function () { openTab(t[0]); });
     $("tv-tabs").appendChild(b);
   });

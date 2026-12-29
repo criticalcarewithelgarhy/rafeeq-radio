@@ -8,6 +8,7 @@ playing() { adb shell dumpsys media_session | grep -A25 "$PKG" | grep -qE "state
 wait_playing() { for _ in $(seq 1 15); do playing && return 0; sleep 2; done; return 1; }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher sometimes freezes and covers the app
 adb install -r "$APK" && ok "installs" || bad "install"
 U=$(adb shell stat -c %U /data/data/$PKG | tr -d '\r')
 cat > /tmp/p.xml <<'XML'

@@ -13,12 +13,14 @@ last() { tail -1 $P; }
 clear_field() { adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 1 40)); }
 
 adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher sometimes freezes and covers the app
 adb install -r "$APK" && ok "installs" || bad "install"
+adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity; sleep 10
 tap "=تلفزيون"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
 tap "=قنواتي"; sleep 2; shot 21-no-source
-tap "إضافة مصدر"; sleep 1; tap "=عنوان الخادم"; sleep 1
+tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1
 adb shell input text "https://10.0.2.2:8099"; adb shell input keyevent KEYCODE_TAB
 adb shell input text tester; adb shell input keyevent KEYCODE_TAB; adb shell input text wrong
 tap "=حفظ"; sees "لا يعمل بـ https" && ok "https mistake explained" || bad "https mistake not explained"; shot 22-https
