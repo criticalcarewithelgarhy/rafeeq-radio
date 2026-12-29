@@ -99,7 +99,7 @@
     down.dataset.action = "font-down"; down.setAttribute("aria-label", T("تصغير الخط", "Smaller text"));
     up.dataset.action = "font-up"; up.setAttribute("aria-label", T("تكبير الخط", "Bigger text"));
     pct.id = "font-pct";
-    [el("span", "font-name", T("حجم الخط", "Text size")), down, pct, up].forEach(function (n) { font.appendChild(n); });
+    [el("span", "font-name", T("حجم الخط", "Text size")), pct, down, up].forEach(function (n) { font.appendChild(n); });
     tools.appendChild(font);
     var clock = el("div", "font-ctl");
     clock.appendChild(el("span", "font-name", T("نظام الساعة", "Clock")));
