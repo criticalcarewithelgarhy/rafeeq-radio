@@ -35,6 +35,10 @@ if [ "$PKG" = uk.elgarhy.rafeeq ]; then # this edition has to ask for exact alar
   adb shell dumpsys activity activities | grep -i "ResumedActivity" | grep -q "com.android.settings" && ok "opens the alarm permission page" || bad "does not ask for exact alarms"; shot 48b-exact
   adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow; sleep 3; adb shell am start -n $MAIN >/dev/null; sleep 2
 fi
+if [ "$PKG" != uk.elgarhy.rafeeq ]; then # this edition may show the alarm over other apps
+  adb shell dumpsys activity activities | grep -i "ResumedActivity" | grep -q "com.android.settings" && ok "asks to appear on top" || bad "does not ask to appear on top"; shot 48c-on-top
+  adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow; sleep 1; adb shell am start -n $MAIN >/dev/null; sleep 2
+fi
 planned && ok "alarm handed to the phone" || { bad "alarm not handed to the phone"; adb logcat -d > shots/logcat.txt; exit 1; }
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 2
 adb shell pidof $PKG >/dev/null && echo "note: the app is still in memory" || echo "note: the app is closed"
@@ -44,8 +48,10 @@ wait_log "plays\|beeps" 1 20 && ok "sound: $(adb logcat -d -s RafeeqAlarm:I | gr
 sleep 3; adb shell dumpsys power | grep -q "mWakefulness=Awake" && ok "turns the screen on" || bad "screen stays off"; shot 49-ringing
 tap "=Snooze 10 min"; wait_log "stopped" 1 5 && ok "snooze stops the sound" || bad "snooze does not stop"
 planned && ok "snooze is planned" || bad "snooze not planned"
+adb shell wm dismiss-keyguard; sleep 1; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3
 clock 0711 00 # jumps over the snooze time: must ring at once
 wait_log "ringing" 2 20 && ok "rings again after snooze, though the clock jumped over it" || bad "does not ring after snooze"; sleep 2; shot 49b-ringing-screen-on
+[ "$PKG" = uk.elgarhy.rafeeq ] || { adb shell dumpsys activity activities | grep -i "ResumedActivity" | grep -q AlarmActivity && ok "full screen while the phone is in use" || bad "only a pop-up while the phone is in use"; }
 # With the screen on Android shows a pop-up instead of the full screen, which uiautomator cannot see.
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q '"Stop"' || { adb shell cmd statusbar expand-notifications; sleep 2; }
 tap "=Stop"; wait_log "stopped" 2 5 && ok "stop works" || bad "stop does not work"

@@ -2,11 +2,15 @@ package uk.elgarhy.rafeeq.radio
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
@@ -17,6 +21,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,14 +57,34 @@ class MainActivity : ComponentActivity() {
         pendingLocation = null
     }
 
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askExactAlarms() }
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askNext() }
 
-    /** Opens the phone's settings page for it, once per alarm. Without it the alarm may ring some minutes late. */
-    private fun askExactAlarms() {
-        if (android.os.Build.VERSION.SDK_INT >= 31 && !Alarms.exact(this)) runCatching {
-            startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:$packageName")))
+    /** Settings pages the alarm still needs, opened one after another as the listener comes back from each. */
+    private val asks = ArrayDeque<() -> Boolean>()
+    private var away = false
+    private fun askNext() { while (asks.isNotEmpty()) if (asks.removeFirst()()) return }
+
+    private fun askForAlarm() {
+        asks.clear()
+        asks += { !Alarms.exact(this) && openSettings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Lang.t("اسمح لرفيق بالمنبهات ليرن في موعده", "Allow alarms for Rafeeq so it rings on time")) }
+        if (!Alarms.prefs(this).getBoolean("askedFullScreen", false)) { // asked only once: the alarm rings without them too
+            Alarms.prefs(this).edit().putBoolean("askedFullScreen", true).apply()
+            val why = Lang.t("فعّل رفيق ليظهر المنبه بملء الشاشة", "Turn on Rafeeq to show the alarm full screen")
+            asks += { Build.VERSION.SDK_INT >= 34 && !getSystemService(NotificationManager::class.java).canUseFullScreenIntent() && openSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, why) }
+            asks += { Edition.ALARM_ON_TOP && Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(this) && openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, why) }
         }
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) // for the stop and snooze buttons
+        else askNext()
     }
+
+    private fun openSettings(page: String, why: String) = runCatching {
+        startActivity(Intent(page, Uri.parse("package:$packageName")))
+        Toast.makeText(this, why, Toast.LENGTH_LONG).show()
+    }.isSuccess
+
+    override fun onStop() { super.onStop(); away = true }
+    override fun onResume() { super.onResume(); if (away) { away = false; askNext() } }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -169,9 +194,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun cancelAlarm() = Alarms.cancel(applicationContext)
         @JavascriptInterface fun setAlarm(alarm: String): String {
             Alarms.set(applicationContext, JSONObject(alarm))
-            if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                runOnUiThread { if (!isDestroyed) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) } // for the stop and snooze buttons
-            else runOnUiThread { if (!isDestroyed) askExactAlarms() }
+            runOnUiThread { if (!isDestroyed) askForAlarm() }
             return JSONObject().put("silent", Alarms.silent(applicationContext)).put("exact", Alarms.exact(applicationContext)).toString()
         }
         @JavascriptInterface fun resume() = engine { resume() }

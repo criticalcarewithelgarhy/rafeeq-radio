@@ -82,6 +82,9 @@ class AlarmService : Service() {
     private fun ring(station: JSONObject) {
         ringing = station
         ServiceCompat.startForeground(this, NOTE, note(station), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+        // With the screen on, Android only shows a pop-up. This opens the full screen; it is ignored unless
+        // the app is open or may appear on top of others.
+        runCatching { startActivity(Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         quiet()
         if (lock == null) lock = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rafeeq:alarm").apply { acquire(RING_FOR + 60_000) }
         takeFocus()
