@@ -641,7 +641,8 @@
     var res = Alarm.set(alarm);
     $("alarm-panel").hidden = true;
     updateAlarmBadge();
-    toast(res.silent ? T("ضُبط المنبه، لكن صوت المنبه في هاتفك مغلق. ارفعه.", "Alarm set, but your phone’s alarm volume is off. Turn it up.")
+    toast(res.exact === false ? T("ضُبط المنبه. اسمح لرفيق بالمنبهات حتى يرن في موعده تماماً.", "Alarm set. Allow alarms for Rafeeq so it rings exactly on time.")
+      : res.silent ? T("ضُبط المنبه، لكن صوت المنبه في هاتفك مغلق. ارفعه.", "Alarm set, but your phone’s alarm volume is off. Turn it up.")
       : "⏰ " + ScreenUI.formatTime(time) + " · " + T("بعد ", "in ") + duration(Math.max(1, Math.ceil((Alarm.next(alarm) - Date.now()) / 60000))));
   }
 

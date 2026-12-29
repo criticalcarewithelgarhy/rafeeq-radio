@@ -1,4 +1,4 @@
-const CACHE = 'rafeeq-v31';
+const CACHE = 'rafeeq-v32';
 const STATIC = [
   '/',
   '/index.html',

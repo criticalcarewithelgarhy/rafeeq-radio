@@ -18,13 +18,13 @@ XML
 adb shell mkdir -p /data/data/$PKG/shared_prefs; adb push /tmp/p.xml /data/data/$PKG/shared_prefs/FlutterSharedPreferences.xml >/dev/null
 adb shell "chown -R $U:$U /data/data/$PKG/shared_prefs; restorecon -R /data/data/$PKG"
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity; sleep 12; shot 01-start
+adb shell am start -W -n $MAIN; sleep 12; shot 01-start
 tap "Old Favorite" && ok "version 1 favorite carried over"
 wait_playing && ok "http station plays" || bad "http station does not play"; shot 02-playing
 sleep 8; shot 02b-song-title
 adb shell input keyevent HOME; sleep 6; playing && ok "plays in background" || bad "stops in background"
 adb shell cmd statusbar expand-notifications; sleep 3; shot 03-notification; adb shell cmd statusbar collapse
-adb shell am start -n $PKG/.MainActivity; sleep 3
+adb shell am start -n $MAIN; sleep 3
 tap "القائمة"; sleep 2; shot 04-menu; tap "=12 ساعة"; sleep 1; shot 04b-clock12
 tap "القرآن الكريم"; sleep 6; adb shell input tap 300 224; sleep 1; adb shell input text "a"; sleep 2; shot 04c-search-typing # one search box: filters this list
 adb shell input text "zzzq"; sleep 2; shot 04d-search-none; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; shot 04e-search-closed
@@ -38,7 +38,7 @@ A=$(title); adb shell input keyevent KEYCODE_MEDIA_NEXT; sleep 6; B=$(title); ec
 tap "القائمة"; sleep 1; tap "مدينة الصلاة"; sleep 2; shot 08-prayer-city
 tap "حسناً"; sleep 3; tap "الفجر|الشروق|الظهر|العصر|المغرب|العشاء"; sleep 2; shot 09-prayer-list
 adb shell input keyevent BACK; sleep 1; tap "القائمة"; sleep 1; tap "إضافة محطة"; sleep 3; shot 10-add-station; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null; wait_playing
+adb shell am start -n $MAIN >/dev/null; wait_playing
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; { adb shell pidof $PKG >/dev/null && ! playing; } && ok "pause key" || bad "pause key"
 adb shell input keyevent KEYCODE_MEDIA_PLAY; wait_playing && ok "play key" || bad "play key"
 adb shell dumpsys media_session | grep -A40 "$PKG" > shots/session.txt

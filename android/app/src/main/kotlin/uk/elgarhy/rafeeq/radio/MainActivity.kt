@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Base64
-import android.util.Log
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -53,7 +52,14 @@ class MainActivity : ComponentActivity() {
         pendingLocation = null
     }
 
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askExactAlarms() }
+
+    /** Opens the phone's settings page for it, once per alarm. Without it the alarm may ring some minutes late. */
+    private fun askExactAlarms() {
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !Alarms.exact(this)) runCatching {
+            startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:$packageName")))
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,7 +134,7 @@ class MainActivity : ComponentActivity() {
         val none = WebResourceResponse("text/plain", null, 404, "Not found", null, ByteArrayInputStream(ByteArray(0)))
         if (!address.startsWith("http://")) return none
         return runCatching {
-            val c = TvSource.open(address, 6_000)
+            val c = Edition.openLogo(address) ?: return none
             val type = c.contentType?.substringBefore(";")?.trim() ?: ""
             if (c.responseCode == 200 && type.startsWith("image/")) WebResourceResponse(type, null, c.inputStream) else { c.disconnect(); none }
         }.getOrDefault(none)
@@ -165,7 +171,8 @@ class MainActivity : ComponentActivity() {
             Alarms.set(applicationContext, JSONObject(alarm))
             if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 runOnUiThread { if (!isDestroyed) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) } // for the stop and snooze buttons
-            return JSONObject().put("silent", Alarms.silent(applicationContext)).toString()
+            else runOnUiThread { if (!isDestroyed) askExactAlarms() }
+            return JSONObject().put("silent", Alarms.silent(applicationContext)).put("exact", Alarms.exact(applicationContext)).toString()
         }
         @JavascriptInterface fun resume() = engine { resume() }
         @JavascriptInterface fun pause() = engine { pause() }
@@ -175,17 +182,15 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun sync() = engine {
             web.evaluateJavascript("window.RafeeqPlayerState&&RafeeqPlayerState(${snapshot()})", null)
         }
-        /** TV lists: the answer arrives through RafeeqTvReply(id, ok, data or message). See [TvSource]. */
+        /** TV lists: the answer arrives through RafeeqTvReply(id, ok, data or message). See [Edition]. */
         @JavascriptInterface fun tv(id: Int, action: String, args: String) {
             background.execute {
-                val (ok, data) = try { true to TvSource.handle(applicationContext, action, JSONObject(args)) }
-                catch (e: TvError) { false to e.message }
-                catch (e: Exception) { Log.w("RafeeqTv", "$action: ${e.javaClass.simpleName}"); false to Lang.t("حدث خطأ غير متوقع.", "Something went wrong.") }
+                val (ok, data) = Edition.tv(applicationContext, action, args)
                 val value = if (data is String) JSONObject.quote(data) else data.toString()
                 runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.RafeeqTvReply&&RafeeqTvReply($id,$ok,$value)", null) }
             }
         }
-        @JavascriptInterface fun playTv(list: String, index: Int) { val q = JSONArray(list); runOnUiThread { TvActivity.open(this@MainActivity, q, index) } }
+        @JavascriptInterface fun playTv(list: String, index: Int) { val q = JSONArray(list); runOnUiThread { Edition.playTv(this@MainActivity, q, index) } }
         @JavascriptInterface fun share(title: String, text: String) = runOnUiThread {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text)
             startActivity(Intent.createChooser(send, title))

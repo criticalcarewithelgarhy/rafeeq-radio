@@ -22,7 +22,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed # its "View
 adb install -r "$APK" && ok "installs" || bad "install"
 adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity; sleep 10
+adb shell am start -W -n $MAIN; sleep 10
 menu "=تلفزيون"; shot 19-menu; tap "=القنوات الرئيسية"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
 menu "=مباشر"; shot 21-no-source
 tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1
@@ -40,7 +40,7 @@ adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 2 && [ "$(last)" = "sta
 shot 26-next
 adb shell input keyevent KEYCODE_CHANNEL_UP; wait_frames 3 && ok "channel without picture markers starts" || bad "channel without picture markers shows nothing"
 adb shell input keyevent HOME; for _ in $(seq 1 6); do sleep 2; [[ "$(last)" == stop* ]] && break; done; [ "$(last)" = "stop 103.ts" ] && ok "leaving frees the connection" || bad "still connected after leaving"
-adb shell am start -n $PKG/.MainActivity; sleep 4; shot 27-back
+adb shell am start -n $MAIN; sleep 4; shot 27-back
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml shots/27-ui.xml >/dev/null
 adb shell input tap 337 224; sleep 1; adb shell input text "broken"; adb shell input keyevent KEYCODE_ENTER
 tap "=Broken News"; sees "غير متاحة" && ok "dead channel explained" || bad "dead channel not explained"; shot 28-dead
@@ -57,7 +57,7 @@ tap "م١ ح١"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"
 menu "مصدر القنوات"; sees "انتهاء الاشتراك" && ok "expiry date shown" || bad "expiry date missing"; shot 34-account;  tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
 enter; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
-adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 8
+adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell am start -n $MAIN; sleep 8
 menu "=مباشر"; sees "Kids, Fun" && ok "source kept after restart" || bad "source lost after restart"
 adb shell "grep -rl 's3cret-Pa55' /data/data/$PKG" | grep . && bad "login stored in plain text" || ok "login is not stored in plain text"
 adb logcat -d > shots/logcat.txt; grep -q 's3cret-Pa55' shots/logcat.txt && bad "login in the log" || ok "login not in the log"

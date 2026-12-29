@@ -19,7 +19,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
 
       - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release.keystore
@@ -34,15 +34,27 @@ jobs:
           KEYS
 
       - name: Build release APK
-        run: gradle -p android :app:assembleRelease --stacktrace
+        run: gradle -p android :app:assembleFullRelease :app:assembleStoreRelease :app:bundleStoreRelease --stacktrace
 
       - name: Rename APK
-        run: mv android/app/build/outputs/apk/release/app-release.apk rafeeq-radio-signed.apk
+        run: |
+          mv android/app/build/outputs/apk/full/release/app-full-release.apk rafeeq-radio-signed.apk
+          mv android/app/build/outputs/apk/store/release/app-store-release.apk rafeeq-store.apk
+          mv android/app/build/outputs/bundle/storeRelease/app-store-release.aab rafeeq-store.aab
+          # The store edition must not contain any of the TV side.
+          mkdir x && unzip -q rafeeq-store.apk -d x
+          if grep -rlaE "TvActivity|TvSource|player_api.php|iptv" x; then echo "TV code in the store edition"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: rafeeq-radio-signed
           path: rafeeq-radio-signed.apk
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rafeeq-store
+          path: rafeeq-store.*
           retention-days: 30
 
       - name: GitHub Release
@@ -52,7 +64,8 @@ jobs:
           files: rafeeq-radio-signed.apk
           name: Rafeeq Radio ${{ github.ref_name }}
 
-  # Installs the APK on three emulators, uses the radio, the TV side and the alarm, and keeps screenshots.
+  # Uses the radio, the TV side and the alarm on emulators, and keeps screenshots. The store edition runs on the
+  # Android version it targets.
   emulator:
     needs: build
     if: github.event_name == 'workflow_dispatch'
@@ -62,11 +75,15 @@ jobs:
       fail-fast: false
       matrix:
         side: [smoke, tv, alarm]
+        edition: [full]
+        include:
+          - { side: smoke, edition: store }
+          - { side: alarm, edition: store }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: rafeeq-radio-signed
+          name: ${{ matrix.edition == 'store' && 'rafeeq-store' || 'rafeeq-radio-signed' }}
       - if: matrix.side == 'tv'
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
       - name: Enable KVM
@@ -75,14 +92,14 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.edition == 'store' && 36 || 34 }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: bash scripts/android-${{ matrix.side }}.sh rafeeq-radio-signed.apk
+          script: PKG=${{ matrix.edition == 'store' && 'uk.elgarhy.rafeeq' || 'uk.elgarhy.rafeeq.radio' }} bash scripts/android-${{ matrix.side }}.sh rafeeq-${{ matrix.edition == 'store' && 'store' || 'radio-signed' }}.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-results-${{ matrix.side }}
+          name: emulator-results-${{ matrix.edition }}-${{ matrix.side }}
           path: shots/
           retention-days: 7

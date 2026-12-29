@@ -114,6 +114,8 @@ object Alarms {
         Log.i(TAG, "set for ${(at - System.currentTimeMillis()) / 1000}s from now")
     }
 
+    fun exact(context: Context) = Build.VERSION.SDK_INT < 31 || (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+
     fun silent(context: Context) = (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).getStreamVolume(AudioManager.STREAM_ALARM) == 0
 }
 

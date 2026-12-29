@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared by the emulator checks: results, screenshots and tapping by text.
-APK="$1"; PKG=uk.elgarhy.rafeeq.radio; mkdir -p shots; FAILED=0
+APK="$1"; PKG="${PKG:-uk.elgarhy.rafeeq.radio}"; MAIN=$PKG/uk.elgarhy.rafeeq.radio.MainActivity; mkdir -p shots; FAILED=0
 ok()   { echo "ok   $1" | tee -a shots/result.txt; }
 bad()  { echo "FAIL $1" | tee -a shots/result.txt; FAILED=1; }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }

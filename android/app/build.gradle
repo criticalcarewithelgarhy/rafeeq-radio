@@ -7,30 +7,43 @@ def keyFile = rootProject.file("key.properties")
 def keys = new Properties()
 if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
 
-/* The screens are the website's own files, copied from the repo root into the APK. */
-def webAssets = layout.buildDirectory.dir("generated/webAssets")
-def copyWeb = tasks.register("copyWeb", Sync) {
-    from(rootProject.projectDir.parentFile) { include "index.html", "css/**", "js/**", "assets/**", "data/**" }
-    into webAssets.map { it.dir("www") }
+/* The screens are the website's own files, copied from the repo root into the APK. The store edition
+   gets them without the TV screens. */
+def repo = rootProject.projectDir.parentFile
+def fullWeb = layout.buildDirectory.dir("generated/fullWeb")
+def storeWeb = layout.buildDirectory.dir("generated/storeWeb")
+def copyFullWeb = tasks.register("copyFullWeb", Sync) {
+    from(repo) { include "index.html", "css/**", "js/**", "assets/**", "data/**" }
+    into fullWeb.map { it.dir("www") }
+}
+def copyStoreWeb = tasks.register("copyStoreWeb", Exec) {
+    def out = storeWeb.get().asFile
+    doFirst { delete out }
+    commandLine "python3", "$repo/scripts/build-site.py", "--app", "$out/www"
 }
 
 android {
     namespace "uk.elgarhy.rafeeq.radio"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
-        applicationId "uk.elgarhy.rafeeq.radio"
         minSdk 23
-        targetSdk 35
         versionCode 36
         versionName "3.4.0"
+    }
+    flavorDimensions = ["edition"]
+    productFlavors {
+        /* Radio and TV, installed by hand. */
+        full { dimension "edition"; applicationId "uk.elgarhy.rafeeq.radio"; targetSdk 35 }
+        /* Radio only, for the app stores. Its own id, so a store never replaces the full app. */
+        store { dimension "edition"; applicationId "uk.elgarhy.rafeeq"; targetSdk 36 }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    sourceSets { main { assets.srcDir(webAssets) } }
+    sourceSets { full { assets.srcDir(fullWeb) }; store { assets.srcDir(storeWeb) } }
 
     signingConfigs {
         release {
@@ -50,7 +63,7 @@ android {
     }
 }
 
-tasks.named("preBuild") { dependsOn copyWeb }
+tasks.named("preBuild") { dependsOn copyFullWeb, copyStoreWeb }
 
 dependencies {
     implementation "androidx.activity:activity-ktx:1.9.3"
@@ -59,5 +72,5 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer:1.5.1"
     implementation "androidx.media3:media3-exoplayer-hls:1.5.1"
     implementation "androidx.media3:media3-session:1.5.1"
-    implementation "androidx.media3:media3-ui:1.5.1"
+    fullImplementation "androidx.media3:media3-ui:1.5.1"
 }
