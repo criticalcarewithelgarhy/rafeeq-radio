@@ -12,7 +12,8 @@ CATS = [{"category_id": "1", "category_name": "رياضة"}, {"category_id": 2, 
 CHANNELS = [{"stream_id": 100 + i, "name": f"Sport {i}", "category_id": "1", "stream_icon": "http://10.0.2.2:8099/logo.png", "num": i} for i in range(1, 71)] \
     + [{"stream_id": "900", "name": "Broken News", "category_id": "2", "stream_icon": None}]
 
-MOVIES = [{"stream_id": 501, "name": "Film One", "category_id": "7", "stream_icon": "", "container_extension": "mp4"}]
+MOVIES = [{"stream_id": 501, "name": "Film One", "category_id": "7", "stream_icon": "", "container_extension": "mp4"},
+          {"stream_id": 502, "name": "Film Two", "category_id": "7", "container_extension": "mkv"}]
 SERIES = [{"series_id": 60, "name": "Show One", "category_id": "8", "cover": ""}]
 EPISODES = {"episodes": {"1": [{"id": "611", "title": "Pilot", "container_extension": "mp4", "episode_num": 1, "info": []},
                                {"id": 612, "title": "Second", "container_extension": "mp4", "episode_num": 2}],
@@ -42,7 +43,7 @@ class Provider(BaseHTTPRequestHandler):
             ok = q.get("username") == [USER] and q.get("password") == [PASS]
             if not ok: return self.send(200, b'{"user_info":{"auth":0}}')
             action = q.get("action", [""])[0]
-            data = {"": {"user_info": {"auth": 1, "status": "Active", "exp_date": "1893456000"}}, "get_live_categories": CATS, "get_live_streams": CHANNELS,
+            data = {"": {"user_info": {"auth": 1, "status": "Active", "exp_date": "1893456000", "active_cons": 0, "max_connections": "1"}}, "get_live_categories": CATS, "get_live_streams": CHANNELS,
                     "get_vod_categories": [{"category_id": "7", "category_name": "Drama Films"}], "get_vod_streams": MOVIES,
                     "get_series_categories": [{"category_id": "8", "category_name": "Drama Shows"}], "get_series": SERIES, "get_series_info": EPISODES}.get(action, [])
             return self.send(200, json.dumps(data).encode())
@@ -57,7 +58,7 @@ class Provider(BaseHTTPRequestHandler):
             except OSError: pass
             finally: show.kill(); show.wait(); viewer.release(); LOG.write(f"stop {part[3]}\n")
             return
-        if part[0] in FILES and part[1:3] == [USER, PASS]:
+        if part[0] in FILES and part[1:3] == [USER, PASS] and part[3].endswith(".mp4"):
             data = FILES[part[0]]; at = int((re.match(r"bytes=(\d+)", self.headers.get("Range", "")) or [0, 0])[1])
             LOG.write(f"file {part[3]}\n")
             self.send_response(206 if "Range" in self.headers else 200); self.send_header("Content-Type", "video/mp4"); self.send_header("Accept-Ranges", "bytes")

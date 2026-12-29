@@ -50,12 +50,14 @@ object TvSource {
     private class Lists(val key: String, val at: Long, val cats: List<Pair<String, String>>, val channels: List<Channel>)
 
     private val lists = HashMap<String, Lists>()
+    private val direct = java.util.concurrent.ConcurrentHashMap<String, String>() // own addresses some providers give for episodes
 
     /* ---------- called from the web screens ---------- */
 
     fun handle(context: Context, action: String, args: JSONObject): Any = when (action) {
         "status" -> status(load(context))
         "save" -> save(context, args)
+        "account" -> account(context)
         "remove" -> { store(context, null); JSONObject().put("has", false) }
         "categories" -> categories(context, args.optString("kind", "live"), args.optBoolean("refresh"))
         "channels" -> channels(context, args)
@@ -69,6 +71,18 @@ object TvSource {
         if (s != null) out.put("type", s.getString("type")).put("expires", s.optLong("expires"))
             .put("host", Uri.parse(s.optString("server").ifEmpty { s.optString("url") }).host ?: "")
         return out
+    }
+
+    /** Asks the provider how the account stands now: expiry, status and how many devices are watching. */
+    private fun account(context: Context): JSONObject {
+        val s = load(context) ?: throw TvError("أضف مصدر قنواتك أولاً.")
+        if (s.getString("type") != "xtream") throw TvError("رابط M3U لا يعطي معلومات الاشتراك.")
+        val info = get(api(s, null)) { body ->
+            try { JSONObject(body.reader().readText()).optJSONObject("user_info") } catch (e: JSONException) { null }
+        } ?: throw TvError("المزود لم يرسل معلومات الاشتراك.")
+        fun text(k: String) = if (info.isNull(k)) "" else info.optString(k)
+        return JSONObject().put("expires", text("exp_date").toLongOrNull() ?: 0L).put("status", text("status"))
+            .put("active", text("active_cons")).put("max", text("max_connections"))
     }
 
     private fun save(context: Context, args: JSONObject): JSONObject {
@@ -149,6 +163,7 @@ object TvSource {
             val eid = e.optString("id"); if (eid.isEmpty()) continue
             val season = key ?: e.optInt("season", 1); val number = e.optInt("episode_num", i + 1)
             val ext = e.optString("container_extension").ifEmpty { "mp4" }
+            web(e.optString("direct_source"))?.let { direct["ep-$eid.$ext"] = it }
             seasons.getOrPut(season) { ArrayList() }.add(number to JSONObject().put("id", "ep-$eid.$ext").put("number", number)
                 .put("title", if (e.isNull("title")) "" else e.optString("title")).put("logo", e.optJSONObject("info")?.optString("movie_image") ?: ""))
         }
@@ -184,13 +199,19 @@ object TvSource {
             fun at(folder: String) = "${s.getString("server")}/$folder/${Uri.encode(s.getString("username"))}/${Uri.encode(s.getString("password"))}/${Uri.encode(id.drop(3))}"
             when (id.take(3)) {
                 "xt-" -> return listOf(at("live") + ".ts", at("live") + ".m3u8")
-                "vo-" -> return listOf(at("movie")) // these ids carry the file type: 123.mkv
-                "ep-" -> return listOf(at("series"))
+                // These ids carry the file type (123.mkv). Some providers only serve the mp4 or HLS form of a film.
+                "vo-", "ep-" -> {
+                    val main = at(if (id.startsWith("vo-")) "movie" else "series"); val base = main.substringBeforeLast(".")
+                    val own = direct[id] ?: synchronized(this) { lists["movie"]?.channels?.firstOrNull { it.id == id }?.url?.ifEmpty { null } }
+                    return listOfNotNull(main, own, "$base.mp4", "$base.m3u8").distinct()
+                }
             }
             throw TvError("هذه القناة لم تعد في مصدر قنواتك.")
         }
         return KINDS.flatMap { k -> runCatching { lists(context, k, false).channels }.getOrDefault(emptyList()) }.filter { it.id == id }.map { it.url }.ifEmpty { throw TvError("هذه القناة لم تعد في مصدر قنواتك.") }
     }
+
+    private fun web(address: String?) = address?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 
     /* ---------- channel lists ---------- */
 
@@ -226,7 +247,7 @@ object TvSource {
                     "series" -> "se-$id"
                     else -> "xt-$id"
                 }
-                channels.add(Channel(full, name, r["stream_icon"] ?: r["cover"] ?: "", r["category_id"] ?: "", ""))
+                channels.add(Channel(full, name, r["stream_icon"] ?: r["cover"] ?: "", r["category_id"] ?: "", if (kind == "movie") web(r["direct_source"]) ?: "" else ""))
             }
         }
         return Lists(s.toString(), System.currentTimeMillis(), cats, channels)
@@ -341,7 +362,7 @@ object TvSource {
 
     @Synchronized
     private fun store(context: Context, s: JSONObject?) {
-        lists.clear()
+        lists.clear(); direct.clear()
         if (s == null) { prefs(context).edit().remove("source").apply(); return }
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, secret()) }
         val out = c.iv + c.doFinal(s.toString().toByteArray())

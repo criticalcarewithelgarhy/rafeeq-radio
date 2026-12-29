@@ -49,6 +49,7 @@ class TvActivity : ComponentActivity() {
     companion object {
         private const val TAG = "RafeeqTv"
         private const val RECONNECTS = 4
+        private const val START_TIMEOUT = 20_000L
         /** The list being watched. Kept here because it can be too big for an Intent. */
         private var queue = JSONArray()
         private var index = 0
@@ -77,6 +78,8 @@ class TvActivity : ComponentActivity() {
     private var vod = false
     private var position = 0L // where a movie or episode continues
     private val again = Runnable { load() }
+    private val slow = Runnable { failed(null, "timeout") }
+    private val tries = ArrayList<String>() // what happened to each link, shown with the final message
     private val places by lazy { getSharedPreferences("tv_places", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -171,12 +174,12 @@ class TvActivity : ComponentActivity() {
         }
     }
 
-    private fun working() { played = true; reconnects = 0; message.visibility = View.GONE }
+    private fun working() { main.removeCallbacks(slow); played = true; reconnects = 0; message.visibility = View.GONE }
 
     private fun play() {
         remember()
         val mine = ++token
-        main.removeCallbacks(again)
+        main.removeCallbacks(again); main.removeCallbacks(slow); tries.clear()
         exo?.run { stop(); clearMediaItems() }
         message.visibility = View.GONE
         val channel = queue.getJSONObject(index)
@@ -209,29 +212,37 @@ class TvActivity : ComponentActivity() {
         if (vod) Log.i(TAG, "from ${position / 1000}s")
         player.prepare()
         player.playWhenReady = true
+        main.removeCallbacks(slow)
+        if (!played) main.postDelayed(slow, START_TIMEOUT) // some servers accept the request and then stay silent
     }
 
     /** A link that has worked is retried a few times; one that never started is skipped. */
-    private fun failed(error: PlaybackException?) {
+    private fun failed(error: PlaybackException?, why: String = "ended") {
         val status = generateSequence(error as Throwable?) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
-        Log.w(TAG, "link ${link + 1} of ${links.size}: ${error?.errorCodeName ?: "ended"} ${status ?: ""}") // never the address: it carries the login
-        main.removeCallbacks(again)
+        // The file type and the reason, never the address: it carries the login.
+        val type = links.getOrNull(link)?.substringBefore("?")?.substringAfterLast("/")?.substringAfterLast(".", "")?.take(5) ?: ""
+        val reason = status?.toString() ?: error?.errorCodeName?.removePrefix("ERROR_CODE_") ?: why
+        Log.w(TAG, "link ${link + 1} of ${links.size}: $type $reason")
+        main.removeCallbacks(again); main.removeCallbacks(slow)
         if (played && reconnects < RECONNECTS) { reconnects++; main.postDelayed(again, 1500L * reconnects); return }
         remember()
+        tries.add("$type: $reason")
         played = false; reconnects = 0
         if (++link < links.size) { load(); return }
         link = 0
         // Providers that allow one viewer may still be closing the previous channel: give it one more go.
-        if (!secondRound && status != null && status != 404) { secondRound = true; main.postDelayed(again, 2500); return }
+        if (!secondRound && status != null && status != 404) { secondRound = true; tries.clear(); main.postDelayed(again, 2500); return }
+        exo?.stop()
         show(when {
-            status == 401 || status == 403 -> "الخادم رفض تشغيل هذه القناة (خطأ $status)."
-            status == 404 -> "هذه القناة غير متاحة الآن (خطأ 404)."
-            status != null -> "الخادم أعاد خطأ $status. ربما الحساب مستخدم على جهاز آخر."
+            status == 401 || status == 403 -> "المزود رفض التشغيل."
+            status == 404 -> "غير متاحة الآن لدى المزود."
+            status != null -> "المزود أعاد خطأ. ربما الحساب مستخدم على جهاز آخر."
             error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-                error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تعذّر الاتصال بالقناة. تأكد من الإنترنت."
-            error != null -> "هذه القناة لا تعمل الآن (${error.errorCodeName.removePrefix("ERROR_CODE_")})."
+                error?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تعذّر الاتصال. تأكد من الإنترنت."
+            error != null -> "تعذّر التشغيل."
+            why == "timeout" -> "المزود لم يرسل الفيديو."
             else -> "توقف البث."
-        } + "\nاضغط هنا للمحاولة مرة أخرى")
+        } + "\nاضغط هنا للمحاولة مرة أخرى\n\u200E" + tries.joinToString("  |  "))
     }
 
     /** Keeps the place in a movie or episode, unless it is barely started or nearly over. */

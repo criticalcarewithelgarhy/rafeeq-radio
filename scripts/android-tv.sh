@@ -37,17 +37,18 @@ shot 26-next
 adb shell input keyevent HOME; sleep 4; grep -q "stop 102.ts" $P && ok "leaving frees the connection" || bad "still connected after leaving"
 adb shell am start -n $PKG/.MainActivity; sleep 4; shot 27-back
 tap "بحث|ابحث عن قناة"; adb shell input text "broken"; adb shell input keyevent KEYCODE_ENTER
-tap "=Broken News"; sees "غير متاحة الآن" && ok "dead channel explained" || bad "dead channel not explained"; shot 28-dead
+tap "=Broken News"; sees "غير متاحة" && ok "dead channel explained" || bad "dead channel not explained"; shot 28-dead
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2
 menu "=القنوات الرئيسية"; sleep 1; N=$(frames); tap "دويتشه"; wait_frames $((N+1)) && ok "free channel shows a picture" || bad "free channel shows nothing"; shot 29-free
 adb shell input keyevent BACK; sleep 2
 menu "=أفلام"; sees "Drama Films" && ok "movie groups listed" || bad "movie groups missing"; shot 30-movies
 tap "Drama Films"; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)) && ok "movie shows a picture" || bad "movie shows nothing"; shot 31-movie
 sleep 36; adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)); adb logcat -d -s RafeeqTv:I | grep from | tail -1 | grep -qE "from [3-9][0-9]s" && ok "movie resumes" || bad "movie does not resume"
+adb shell input keyevent BACK; sleep 2; N=$(frames); tap "=Film Two"; wait_frames $((N+1)) && ok "refused mkv falls back to mp4" || bad "refused mkv does not fall back"
 adb shell input keyevent BACK; sleep 2; menu "=مسلسلات"; tap "Drama Shows"; sleep 2; tap "=Show One"; sees "الموسم 2" && ok "seasons listed" || bad "seasons missing"; shot 32-episodes
 tap "م1 ح1"; for _ in $(seq 1 15); do grep -q "file 612" $P && break; sleep 2; done; grep -q "file 612" $P && ok "next episode starts by itself" || bad "next episode does not start"; shot 33-episode
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; sees "=Show One\|Show One" && ok "back returns to the series list" || bad "back loses the series list"
-menu "=مصدر القنوات";  tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
+menu "مصدر القنوات"; sees "انتهاء الاشتراك" && ok "expiry date shown" || bad "expiry date missing"; shot 34-account;  tap "=رابط M3U"; sleep 1; tap "=رابط القائمة"; adb shell input text "http://10.0.2.2:8099/list.m3u"
 enter; tap "Kids, Fun"; N=$(frames); tap "=Cartoon, One"; wait_frames $((N+1)) && ok "M3U channel shows a picture" || bad "M3U channel shows nothing"
 adb shell input keyevent BACK; sleep 2; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 8
 menu "=مباشر"; sees "Kids, Fun" && ok "source kept after restart" || bad "source lost after restart"

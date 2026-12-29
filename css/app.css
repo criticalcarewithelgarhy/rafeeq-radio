@@ -442,6 +442,12 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 .tv-star.on { color: var(--gold); }
 .st .logo img.wait { width: 1px; height: 1px; opacity: 0; }
 .tv-kind { margin-top: 1rem; background: var(--bg); }
+.tv-account { margin-top: 1rem; padding: .7rem 1rem; border-radius: .8rem; background: var(--bg); border: 1px solid var(--line); font-size: .95rem; }
+.tv-account div { display: flex; justify-content: space-between; padding: .25rem 0; }
+.add-box .tv-account b { font-size: .95rem; color: var(--gold-2); }
+.tv-account span, .cat-note { color: var(--ink-3); }
+.cat-note { font-size: .78rem; margin-top: .15rem; }
+.tv-account.bad div:first-child b, .cat-note.bad { color: var(--danger); }
 .tv-form-msg { color: var(--ink-2); margin: .8rem 0 0; }
 .tv-form-msg.bad { color: var(--danger); }
 

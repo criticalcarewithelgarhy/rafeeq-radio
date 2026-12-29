@@ -238,8 +238,7 @@
     return ask("categories", { kind: kind, refresh: refresh }).then(function (r) {
       if (token !== state.token) return;
       say("");
-      var end = source.expires ? " · الاشتراك حتى " + new Date(source.expires * 1000).toLocaleDateString("ar-EG") : "";
-      $("tv-sub").textContent = r.total + " " + noun(kind) + end;
+      $("tv-sub").textContent = r.total + " " + noun(kind);
       r.items.forEach(function (f) { $("tv-grid").appendChild(folderCard(f)); });
     }, function (e) {
       if (token !== state.token) return;
@@ -287,10 +286,43 @@
     ask("remove").then(function (s) {
       source = s;
       ["tv_favs", "tv_recent"].forEach(function (k) { Store.set(k, Store.get(k, []).filter(function (c) { return !isMine(c); })); });
-      openForm(false);
+      openForm(false); showAccount();
       openTab("live");
       toast("حُذف المصدر");
     }, function (e) { toast(e.message); });
+  }
+
+  /* Expiry date in words; days is negative once it has passed. */
+  function expiry(seconds) {
+    if (!seconds) return { text: "بلا تاريخ انتهاء", days: Infinity };
+    var days = Math.ceil((seconds * 1000 - Date.now()) / 864e5), date = new Date(seconds * 1000).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+    return { text: date + (days > 0 ? " · باقي " + days + " يوم" : " · انتهى"), days: days };
+  }
+  function showAccount() {
+    var box = $("tv-account"), menu = document.querySelector('#tv-cats [data-tab="source"] .cat-note');
+    box.hidden = menu.hidden = !source.has || source.type === "m3u";
+    if (box.hidden) return;
+    var e = expiry(source.expires), low = e.days <= 7;
+    menu.textContent = (e.days === Infinity ? "" : "الاشتراك حتى ") + e.text;
+    menu.classList.toggle("bad", low); box.classList.toggle("bad", low);
+    box.textContent = "";
+    [["انتهاء الاشتراك", e.text], ["حالة الحساب", source.status === "Active" ? "نشط" : source.status], ["الأجهزة المتصلة", source.max && source.max !== "0" ? (source.active || "0") + " من " + source.max : ""]].forEach(function (r) {
+      if (!r[1]) return;
+      var row = el("div");
+      row.appendChild(el("span", "", r[0])); row.appendChild(el("b", "", r[1]));
+      box.appendChild(row);
+    });
+  }
+  /* The saved date shows at once; the provider's current answer replaces it. */
+  function checkAccount() {
+    showAccount();
+    if (!source.has || source.type === "m3u") return;
+    var asked = source;
+    ask("account").then(function (a) {
+      if (source !== asked) return;
+      ["expires", "status", "active", "max"].forEach(function (k) { source[k] = a[k]; });
+      showAccount();
+    }, function () {});
   }
 
   function kind() { return $("tv-kind-m3u").classList.contains("on") ? "m3u" : "xtream"; }
@@ -302,6 +334,7 @@
     $("tv-form").hidden = !open;
     $("tv-form-msg").hidden = true;
     $("tv-manage").hidden = !source.has;
+    if (open) checkAccount();
     if (!open) $("tv-pass").value = "";
   }
   var saving = false;
@@ -314,7 +347,7 @@
     msg.hidden = false; msg.classList.remove("bad"); msg.textContent = "جارِ التحقق من المزود…";
     ask("save", args).then(function (s) {
       saving = false; source = s;
-      openForm(false);
+      openForm(false); checkAccount();
       openTab("live");
       toast("حُفظ المصدر");
     }, function (e) { saving = false; msg.classList.add("bad"); msg.textContent = e.message; });
@@ -417,7 +450,9 @@
     var b = el("button", "cat"), ico = el("span", "ico", t[1]);
     ico.setAttribute("aria-hidden", "true");
     b.dataset.tab = t[0];
-    b.appendChild(ico); b.appendChild(el("span", "", t[2]));
+    var name = el("span", "", t[2]);
+    if (t[0] === "source") { var note = el("div", "cat-note"); note.hidden = true; name.appendChild(note); }
+    b.appendChild(ico); b.appendChild(name);
     b.addEventListener("click", function () { openTab(t[0]); });
     $("tv-cats").appendChild(b);
   });
@@ -443,5 +478,5 @@
   var saved = Store.get("tv_tab", "main");
   if (saved === "mine") saved = "live"; // the name in 3.0
   if (TABS.some(function (t) { return typeof t !== "string" && t[0] === saved; })) state.tab = saved;
-  ask("status").then(function (s) { source = s; }, function () {}).then(function () { if (Store.get("tv_mode", false)) setMode(true); });
+  ask("status").then(function (s) { source = s; }, function () {}).then(function () { checkAccount(); if (Store.get("tv_mode", false)) setMode(true); });
 })();
