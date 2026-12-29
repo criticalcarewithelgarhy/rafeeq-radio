@@ -1,0 +1,22 @@
+name: Website screenshots
+# Builds the website (radio only) and photographs it in Chrome. Publishes nothing.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 scripts/build-site.py site
+          (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &)
+          sleep 2; mkdir shots
+          shot() { timeout 60 google-chrome --headless=new --no-sandbox --hide-scrollbars --user-data-dir="/tmp/$1" --virtual-time-budget=12000 --window-size="$2" --screenshot="shots/$1.png" "http://localhost:8123/$3"; }
+          shot desktop 1366,768 & shot small 1000,700 & shot phone 500,900 & shot tv 1920,1080 "?tv=1" & wait
+          ls -l shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-shots
+          path: shots

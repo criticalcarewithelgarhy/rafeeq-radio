@@ -969,10 +969,10 @@
     if (c && (c.dataset.cat !== state.cat || state.parent)) catHoverTimer = setTimeout(function () { openCat(c.dataset.cat, false); }, 350);
   });
 
-  /* Directory size on the brand line: a live reminder of how much is out there. */
+  /* Directory size under the name: a live reminder of how much is out there. */
   function showStats() {
     Sources.stats().then(function (st) {
-      if (st && st.stations) $("dir-count").textContent = fmt(st.stations) + T(" محطة في الدليل", " stations in the directory");
+      if (st && st.stations) $("dir-count").textContent = Lang.count(fmt(st.stations), "محطة", "station");
     });
   }
 
