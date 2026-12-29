@@ -34,6 +34,10 @@
         <span class="brand-count" id="dir-count"></span>
       </div>
       <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" aria-label="ابحث عن محطة" autocomplete="off">
+      <div id="mode-switch" class="mode-switch" hidden>
+        <button id="mode-radio" class="on" aria-pressed="true">راديو</button>
+        <button id="mode-tv" aria-pressed="false">تلفزيون</button>
+      </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
         <span id="alarm-badge" class="badge badge-alarm" hidden></span>
@@ -102,6 +106,19 @@
       <p id="empty" class="empty" hidden></p>
     </main>
 
+    <!-- TV channels: Android app only, see js/tv.js -->
+    <section id="tv-view" class="tv-view" aria-label="تلفزيون" hidden>
+      <div id="tv-tabs" class="tv-tabs"></div>
+      <div class="content-head">
+        <button class="back-btn" id="tv-back" aria-label="رجوع" hidden>→</button>
+        <h1 id="tv-title"></h1>
+        <span id="tv-sub" class="muted"></span>
+      </div>
+      <div id="tv-tools" class="tv-tools"></div>
+      <p id="tv-empty" class="empty" role="status" hidden></p>
+      <div id="tv-grid" class="grid"></div>
+    </section>
+
     <footer class="now" id="now">
       <div class="now-art" id="now-art" aria-hidden="true"></div>
       <div class="now-text">
@@ -154,6 +171,34 @@
     </div>
   </div>
 
+  <div id="tv-form" class="add-panel" hidden>
+    <div class="add-box" role="dialog" aria-modal="true" aria-labelledby="tv-form-title">
+      <b id="tv-form-title">مصدر قنواتك</b>
+      <div class="mode-switch tv-kind">
+        <button id="tv-kind-xtream" class="on">Xtream Codes</button>
+        <button id="tv-kind-m3u">رابط M3U</button>
+      </div>
+      <div id="tv-f-xtream">
+        <label for="tv-server">عنوان الخادم</label>
+        <input id="tv-server" type="url" dir="ltr" inputmode="url" placeholder="http://example.com:80" autocomplete="off">
+        <label for="tv-user">اسم المستخدم</label>
+        <input id="tv-user" type="text" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+        <label for="tv-pass">كلمة المرور</label>
+        <input id="tv-pass" type="password" dir="ltr" autocomplete="off">
+      </div>
+      <div id="tv-f-m3u" hidden>
+        <label for="tv-url">رابط القائمة</label>
+        <input id="tv-url" type="url" dir="ltr" inputmode="url" placeholder="http://…" autocomplete="off">
+      </div>
+      <p class="add-note">بيانات مزود القنوات. تبقى على هاتفك مشفّرة، ولا تُرسل إلا للمزود.</p>
+      <p id="tv-form-msg" class="tv-form-msg" role="alert" hidden></p>
+      <div class="add-actions">
+        <button class="act" id="tv-save">حفظ</button>
+        <button class="act" id="tv-cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <audio id="audio" preload="none"></audio>
@@ -171,6 +216,7 @@
   <script src="js/screen.js"></script>
   <script src="js/globe.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/tv.js"></script>
 
   <script>
     if ('serviceWorker' in navigator && !window.RafeeqNative) {

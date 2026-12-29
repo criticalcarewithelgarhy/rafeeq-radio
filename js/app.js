@@ -758,6 +758,7 @@
   function topSearch() {
     var box = $("top-search");
     if (!box.value.trim()) { toast("اكتب اسم المحطة أولاً"); return; }
+    if (window.TvScreen && TvScreen.active()) { box.blur(); TvScreen.search(box.value); return; }
     $("search-input").value = box.value;
     box.blur(); // hides the phone keyboard
     openCat("search", false);
@@ -793,7 +794,8 @@
   }
   /* The Android back gesture. Returns false when the app should go to the background. */
   window.RafeeqBack = function () {
-    if (dismiss()) return true;
+    if (dismiss() || (window.TvScreen && TvScreen.back())) return true;
+    if (window.TvScreen && TvScreen.active()) return false; // radio folders are hidden behind the TV screen
     if (state.parent) { backToFolder(); return true; }
     return false;
   };

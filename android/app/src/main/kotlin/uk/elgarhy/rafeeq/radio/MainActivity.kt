@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Base64
+import android.util.Log
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -31,16 +32,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ObjectInputStream
+import java.util.concurrent.Executors
 
 /** Shows the website's screens from the APK and connects them to [RadioEngine]. */
 class MainActivity : ComponentActivity() {
 
     private companion object {
         const val HOME = "https://appassets.androidplatform.net/"
+        const val LOGO = HOME + "logo?"
     }
 
     private lateinit var web: WebView
     private lateinit var controller: ListenableFuture<MediaController>
+    private val background = Executors.newCachedThreadPool()
     private var engineListener: ((String, JSONObject) -> Unit)? = null
     private var pendingLocation: Pair<String, GeolocationPermissions.Callback>? = null
 
@@ -80,7 +84,7 @@ class MainActivity : ComponentActivity() {
         web.addJavascriptInterface(Bridge(), "RafeeqNative")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(request.url)
+                if (request.url.toString().startsWith(LOGO)) logo(request.url.getQueryParameter("u") ?: "") else loader.shouldInterceptRequest(request.url)
 
             /** Only our own page may run here: it can reach the native player. */
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -116,7 +120,19 @@ class MainActivity : ComponentActivity() {
         web.loadUrl(HOME + "index.html")
     }
 
+    /** Channel logos that only exist on http://, which an https page may not load by itself. */
+    private fun logo(address: String): WebResourceResponse {
+        val none = WebResourceResponse("text/plain", null, 404, "Not found", null, ByteArrayInputStream(ByteArray(0)))
+        if (!address.startsWith("http://")) return none
+        return runCatching {
+            val c = TvSource.open(address, 6_000)
+            val type = c.contentType?.substringBefore(";")?.trim() ?: ""
+            if (c.responseCode == 200 && type.startsWith("image/")) WebResourceResponse(type, null, c.inputStream) else { c.disconnect(); none }
+        }.getOrDefault(none)
+    }
+
     override fun onDestroy() {
+        background.shutdown()
         RadioEngine.get(this).run { if (listener === engineListener) listener = null } // a newer screen may have taken over
         MediaController.releaseFuture(controller)
         web.destroy()
@@ -140,6 +156,17 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun sync() = engine {
             web.evaluateJavascript("window.RafeeqPlayerState&&RafeeqPlayerState(${snapshot()})", null)
         }
+        /** TV lists: the answer arrives through RafeeqTvReply(id, ok, data or message). See [TvSource]. */
+        @JavascriptInterface fun tv(id: Int, action: String, args: String) {
+            background.execute {
+                val (ok, data) = try { true to TvSource.handle(applicationContext, action, JSONObject(args)) }
+                catch (e: TvError) { false to e.message }
+                catch (e: Exception) { Log.w("RafeeqTv", "$action: ${e.javaClass.simpleName}"); false to "حدث خطأ غير متوقع." }
+                val value = if (data is String) JSONObject.quote(data) else data.toString()
+                runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.RafeeqTvReply&&RafeeqTvReply($id,$ok,$value)", null) }
+            }
+        }
+        @JavascriptInterface fun playTv(list: String, index: Int) { val q = JSONArray(list); runOnUiThread { TvActivity.open(this@MainActivity, q, index) } }
         @JavascriptInterface fun share(title: String, text: String) = runOnUiThread {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text)
             startActivity(Intent.createChooser(send, title))

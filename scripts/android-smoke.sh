@@ -2,27 +2,7 @@
 # Runs on the CI emulator: installs the APK over fake version 1 data, uses the main screens,
 # checks that audio plays in the background, and saves screenshots to shots/.
 set -uo pipefail
-APK="$1"; PKG=uk.elgarhy.rafeeq.radio; mkdir -p shots; FAILED=0
-ok()   { echo "ok   $1" | tee -a shots/result.txt; }
-bad()  { echo "FAIL $1" | tee -a shots/result.txt; FAILED=1; }
-shot() { adb exec-out screencap -p > "shots/$1.png"; }
-# tap "text": finds text on the page (WebView content is in the accessibility tree) and taps it
-tap() {
-  for _ in 1 2 3 4; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    xy=$(adb shell cat /sdcard/ui.xml | python3 -c '
-import re,sys
-want=sys.argv[1]
-for n in re.findall(r"<node [^>]*>",sys.stdin.read()):
-  g=lambda k:(re.search(k+r"=\"([^\"]*)\"",n) or [0,""])[1]
-  if any(w in g("text") or w in g("content-desc") for w in want.split("|")):
-    a=list(map(int,re.findall(r"\d+",g("bounds"))))
-    if a[2]>a[0] and a[3]>a[1]: print((a[0]+a[2])//2,(a[1]+a[3])//2); break' "$1")
-    [ -n "$xy" ] && { adb shell input tap $xy; return 0; }
-    sleep 2
-  done
-  bad "could not find: $1"; return 1
-}
+source "$(dirname "$0")/android-lib.sh"
 title() { adb shell dumpsys media_session | grep -A30 "$PKG" | grep -m1 -o "description=[^,]*"; }
 playing() { adb shell dumpsys media_session | grep -A25 "$PKG" | grep -qE "state=(PLAYING|3)|PlaybackState \{state=(PLAYING\(3\)|3)"; }
 wait_playing() { for _ in $(seq 1 15); do playing && return 0; sleep 2; done; return 1; }

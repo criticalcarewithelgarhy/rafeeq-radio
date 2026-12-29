@@ -70,6 +70,7 @@
 | `js/nowplaying.js` | عنوان ما يُبث الآن وأزرار شاشة القفل |
 | `js/screen.js` | مؤقت النوم وإطفاء الشاشة والساعة وحجم الخط |
 | `js/globe.js` | الكرة الأرضية ثلاثية الأبعاد |
+| `js/tv.js` | قسم التلفزيون في تطبيق أندرويد: القنوات المجانية وقنوات المستخدم (`TvSource.kt`) والمشغل (`TvActivity.kt`) |
 | `scripts/build-places.mjs` | يبني `data/places.json` (نقاط الكرة) من دليل Radio Browser |
 | `js/app.js` | الشاشات وأزرار الريموت |
 | `config.xml` | إعدادات تطبيق Tizen وصلاحياته |

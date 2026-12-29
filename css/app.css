@@ -420,4 +420,25 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
   }
 }
 
+/* ---------- TV channels (Android app only) ---------- */
+.mode-switch { display: flex; flex: 0 0 auto; background: var(--card); border-radius: .9rem; padding: 3px; }
+.mode-switch button { flex: 1; min-height: 42px; padding: 0 1.4rem; border: 0; border-radius: .7rem; background: none; color: var(--ink-2); font-size: 1rem; cursor: pointer; }
+.mode-switch button.on { background: var(--gold); color: var(--bg); font-weight: 700; }
+.tv-mode .content, .tv-mode .cats, .tv-mode .menu-btn { display: none !important; }
+.tv-view { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.tv-tabs { display: flex; flex: 0 0 auto; overflow-x: auto; scrollbar-width: none; margin-bottom: .7rem; }
+.tv-tabs::-webkit-scrollbar { display: none; }
+html:not(.tv) .tv-tabs .chip, html:not(.tv) .tv-tools .chip { flex: 0 0 auto; min-height: 44px; margin: 0 0 0 .5rem; padding: 0 1rem; font-size: .95rem; }
+.tv-tabs .chip.on { border-color: var(--gold); color: var(--gold-2); }
+.tv-tools { display: flex; flex-wrap: wrap; flex: 0 0 auto; }
+.tv-tools:not(:empty) { margin-bottom: .7rem; }
+.tv-view .empty { white-space: pre-line; }
+.tv-star { position: absolute; top: 0; left: 0; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-3); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.tv-star.on { color: var(--gold); }
+.st .logo img.wait { width: 1px; height: 1px; opacity: 0; }
+.tv-kind { margin-top: 1rem; background: var(--bg); }
+.tv-form-msg { color: var(--ink-2); margin: .8rem 0 0; }
+.tv-form-msg.bad { color: var(--danger); }
+@media (max-width: 900px) { .top .mode-switch { width: 100%; margin-top: .6rem; } }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
