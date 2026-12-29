@@ -52,7 +52,7 @@ tap "=القائمة"; sleep 1; tap "=ملء الشاشة"; sleep 3; H4=$(tall);
 if [ "$PKG" != uk.elgarhy.rafeeq ]; then
   sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
   tap "=القائمة"; sleep 1; tap "=أخبار"; sleep 1; tap "=أهم الأخبار"; sees "BBC\|فرانس\|سكاي\|DW" && ok "headlines load" || bad "no headlines"; shot 12-news
-  tap "=القائمة"; sleep 1; tap "=كرة القدم"; sleep 1; tap "=الدوري المصري"; sleep 3; tap "=الترتيب"; sees "الأهلي" && ok "football table loads" || bad "no football table"; sleep 3; shot 13-football
+  tap "=القائمة"; sleep 1; tap "=كرة القدم"; sleep 1; tap "=الدوري الإنجليزي"; sleep 3; tap "الدوري الإنجليزي"; sleep 2; shot 12b-title-menu; tap "=الدوري المصري"; sleep 3; tap "=الترتيب"; sees "الأهلي" && ok "football table loads" || bad "no football table"; sleep 3; shot 13-football
 fi
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 exit $FAILED

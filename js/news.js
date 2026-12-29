@@ -52,8 +52,8 @@
   }
 
   /* ---------- frame: a strip of choices and a list ---------- */
-  function tabs(items, chosen, pick, inMenu) { // inMenu: a wide screen shows the same choices in its side menu
-    var strip = el("div", "feed-tabs" + (inMenu ? " in-menu" : ""));
+  function tabs(items, chosen, pick) {
+    var strip = el("div", "feed-tabs");
     items.forEach(function (i) {
       var on = i[0] === chosen, b = el("button", "chip focusable" + (on ? " on" : ""), i[1]);
       b.dataset.tab = i[0];
@@ -64,9 +64,11 @@
     });
     return strip;
   }
-  /* The name of what is open: above the list, and marked in the menu. */
+  /* The name of what is open: above the list, where it opens the side menu, and marked in the menu. */
   function title(id, text, part) {
-    document.getElementById("list-title").textContent = text;
+    var h = document.getElementById("list-title"), b = el("button", "title-btn focusable", text);
+    b.dataset.action = "menu";
+    h.textContent = ""; h.appendChild(b);
     document.getElementById("list-sub").textContent = part;
     Array.prototype.forEach.call(document.querySelectorAll("#feed-cats .cat"), function (b) { b.classList.toggle("active", b.dataset.feed === id); });
   }
@@ -117,7 +119,7 @@
     });
     if (!d.sections[chosen].length) list.appendChild(message(T("لا توجد أخبار الآن.", "No stories right now.")));
     list.appendChild(el("p", "feed-note", T("العناوين من مواقع ناشريها، وتُفتح القصة في موقع الناشر.", "Headlines come from their publishers. Stories open on the publisher’s site.")));
-    fill([tabs(SECTIONS, chosen, function (t) { Store.set("news_tab", t); headlines(d); }, true), list]);
+    fill([list]);
   }
 
   /* ---------- football ---------- */
@@ -185,8 +187,7 @@
     link.href = "https://www.thesportsdb.com/"; link.target = "_blank"; link.rel = "noopener noreferrer";
     note.appendChild(link);
     list.appendChild(note);
-    fill([tabs(d.leagues.map(function (l) { return [l.id, T(l.ar, l.en)]; }), league.id, function (t) { Store.set("fb_league", t); football(d); }, true),
-          tabs([["matches", T("المباريات", "Matches")], ["table", T("الترتيب", "Table")]], view, function (t) { Store.set("fb_view", t); football(d); }), list]);
+    fill([tabs([["matches", T("المباريات", "Matches")], ["table", T("الترتيب", "Table")]], view, function (t) { Store.set("fb_view", t); football(d); }), list]);
     if (target) list.scrollTop = target.offsetTop - list.offsetTop; // start at today, results are above
   }
 
