@@ -50,6 +50,9 @@ class TvActivity : ComponentActivity() {
         private const val TAG = "RafeeqTv"
         private const val RECONNECTS = 4
         private const val START_TIMEOUT = 20_000L
+        private const val FIRST_TIMEOUT = 8_000L
+        /** Live streams without picture markers need the player to find the pictures itself; on normal ones that stops some decoders. */
+        private var unmarked = false // what the last working live stream needed
         /** The list being watched. Kept here because it can be too big for an Intent. */
         private var queue = JSONArray()
         private var index = 0
@@ -73,6 +76,9 @@ class TvActivity : ComponentActivity() {
     private var played = false
     private var reconnects = 0
     private var secondRound = false
+    private var split = false // looking for the pictures ourselves on this try
+    private var bothWays = false
+    private val formats = DefaultExtractorsFactory()
     private var playing = "" // the id the player is on now
     private var token = 0
     private var vod = false
@@ -138,9 +144,6 @@ class TvActivity : ComponentActivity() {
         RadioEngine.get(this).pause()
         val source = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
             .setUserAgent(TvSource.USER_AGENT).setConnectTimeoutMs(12_000).setReadTimeoutMs(15_000)
-        // IPTV streams are often joined mid-picture or lack picture markers; these flags let them start.
-        val formats = DefaultExtractorsFactory().setTsExtractorFlags(
-            DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
         exo = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(source, formats))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
@@ -174,7 +177,7 @@ class TvActivity : ComponentActivity() {
         }
     }
 
-    private fun working() { main.removeCallbacks(slow); played = true; reconnects = 0; message.visibility = View.GONE }
+    private fun working() { main.removeCallbacks(slow); played = true; if (!vod) unmarked = split; reconnects = 0; message.visibility = View.GONE }
 
     private fun play() {
         remember()
@@ -190,6 +193,7 @@ class TvActivity : ComponentActivity() {
         view.setShowFastForwardButton(vod); view.setShowRewindButton(vod)
         view.showController()
         link = 0; played = false; reconnects = 0; secondRound = false
+        split = !vod && unmarked; bothWays = vod
         val urls = channel.optJSONArray("urls")
         if (urls != null && urls.length() > 0) { links = List(urls.length()) { urls.getString(it) }; load(); return }
         thread {
@@ -206,6 +210,9 @@ class TvActivity : ComponentActivity() {
         val player = exo ?: return
         val url = links.getOrNull(link) ?: return
         val item = MediaItem.Builder().setUri(url)
+        // IPTV streams are often joined mid-picture: the first flag lets them start.
+        formats.setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+            (if (split) DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS else 0))
         if (Regex("\\.m3u8?(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(url)) item.setMimeType(MimeTypes.APPLICATION_M3U8)
         if (vod && player.currentPosition > 0 && played) position = player.currentPosition
         player.setMediaItem(item.build(), if (vod) position else C.TIME_UNSET)
@@ -213,7 +220,7 @@ class TvActivity : ComponentActivity() {
         player.prepare()
         player.playWhenReady = true
         main.removeCallbacks(slow)
-        if (!played) main.postDelayed(slow, START_TIMEOUT) // some servers accept the request and then stay silent
+        if (!played) main.postDelayed(slow, if (bothWays) START_TIMEOUT else FIRST_TIMEOUT) // some servers accept the request and then stay silent
     }
 
     /** A link that has worked is retried a few times; one that never started is skipped. */
@@ -226,6 +233,7 @@ class TvActivity : ComponentActivity() {
         main.removeCallbacks(again); main.removeCallbacks(slow)
         if (played && reconnects < RECONNECTS) { reconnects++; main.postDelayed(again, 1500L * reconnects); return }
         remember()
+        if (!bothWays && !played && why == "timeout") { bothWays = true; split = !split; load(); return }
         tries.add("$type: $reason")
         played = false; reconnects = 0
         if (++link < links.size) { load(); return }

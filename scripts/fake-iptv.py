@@ -54,7 +54,10 @@ class Provider(BaseHTTPRequestHandler):
                                      "-c:v", "libx264", "-preset", "ultrafast", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", "-f", "mpegts", "-"], stdout=subprocess.PIPE)
             try:
                 self.send_response(200); self.send_header("Content-Type", "video/mp2t"); self.end_headers()
-                while data := show.stdout.read(4096): self.wfile.write(data)
+                while data := show.stdout.read(188 * 20):
+                    # Channel 103 has no picture markers: they become empty filler of the same length.
+                    if part[3] == "103.ts": data = data.replace(b"\0\0\0\1\x09\xf0", b"\0\0\0\1\x0c\x80")
+                    self.wfile.write(data)
             except OSError: pass
             finally: show.kill(); show.wait(); viewer.release(); LOG.write(f"stop {part[3]}\n")
             return
