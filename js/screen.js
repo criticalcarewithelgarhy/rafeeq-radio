@@ -1,11 +1,37 @@
 /* رفيق · راديو — sleep timer display, screen-off mode, clock and text size.
-   Exposes window.ScreenUI (window.Screen is a browser built-in). Depends on window.Player. */
+   Exposes window.ScreenUI (window.Screen is a browser built-in). Depends on window.Player and window.Store. */
 (function () {
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function hhmm(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+  /* ---------- 12 or 24 hours ---------- */
+  /* The listener's choice; until there is one, whatever the device uses. */
+  function is12h() {
+    var chosen = Store.get("clock12", null);
+    if (chosen !== null) return chosen;
+    try {
+      if (window.RafeeqNative && RafeeqNative.clock24) return !RafeeqNative.clock24();
+      return !!new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12;
+    } catch (e) { return false; }
+  }
+  /* "15:05" becomes "3:05 م", or stays as it is. */
+  function formatTime(time) {
+    if (!is12h()) return time;
+    var p = time.split(":"), h = parseInt(p[0], 10);
+    return (h % 12 || 12) + ":" + p[1] + (h < 12 ? " ص" : " م");
+  }
+  function showClock() {
+    var twelve = is12h();
+    $("clock").textContent = formatTime(hhmm(new Date()));
+    ["12", "24"].forEach(function (n) {
+      var b = $("clock-" + n), on = (n === "12") === twelve;
+      if (b) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+    });
+  }
+  function setClock12(on) { Store.set("clock12", on); showClock(); }
 
   /* ---------- sleep timer ---------- */
   var SLEEP_STEPS = [0, 15, 30, 60, 90, 120, 180], sleepStep = 0, sleepTick;
@@ -40,7 +66,7 @@
     if (!on) return;
     function drift() {
       var c = $("so-clock");
-      c.textContent = hhmm(new Date());
+      c.textContent = formatTime(hhmm(new Date()));
       c.style.top = (10 + Math.random() * 70) + "%";
       c.style.left = (10 + Math.random() * 70) + "%";
     }
@@ -53,7 +79,7 @@
     var lastMinute = -1;
     function clock() {
       var d = new Date(), minute = d.getHours() * 60 + d.getMinutes();
-      $("clock").textContent = hhmm(d);
+      showClock();
       if (minute !== lastMinute) { lastMinute = minute; onMinute(); }
     }
     clock(); setInterval(clock, 10000);
@@ -76,6 +102,7 @@
 
   window.ScreenUI = {
     cycleSleep: cycleSleep, updateSleep: updateSleep, screenOff: screenOff,
+    is12h: is12h, setClock12: setClock12, formatTime: formatTime,
     startClock: startClock, setTextScale: setTextScale, stepTextScale: stepTextScale
   };
 })();

@@ -87,6 +87,14 @@
     pct.id = "font-pct";
     [el("span", "font-name", "حجم الخط"), down, pct, up].forEach(function (n) { font.appendChild(n); });
     tools.appendChild(font);
+    var clock = el("div", "font-ctl");
+    clock.appendChild(el("span", "font-name", "نظام الساعة"));
+    ["12", "24"].forEach(function (n) {
+      var b = el("button", "chip", n);
+      b.id = "clock-" + n; b.dataset.action = "clock-" + n; b.setAttribute("aria-label", n + " ساعة");
+      clock.appendChild(b);
+    });
+    tools.appendChild(clock);
     box.appendChild(tools);
   }
 
@@ -578,8 +586,7 @@
     var info = Prayer.getNext(cityId);
     if (!info) { next.hidden = true; return; }
     /* Format: "العصر ١٥:٣٢ · ٤٥ د" */
-    var parts = info.time.split(":");
-    var timeAr = toArabicNum(parts[0]) + ":" + toArabicNum(parts[1]);
+    var timeAr = toArabicNum(ScreenUI.formatTime(info.time));
     next.textContent = info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
@@ -604,7 +611,7 @@
       if (p.next) {
         row.appendChild(el("span", "pt-left", "بعد " + duration(p.minutes)));
       }
-      row.appendChild(el("span", "pt-time", toArabicNum(p.time)));
+      row.appendChild(el("span", "pt-time", toArabicNum(ScreenUI.formatTime(p.time))));
       box.appendChild(row);
     });
   }
@@ -657,6 +664,10 @@
     if (name === "textsize") Store.set("scale", ScreenUI.stepTextScale(0));
     if (name === "font-down") Store.set("scale", ScreenUI.stepTextScale(-1));
     if (name === "font-up") Store.set("scale", ScreenUI.stepTextScale(1));
+    if (name === "clock-12" || name === "clock-24" || name === "clock-switch") {
+      ScreenUI.setClock12(name === "clock-switch" ? !ScreenUI.is12h() : name === "clock-12");
+      updateAlarmBadge(); updatePrayerDisplay();
+    }
     if (name === "do-search") runSearch();
     if (name === "search-clear") {
       $("search-input").value = "";
@@ -708,8 +719,7 @@
       Alarm.set(timeVal, stVal);
       $("alarm-panel").hidden = true;
       updateAlarmBadge();
-      var parts = timeVal.split(":");
-      toast("\u23F0 \u062a\u0645 \u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u0645\u0646\u0628\u0647 \u0639\u0644\u0649 " + toArabicNum(parts[0]) + ":" + toArabicNum(parts[1]));
+      toast("\u23F0 \u062a\u0645 \u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u0645\u0646\u0628\u0647 \u0639\u0644\u0649 " + toArabicNum(ScreenUI.formatTime(timeVal)));
     }
     if (name === "alarm-cancel") {
       Alarm.cancel();

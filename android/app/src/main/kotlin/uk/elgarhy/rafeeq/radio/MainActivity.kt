@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
             engine { play(s, q) }
         }
         @JavascriptInterface fun prime(station: String) { val s = JSONObject(station); engine { prime(s) } }
+        @JavascriptInterface fun clock24() = android.text.format.DateFormat.is24HourFormat(this@MainActivity)
         @JavascriptInterface fun resume() = engine { resume() }
         @JavascriptInterface fun pause() = engine { pause() }
         @JavascriptInterface fun stop() = engine { stop() }

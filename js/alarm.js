@@ -1,4 +1,4 @@
-/* رفيق · راديو — Alarm. Exposes window.Alarm. Depends on window.Store. */
+/* رفيق · راديو — Alarm. Exposes window.Alarm. Depends on window.Store and window.ScreenUI. */
 (function () {
   "use strict";
 
@@ -39,8 +39,7 @@
       function toAr(n) {
         return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; });
       }
-      var parts = alarm.time.split(":");
-      return "\u23F0 " + toAr(parts[0]) + ":" + toAr(parts[1]);
+      return "\u23F0 " + toAr(ScreenUI.formatTime(alarm.time));
     }
   };
 })();
