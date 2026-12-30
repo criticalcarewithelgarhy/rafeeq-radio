@@ -258,12 +258,11 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .top-search { height: 44px; padding: 0 1rem 0 2.8rem; font-size: 16px; } /* under 16px iPhones zoom in */
   html:not(.tv) .top-tools { width: 100%; flex-wrap: wrap; } /* badges only: takes no height when empty */
   html:not(.tv) .top-tools > * { margin-top: .5rem; }
-  html:not(.tv) .top-tools .prayer-next { order: -1; flex: 0 0 auto; max-width: 100%; margin-right: 0; } /* first and whole: the alarm and sleep timer go around it */
-  html:not(.tv) .top-tools .badge { flex: 0 0 auto; margin-right: .4rem; padding: .35rem .6rem; font-size: .9rem; white-space: nowrap; }
-  html:not(.tv) .top-tools .prayer-next { padding: .35rem .7rem; font-size: .9rem; }
-  html:not(.tv) .pn-city[data-code] { font-size: 0; }
-  html:not(.tv) .pn-city[data-code]::before { content: attr(data-code); font-size: .9rem; }
+  html:not(.tv) .top-tools .prayer-next { order: -1; flex: 0 0 auto; max-width: 100%; margin-right: 0; } /* first and whole */
+  html:not(.tv) .top-tools::before { content: ""; flex: 0 0 100%; } /* the alarm and sleep timer start a line of their own */
+  html:not(.tv) .top-tools .badge { flex: 0 0 auto; margin-right: 0; margin-left: .6rem; padding: .35rem .7rem; white-space: nowrap; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
+  html:not(.tv) .full-screen .top-tools .clock { display: block; order: -1; margin-right: auto; } /* beside the prayer time, only while the phone's own clock is hidden */
   html:not(.tv) .brand-mark { flex: 0 0 auto; }
   html:not(.tv) .menu-btn {
     display: block; flex: 0 0 auto; width: 44px; height: 44px; margin-left: .7rem; padding: 0;

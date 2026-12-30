@@ -43,11 +43,13 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
     const box = () => p.evaluate(() => { const r = document.getElementById("prayer-next").getBoundingClientRect(), t = document.querySelector(".pn-time"); return { right: Math.round(r.right), top: Math.round(r.top), cut: t.scrollWidth > t.clientWidth + 1, wide: document.documentElement.scrollWidth > innerWidth }; });
     await p.evaluate(() => document.querySelector('[data-action="sleep"]').click());
     await shot(p, name); const full = await box();
-    if (name === "alarm-row-small") { // the longest time still leaves room for the alarm beside it
-      const row = await p.evaluate(() => { const t = document.querySelector(".pn-time"), old = t.textContent, s = document.getElementById("sleep-badge"), top = id => Math.round(document.getElementById(id).getBoundingClientRect().top); const now = [top("prayer-next"), top("sleep-badge"), top("alarm-badge")]; t.textContent = " · المغرب ١١:٥٧ م · ١٢ س ٤٣ د"; s.hidden = true; const long = [top("prayer-next"), top("alarm-badge")]; return { now, long }; });
-      await shot(p, "alarm-row-long"); await p.evaluate(() => { document.getElementById("sleep-badge").hidden = false; });
-      console.log("alarm beside the prayer time:", JSON.stringify(row), row.long[0] === row.long[1] ? "ok" : (failed = 1, "FAIL second line"));
-    }
+    const row = await p.evaluate(() => {
+      const r = id => document.getElementById(id).getBoundingClientRect(), hid = getComputedStyle(document.getElementById("clock")).display === "none";
+      document.body.classList.add("full-screen"); const clock = r("clock"), pn = r("prayer-next"), a = r("alarm-badge"), s = r("sleep-badge");
+      return { hid, clock: clock.width > 0 && clock.left >= 0 && clock.bottom <= a.top + 1, own: a.top >= pn.bottom && s.top === a.top };
+    });
+    await shot(p, name + "-full"); await p.evaluate(() => document.body.classList.remove("full-screen"));
+    console.log(name, "lines:", JSON.stringify(row), row.hid && row.clock && row.own ? "ok" : (failed = 1, "FAIL lines"));
     await p.evaluate(() => { document.getElementById("alarm-badge").hidden = document.getElementById("sleep-badge").hidden = true; });
     const alone = await box(); console.log(name, JSON.stringify(full), full.right === alone.right && full.top === alone.top && !full.wide && !full.cut ? "ok does not move" : (failed = 1, "FAIL moved"));
   }),

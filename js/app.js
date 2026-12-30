@@ -69,6 +69,7 @@
   var appFullScreen = !!(window.RafeeqNative && RafeeqNative.fullScreen);
   function setAppFullScreen(on) {
     Store.set("fullscreen", on);
+    document.body.classList.toggle("full-screen", on); // the phone's own clock is hidden now, so ours shows
     RafeeqNative.fullScreen(on);
     $("btn-fullscreen").classList.toggle("on", on);
     $("btn-fullscreen").setAttribute("aria-pressed", String(on));
@@ -727,9 +728,7 @@
     /* Format: "دبي · العصر ١٥:٣٢ · ٤٥ د". The city is there so that a wrong one is noticed. */
     var timeAr = ScreenUI.formatTime(info.time);
     next.textContent = "";
-    var city = el("span", "pn-city", Prayer.getCityName(cityId)), code = Prayer.getCityCode(cityId);
-    if (code) city.setAttribute("data-code", code); // phones show this instead of the name
-    next.appendChild(city);
+    next.appendChild(el("span", "pn-city", Prayer.getCityName(cityId))); // gives way first when the line is full
     next.appendChild(el("span", "pn-time", " \u00B7 " + info.name + " " + timeAr + " \u00B7 " + duration(info.minutes)));
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
@@ -904,6 +903,7 @@
     if (!e.target.closest("#prayer-times, #prayer-next")) $("prayer-times").hidden = true; // tap outside closes it
     if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
   });
+  document.addEventListener("fullscreenchange", function () { document.body.classList.toggle("full-screen", !!document.fullscreenElement); });
   document.addEventListener("mouseover", function (e) {
     var t = e.target.closest(".st, .cat, .focusable");
     if (t && t !== Nav.current() && t.tagName !== "INPUT") Nav.focus(t);
