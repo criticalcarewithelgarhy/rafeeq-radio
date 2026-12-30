@@ -159,6 +159,7 @@
   /* ---------- phone menu ---------- */
   function setMenu(open) {
     document.body.classList.toggle("menu-open", open);
+    if (open) document.querySelector(".cats").scrollTop = 0; // it opens with radio, TV, news and football in view, not where it was left
     $("menu-shade").hidden = !open;
     $("btn-menu").setAttribute("aria-expanded", String(open));
   }
