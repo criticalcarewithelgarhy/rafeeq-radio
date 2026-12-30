@@ -91,10 +91,13 @@ before && wait_log "adhan plays" 1 20 && ok "adhan plays with the app closed" ||
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; shot 54-adhan-notification
 tap "=Stop"; wait_log "adhan stopped" 1 5 && ok "adhan stops from the notification" || bad "adhan does not stop"
 adb shell cmd statusbar collapse
-adb shell cmd audio set-ringer-mode VIBRATE >/dev/null 2>&1; sleep 1; before
+ringer() { adb shell dumpsys audio | grep -m1 -i "mode (external)" | tr -d '\r'; }
+echo "set-ringer-mode says: $(adb shell cmd audio set-ringer-mode VIBRATE 2>&1 | head -1)"; sleep 1
+ringer | grep -q VIBRATE || { adb shell cmd media_session volume --stream 2 --set 0 >/dev/null 2>&1; sleep 1; } # older phones: ring volume zero
+echo "ringer: $(ringer)"; ringer | grep -q VIBRATE && ok "phone is on vibrate" || bad "could not put the phone on vibrate"; before
 wait_log "adhan [a-z]* as a notification" 1 20 && ok "phone on vibrate: only a notification" || bad "phone on vibrate: no notification"
 [ "$(logs "adhan plays")" = 1 ] && ok "and no sound" || bad "adhan heard on vibrate"
-adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1; adb shell am start -n $MAIN >/dev/null; sleep 3
+adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1; ringer | grep -q NORMAL || adb shell cmd media_session volume --stream 2 --set 5 >/dev/null 2>&1; echo "ringer: $(ringer)"; adb shell am start -n $MAIN >/dev/null; sleep 3
 before && wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
 
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
