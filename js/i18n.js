@@ -21,7 +21,7 @@
     /* Puts the English texts of index.html in place. */
     apply: function () {
       if (!en) return;
-      document.title = "Rafeeq · Radio";
+      document.title = "Rafeeq";
       [["data-en", null], ["data-en-label", "aria-label"], ["data-en-placeholder", "placeholder"], ["data-en-title", "title"]].forEach(function (p) {
         Array.prototype.forEach.call(document.querySelectorAll("[" + p[0] + "]"), function (n) {
           if (p[1]) n.setAttribute(p[1], n.getAttribute(p[0])); else n.textContent = n.getAttribute(p[0]);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the website: the radio only. Leaves out the TV screens and the native player, which belong to
-the Android app. With --app: the screens of the store app, which keeps the native player.
+"""Makes the website: radio, TV, news and football. Leaves out the native player and the form for a private
+TV source, which belong to the Android app. With --app: the screens of the store app: radio only, with the native player.
 Usage: scripts/build-site.py [--app] <empty output folder>"""
 import pathlib, re, shutil, sys
 
@@ -9,7 +9,7 @@ app = sys.argv[1] == "--app"
 if out.exists() and any(out.iterdir()): sys.exit(f"{out} is not empty")
 out.mkdir(parents=True, exist_ok=True)
 for folder in ("assets", "css", "data", "js"):
-    shutil.copytree(root / folder, out / folder, ignore=shutil.ignore_patterns("tv.js", *(["news.js"] if app else ["player-native.js"])))
+    shutil.copytree(root / folder, out / folder, ignore=shutil.ignore_patterns(*(["tv.js", "tv-web.js", "move.js", "news.js"] if app else ["player-native.js"])))
 for name in ("manifest.json", "config.xml"): shutil.copy2(root / name, out / name)
 
 
@@ -20,22 +20,20 @@ def cut(text, pattern, what):
 
 
 html = (root / "index.html").read_text()
-html = cut(html, r"^ *<button id=\"mode-tv\"[^\n]*\n", "TV button")
-html = cut(html, r"^ *<div id=\"tv-cats\"[^\n]*\n", "TV menu")
-html = cut(html, r"^ *<!-- TV channels: Android app only.*?</section>\n", "TV screen")
 html = cut(html, r"^  <div id=\"tv-form\".*?^  </div>\n", "TV source form")
-html = cut(html, r"^ *<script src=\"js/tv\.js\"></script>\n", "tv.js")
 if app:  # Google Play has extra rules for apps with news
+    html = cut(html, r"^ *<!-- TV channels.*?</section>\n", "TV screen")
+    html = cut(html, r"^ *<div id=\"tv-cats\"[^\n]*\n", "TV menu")
+    for name in ("tv-web", "tv", "move"): html = cut(html, rf"^ *<script src=\"js/{name}\.js\"></script>\n", name + ".js")
     html = cut(html, r"^ *<!-- Parts of the app -->\n.*?<div id=\"feed-cats\"[^\n]*\n", "radio/news switch")
     html = cut(html, r"^ *<!-- Headlines and football.*?<div id=\"feed-view\"[^\n]*\n", "news screen")
     html = cut(html, r"^ *<script src=\"js/news\.js\"></script>\n", "news.js")
 else: html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
-if re.search(r'id="(tv-|mode-tv)|js/tv\.js', html) or app and re.search(r'id="(mode|feed)-|js/news\.js', html): sys.exit("parts left in index.html that do not belong there")
+if 'id="tv-form' in html or app and re.search(r'id="(mode|feed|tv)-|js/(news|tv|tv-web|move)\.js', html): sys.exit("parts left in index.html that do not belong there")
 if app:
     (out / "index.html").write_text(html)
     sys.exit()  # no caches in the app, so no versions and no service worker
-sw = cut((root / "sw.js").read_text(), r"^ *'/js/tv\.js',\n", "tv.js in sw.js")
-sw = re.sub(r"^ *'/js/player-native\.js',\n", "", sw, flags=re.M)
+sw = cut((root / "sw.js").read_text(), r"^ *'/js/player-native\.js',\n", "player-native.js in sw.js")
 # Cloudflare keeps styles and scripts for hours. The version in each address makes sure that a new page
 # never gets old ones; it is the number of the cache in sw.js, so raise that for every release.
 version = re.search(r"rafeeq-v(\d+)", sw).group(1)

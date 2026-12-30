@@ -1,10 +1,11 @@
-const CACHE = 'rafeeq-v39';
+const CACHE = 'rafeeq-v40';
 const STATIC = [
   '/',
   '/index.html',
   '/manifest.json',
   '/css/app.css',
   '/css/app-ltr.css',
+  '/js/move.js',
   '/js/i18n.js',
   '/js/countries-en.js',
   '/js/stations-seed.js',
@@ -15,12 +16,14 @@ const STATIC = [
   '/js/player-native.js',
   '/js/nav.js',
   '/js/prayer.js',
+  '/js/qibla.js',
   '/js/alarm.js',
   '/js/nowplaying.js',
   '/js/screen.js',
   '/js/globe.js',
   '/js/news.js',
   '/js/app.js',
+  '/js/tv-web.js',
   '/js/tv.js',
   '/assets/icon.png'
 ];

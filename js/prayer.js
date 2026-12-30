@@ -171,9 +171,28 @@
     var near = null, best = 60;
     CITIES.forEach(function (c) { var d = distanceKm(place, c); if (d < best) { best = d; near = c; } });
     place.near = near ? near.id : "";
-    place.name = "موقعي" + (near ? " (" + near.name + ")" : "");
     return place;
   }
+
+  /* Names the place after the nearest town in data/cities.json. The position is not sent anywhere. */
+  function nameTown(place) {
+    return fetch("data/cities.json").then(function (r) { return r.json(); }).then(function (towns) {
+      var best = 80, at = null;
+      towns.forEach(function (t) {
+        if (Math.abs(t[0] - place.lat) > 1) return;
+        var d = distanceKm(place, { lat: t[0], lng: t[1] });
+        if (d < best) { best = d; at = t; }
+      });
+      place.town = at ? at[4] || at[3] : ""; place.townEn = at ? at[3] : ""; place.cc = at ? at[2] : "";
+      return place;
+    }).catch(function () { return place; });
+  }
+
+  /* Country of each time zone we have news for. */
+  var ZONES = { "Africa/Cairo": "EG", "Asia/Riyadh": "SA", "Asia/Dubai": "AE", "Asia/Kuwait": "KW", "Asia/Amman": "JO", "Asia/Beirut": "LB", "Asia/Damascus": "SY", "Asia/Baghdad": "IQ",
+    "Asia/Qatar": "QA", "Asia/Bahrain": "BH", "Asia/Muscat": "OM", "Asia/Aden": "YE", "Africa/Tripoli": "LY", "Africa/Tunis": "TN", "Africa/Algiers": "DZ", "Africa/Casablanca": "MA",
+    "Africa/Khartoum": "SD", "Africa/Mogadishu": "SO", "Africa/Nouakchott": "MR", "Asia/Hebron": "PS", "Asia/Gaza": "PS", "Europe/London": "GB", "Europe/Paris": "FR", "Europe/Berlin": "DE",
+    "Europe/Istanbul": "TR", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Detroit": "US", "America/Phoenix": "US" };
 
   function findCity(id) {
     if (id === "geo") return Store.get("prayer_geo", null);
@@ -185,8 +204,9 @@
 
   function cityName(city) {
     if (city.id !== "geo") return T(city.name, city.en);
+    if (city.town) return T(city.town, city.townEn);
     var near = city.near && findCity(city.near);
-    return T(city.name, "My location" + (near ? " (" + near.en + ")" : ""));
+    return near ? T(near.name, near.en) : T("موقعي", "My location");
   }
 
   /* HH:MM string to total minutes */
@@ -254,16 +274,36 @@
       Store.set("prayer_city", id);
     },
 
+    place: function () { return findCity(this.currentCityId()); },
+
+    /* The country of the chosen city, or else of the device's time zone. "" when unknown. */
+    country: function () {
+      var city = this.place(), zone = "";
+      if (city && city.cc) return city.cc;
+      if (city && city.id === "casablanca") return "MA";
+      if (city) zone = city.zone;
+      else try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+      return ZONES[zone] || "";
+    },
+
+    /* A position saved by an older version has no town yet. */
+    refreshTown: function () {
+      var p = this.place();
+      if (!p || p.id !== "geo" || p.cc != null) return Promise.resolve(false);
+      return nameTown(p).then(function () { if (p.cc == null) return false; Store.set("prayer_geo", p); return true; });
+    },
+
     canLocate: function () { return !!navigator.geolocation && window.isSecureContext !== false; },
 
     /* Asks for the device's position (the browser shows its permission prompt) and uses it. */
     locate: function () {
       return new Promise(function (resolve, reject) {
         navigator.geolocation.getCurrentPosition(function (pos) {
-          var place = placeFromPosition(pos.coords.latitude, pos.coords.longitude);
-          Store.set("prayer_geo", place);
-          Store.set("prayer_city", "geo");
-          resolve(place);
+          nameTown(placeFromPosition(pos.coords.latitude, pos.coords.longitude)).then(function (place) {
+            Store.set("prayer_geo", place);
+            Store.set("prayer_city", "geo");
+            resolve(place);
+          });
         }, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
       });
     }

@@ -497,7 +497,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 .feed-cats, .tv-mode .feed-cats { display: none; }
 .feed-mode .feed-cats { display: block; }
 
-/* ---------- TV channels (Android app only) ---------- */
+/* ---------- TV channels ---------- */
 .tv-view { grid-area: content; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 html:not(.tv) .tv-tools .chip { flex: 0 0 auto; min-height: 44px; margin: 0 0 0 .4rem; padding: 0 .9rem; font-size: .95rem; }
 #tv-manage { margin: 1rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
@@ -522,3 +522,35 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 .tv-form-msg.bad { color: var(--danger); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* The website's TV player */
+.tvp { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: #000; color: #fff; }
+.tvp video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tvp video.zoom { object-fit: cover; }
+.tvp-bar { position: absolute; left: 0; right: 0; display: flex; align-items: center; padding: .8rem max(.8rem, env(safe-area-inset-left, 0px)); transition: opacity .25s; }
+.tvp-top { top: 0; padding-top: calc(.8rem + env(safe-area-inset-top, 0px)); background: linear-gradient(rgba(0,0,0,.75), rgba(0,0,0,0)); }
+.tvp-low { bottom: 0; justify-content: center; padding-bottom: calc(.8rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.75)); }
+.tvp-name { flex: 1; min-width: 0; margin: 0 .8rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.15rem; font-weight: 700; text-align: right; }
+.tvp-btn { flex: 0 0 auto; min-width: 48px; height: 48px; margin: 0 .25rem; padding: 0 .8rem; border: 1px solid rgba(255,255,255,.25); border-radius: 1rem; background: rgba(20,26,44,.8); color: #fff; font-size: 1.15rem; cursor: pointer; }
+.tvp-btn:focus-visible { outline: 3px solid var(--gold); }
+.tvp-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 88%; max-width: 26rem; padding: 1rem; border-radius: 1rem; background: rgba(13,18,32,.85); text-align: center; line-height: 1.8; }
+.tvp-msg .tvp-btn { margin: .8rem .25rem 0; font-size: 1rem; }
+.tvp.quiet { cursor: none; }
+.tvp.quiet .tvp-bar { opacity: 0; pointer-events: none; }
+
+/* ---------- Qibla finder ---------- */
+.qibla { padding-top: 6vh; }
+.qibla .add-box { text-align: center; }
+.qibla-city, .qibla-text { margin: .4rem 0 0; line-height: 1.7; }
+.qibla-city { color: var(--teal); }
+.qibla-wrap { position: relative; width: 15rem; height: 15rem; margin: 1.6rem auto 1rem; border: 2px solid var(--line); border-radius: 50%; background: var(--card); }
+.qibla-wrap.right { border-color: var(--teal); box-shadow: 0 0 0 .35rem rgba(79,183,168,.25); }
+.qibla-top { position: absolute; top: -1.5rem; left: 0; right: 0; color: var(--gold); line-height: 1; }
+.qibla-dial { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transition: transform .15s linear; }
+.qibla-wind, .qibla-needle { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.qibla-wind i { display: block; padding-top: .5rem; font-style: normal; color: var(--ink-3); }
+.qibla-wind.north i { color: var(--danger); font-weight: 700; }
+.qibla-needle::before { content: ""; position: absolute; bottom: 50%; left: 50%; width: 6px; height: 4rem; margin-left: -3px; border-radius: 3px; background: var(--teal); }
+.qibla-needle i { display: block; padding-top: 1.7rem; font-style: normal; font-size: 1.6rem; line-height: 1; }
+.qibla .add-note { min-height: 3.2em; }
+.qibla-tools { justify-content: center; margin-top: .8rem; }

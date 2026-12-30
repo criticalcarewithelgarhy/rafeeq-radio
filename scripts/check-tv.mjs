@@ -1,0 +1,39 @@
+/* For CI: plays free channels on the built website in real Chrome, and takes pictures of the new screens.
+   Usage: node scripts/check-tv.mjs <address> <folder for pictures>   (needs puppeteer-core) */
+import puppeteer from "puppeteer-core";
+const [base, out] = process.argv.slice(2), sleep = ms => new Promise(r => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+let failed = 0;
+async function page(w, h, ls = {}, hash = "") {
+  const c = await browser.createBrowserContext(), p = await c.newPage();
+  await p.setViewport({ width: w, height: h, hasTouch: w < 900 });
+  p.on("pageerror", e => { failed = 1; console.log("FAIL script error:", e.message); });
+  await p.evaluateOnNewDocument(ls => { for (const k in ls) if (localStorage.getItem("rafeeq.radio." + k) === null) localStorage.setItem("rafeeq.radio." + k, JSON.stringify(ls[k])); }, ls);
+  await p.goto(base + "/" + hash, { waitUntil: "domcontentloaded" });
+  await sleep(4000);
+  return p;
+}
+const shot = (p, name) => p.screenshot({ path: `${out}/${name}.png` });
+/* Plays every nth channel of an open list; true for the ones with a picture. */
+async function play(tab, from, count, every) {
+  const p = await page(1000, 700, { tv_tab: tab }, "#tv"), res = [];
+  for (let i = from; i < from + count; i++) {
+    const name = await p.evaluate(n => { const c = document.querySelectorAll("#tv-grid .st:not(.more)")[n]; if (!c) return null; c.click(); return c.getAttribute("aria-label"); }, i * every);
+    if (name === null) break;
+    let ok = false;
+    for (let t = 0; t < 32 && !ok; t++) { await sleep(500); ok = await p.evaluate(() => { const v = document.querySelector(".tvp video"); return v.currentTime > 0.3 && v.videoWidth > 0 || (document.querySelector(".tvp-msg button") ? null : false); }); if (ok === null) break; }
+    res.push([name, !!ok]);
+    if (ok && res.filter(r => r[1]).length === 1) await shot(p, `tv-playing-${tab}-${from}`);
+    await p.evaluate(() => document.querySelector(".tvp-top button").click()); await sleep(200);
+  }
+  return res;
+}
+const cairo = { prayer_city: "cairo" };
+const [a, b, c, d] = await Promise.all([play("main", 0, 7, 1), play("main", 7, 7, 1), play("more", 0, 7, 4), play("more", 7, 7, 4),
+  (async () => { const p = await page(500, 900, {}, "#tv"); await shot(p, "tv-phone"); await p.click("#btn-menu"); await sleep(500); await shot(p, "tv-menu"); })(),
+  (async () => { const p = await page(1366, 768, { lang: "en" }, "#tv"); await shot(p, "tv-desktop-en"); })(),
+  (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
+for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]]]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
+if (![...a, ...b].filter(r => r[1]).length) { failed = 1; console.log("FAIL no channel plays"); }
+await browser.close();
+process.exit(failed);

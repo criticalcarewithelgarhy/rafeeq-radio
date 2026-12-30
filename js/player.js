@@ -101,6 +101,7 @@
   }
 
   window.Player = {
+    hls: loadHlsLib, // also for js/tv-web.js
     on: function (fn) { listeners.push(fn); },
     current: function () { return current; },
     isPlaying: function () { return !!current && !audio.paused; },

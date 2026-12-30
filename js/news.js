@@ -106,15 +106,24 @@
     title(chosen, SECTIONS.filter(function (s) { return s[0] === chosen; })[0][1], T("آخر الأخبار", "Headlines"));
     list.appendChild(chosen === "sport" ? radioButton(T("▶ استمع إلى إذاعات الرياضة", "▶ Listen to sports radio"), "sport")
                                         : radioButton(T("▶ استمع إلى إذاعات الأخبار", "▶ Listen to news radio"), "news"));
-    d.sections[chosen].forEach(function (i) {
-      if (!/^https?:\/\//.test(i.u)) return;
+    /* The visitor's own country comes first. */
+    var cc = chosen === "top" ? Prayer.country() : "", local = d.local && d.local[cc] || [], seen = {};
+    if (local.length) {
+      list.appendChild(el("div", "feed-day", T("أخبار " + (window.RAFEEQ_COUNTRIES_AR || {})[cc], "News: " + (window.RAFEEQ_COUNTRIES_EN || {})[cc])));
+      local.forEach(story);
+      list.appendChild(el("div", "feed-day", T("أهم الأخبار", "Top stories")));
+    }
+    d.sections[chosen].forEach(story);
+    function story(i) {
+      if (!/^https?:\/\//.test(i.u) || seen[i.u]) return;
+      seen[i.u] = 1;
       var a = el("a", "feed-item focusable");
       a.href = i.u; a.target = "_blank"; a.rel = "noopener noreferrer";
       var h = el("b", "", i.h); h.dir = "auto";
       a.appendChild(h);
       a.appendChild(el("span", "", Lang.digits(i.s) + " · " + ago(i.t)));
       list.appendChild(a);
-    });
+    }
     if (!d.sections[chosen].length) list.appendChild(message(T("لا توجد أخبار الآن.", "No stories right now.")));
     list.appendChild(el("p", "feed-note", T("العناوين من مواقع ناشريها، وتُفتح القصة في موقع الناشر.", "Headlines come from their publishers. Stories open on the publisher’s site.")));
     fill([tabs(SECTIONS, chosen, function (t) { Store.set("news_tab", t); headlines(d); }, true), list]);

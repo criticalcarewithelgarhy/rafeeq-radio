@@ -1,9 +1,10 @@
-/* رفيق · تلفزيون — Android app only: TV channel lists, favorites, search and the private source form.
-   Playback is a native full-screen player and all lists come through window.RafeeqNative, so
-   provider addresses and logins never reach this page. Does nothing in a browser or on TV. */
+/* رفيق · تلفزيون — TV channel lists, favorites and search, and in the Android app the private source form.
+   Lists and playback come through window.RafeeqNative in the app, so provider addresses and logins never
+   reach this page, and through window.TvWeb (js/tv-web.js) on the website, which has the free channels only:
+   providers answer phones but not our server, and a secure page may not open their addresses. */
 (function () {
   "use strict";
-  var native = window.RafeeqNative;
+  var web = !window.RafeeqNative && window.TvWeb, native = web || window.RafeeqNative;
   if (!native || !native.tv) return;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -14,6 +15,7 @@
               T("محفوظات", "Saved"), ["fav", "★", T("المفضلة", "Favorites")], ["recent", "↺", T("شاهدتها مؤخراً", "Recently watched")]];
   /* id, name, one and many (English), counted word (Arabic) */
   var KINDS = [["live", T("مباشر", "Live"), "channel", "channels", "قناة"], ["movie", T("أفلام", "Movies"), "movie", "movies", "فيلم"], ["series", T("مسلسلات", "Series"), "series", "series", "مسلسل"]];
+  if (web) TABS.splice(0, 5); // no private source
   /* items: what is on screen. kind: the open shelf of "mine". token: marks the current screen, so late answers are dropped. */
   var state = { on: false, tab: "main", kind: "live", items: [], query: "", token: 0 };
   var stack = [], tokens = 0; // stack: the screens under this one, put back as they were
@@ -98,7 +100,7 @@
     img.onload = function () { box.textContent = ""; box.style.background = "#fff"; img.className = ""; box.appendChild(img); };
     img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
     img.className = "wait"; // in the page but unseen: lazy images do not load outside it
-    img.src = /^http:/.test(c.logo) ? "/logo?u=" + encodeURIComponent(c.logo) : c.logo;
+    img.src = web ? c.logo.replace(/^http:/, "https:") : /^http:/.test(c.logo) ? "/logo?u=" + encodeURIComponent(c.logo) : c.logo;
     box.appendChild(img);
   }
 
@@ -316,6 +318,7 @@
   }
   /* The saved date shows at once; the provider's current answer replaces it. */
   function checkAccount() {
+    if (web) return;
     showAccount();
     if (!source.has || source.type === "m3u") return;
     var asked = source;
@@ -436,7 +439,7 @@
     /* The Android back gesture. Returns false when there is nothing to go back from. */
     back: function () {
       if (!state.on) return false;
-      if (!$("tv-form").hidden) { openForm(false); return true; }
+      if (!web && !$("tv-form").hidden) { openForm(false); return true; }
       if (stack.length) { pop(); return true; }
       if (state.query) { openTab(state.tab); return true; }
       return false;
@@ -460,23 +463,27 @@
   $("mode-tv").addEventListener("click", function () { setMode(true); });
   ["mode-headlines", "mode-football"].forEach(function (id) { $(id).addEventListener("click", function () { setMode(false); }); });
   $("tv-back").addEventListener("click", function () { TvScreen.back(); });
-  $("tv-kind-xtream").addEventListener("click", function () { setKind("xtream"); });
-  $("tv-kind-m3u").addEventListener("click", function () { setKind("m3u"); });
-  $("tv-save").addEventListener("click", saveForm);
-  /* The keyboard covers the save button: its own key goes to the next box, then saves. */
-  $("tv-form").addEventListener("keydown", function (e) {
-    if (e.keyCode !== 13 || e.target.tagName !== "INPUT") return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.target.id === "tv-server") $("tv-user").focus();
-    else if (e.target.id === "tv-user") $("tv-pass").focus();
-    else { e.target.blur(); saveForm(); }
-  });
-  $("tv-refresh").addEventListener("click", function () { openForm(false); openMine(isKind(state.tab) ? state.tab : "live", true); });
-  $("tv-remove").addEventListener("click", removeSource);
-  $("tv-cancel").addEventListener("click", function () { openForm(false); });
+  if (!web) wireForm();
+  function wireForm() {
+    $("tv-kind-xtream").addEventListener("click", function () { setKind("xtream"); });
+    $("tv-kind-m3u").addEventListener("click", function () { setKind("m3u"); });
+    $("tv-save").addEventListener("click", saveForm);
+    /* The keyboard covers the save button: its own key goes to the next box, then saves. */
+    $("tv-form").addEventListener("keydown", function (e) {
+      if (e.keyCode !== 13 || e.target.tagName !== "INPUT") return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.target.id === "tv-server") $("tv-user").focus();
+      else if (e.target.id === "tv-user") $("tv-pass").focus();
+      else { e.target.blur(); saveForm(); }
+    });
+    $("tv-refresh").addEventListener("click", function () { openForm(false); openMine(isKind(state.tab) ? state.tab : "live", true); });
+    $("tv-remove").addEventListener("click", removeSource);
+    $("tv-cancel").addEventListener("click", function () { openForm(false); });
+  }
 
+  var hash = window.RafeeqLink || ""; // direct links: #tv opens this part, the others open theirs
   var saved = Store.get("tv_tab", "main");
   if (saved === "mine") saved = "live"; // the name in 3.0
   if (TABS.some(function (t) { return typeof t !== "string" && t[0] === saved; })) state.tab = saved;
-  ask("status").then(function (s) { source = s; }, function () {}).then(function () { checkAccount(); if (Store.get("tv_mode", false)) setMode(true); });
+  ask("status").then(function (s) { source = s; }, function () {}).then(function () { checkAccount(); if (Store.get("tv_mode", false) && !/^#(s=|headlines$|football$)/.test(hash) || hash === "#tv") setMode(true); });
 })();

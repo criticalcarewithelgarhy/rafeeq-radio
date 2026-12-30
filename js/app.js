@@ -88,7 +88,7 @@
     });
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
-    [["add-open", T("＋ إضافة محطة", "＋ Add a station")], ["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["alarm-toggle", T("المنبه", "Alarm")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
+    [["add-open", T("＋ إضافة محطة", "＋ Add a station")], ["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["alarm-toggle", T("المنبه", "Alarm")], ["qibla", T("القبلة", "Qibla")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
       if (t[0] === "fullscreen" && !document.fullscreenEnabled && !appFullScreen) return;
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];
@@ -711,9 +711,9 @@
     btn.hidden = true;
     var info = Prayer.getNext(cityId);
     if (!info) { next.hidden = true; return; }
-    /* Format: "العصر ١٥:٣٢ · ٤٥ د" */
+    /* Format: "دبي · العصر ١٥:٣٢ · ٤٥ د". The city is there so that a wrong one is noticed. */
     var timeAr = ScreenUI.formatTime(info.time);
-    next.textContent = info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
+    next.textContent = Prayer.getCityName(cityId) + " \u00B7 " + info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
 
@@ -748,7 +748,7 @@
     (geo ? [geo] : []).concat(Prayer.CITIES).forEach(function (c) {
       var opt = document.createElement("option");
       opt.value = c.id;
-      opt.textContent = Prayer.getCityName(c.id);
+      opt.textContent = (c.id === "geo" ? "📍 " : "") + Prayer.getCityName(c.id);
       sel.appendChild(opt);
     });
     $("btn-locate").hidden = isTvLayout || !Prayer.canLocate();
@@ -872,6 +872,7 @@
         if (cityId) $("prayer-city").value = cityId;
       }
     }
+    if (name === "qibla") { $("prayer-times").hidden = $("prayer-panel").hidden = $("alarm-panel").hidden = true; Qibla.open(); }
     if (name === "prayer-locate") locatePrayer();
     if (name === "prayer-close") {
       var selCity = $("prayer-city").value;
@@ -926,6 +927,7 @@
   function dismiss() {
     if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return true; }
     if (document.body.classList.contains("menu-open")) { setMenu(false); return true; }
+    if (Qibla.close()) return true;
     var open = ["add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
     open.forEach(function (id) { $(id).hidden = true; });
     return open.length > 0;
@@ -1047,6 +1049,8 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) updateAlarmBadge(); }); // it may have rung meanwhile
   updateAlarmBadge();
   updatePrayerDisplay();
+  window.addEventListener("rafeeq-city", updatePrayerDisplay); // chosen in the Qibla finder
+  Prayer.refreshTown().then(function (named) { if (named) updatePrayerDisplay(); });
   ScreenUI.startClock(function () { Alarm.check(fireAlarm); updatePrayerDisplay(); });
   var last = Sources.local(Store.lastStation());
   if (last) {

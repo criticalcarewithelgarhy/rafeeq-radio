@@ -34,6 +34,22 @@ NEWS = {
     },
 }
 PER_FEED, PER_SECTION, MAX_DAYS = 20, 40, 14
+# News of the reader's own country: stories from every feed above and these, told by the words in the headline.
+WIDE = {"ar": [("sky", SKY + "/middle-east.xml"), ("un", UN + "ar/news/region/africa/feed/rss.xml")], "en": [("bbc", BBC + "news/world/africa/rss.xml"), ("bbc", BBC + "news/world/europe/rss.xml")]}
+WHOLE = {"en": {"GB": [("bbc", BBC + "news/uk/rss.xml")], "US": [("bbc", BBC + "news/world/us_and_canada/rss.xml")]}}  # all of it is about that country
+PER_COUNTRY, COUNTRY_DAYS = 8, 4
+COUNTRIES = {  # Arabic, English. Arabic words are written without "the" and their endings, see about()
+    "EG": ("مصر,قاهرة,إسكندرية,السيسي,سيناء", "Egypt,Egyptian,Egyptians,Cairo,Alexandria,Sisi"), "SA": ("سعودي,الرياض,جدة", "Saudi,Riyadh,Jeddah"),
+    "AE": ("إمارات,دبي,أبوظبي,أبو ظبي,شارقة,عبدالله بن زايد,محمد بن زايد", "UAE,Emirates,Emirati,Dubai,Abu Dhabi"), "KW": ("كويت", "Kuwait,Kuwaiti"), "QA": ("قطر,دوحة", "Qatar,Qatari,Doha"),
+    "BH": ("بحرين,منامة", "Bahrain,Bahraini,Manama"), "OM": ("سلطنة عمان,سلطنة عُمان,عُمان,مسقط", "Oman,Omani,Muscat"), "JO": ("أردن,عمّان", "Jordan,Jordanian,Amman"),
+    "LB": ("لبنان,بيروت", "Lebanon,Lebanese,Beirut"), "SY": ("سوري,سوريا,دمشق,حلب", "Syria,Syrian,Syrians,Damascus,Aleppo"),
+    "IQ": ("عراق,بغداد,كردستان العراق", "Iraq,Iraqi,Baghdad"), "PS": ("فلسطين,غزة,القدس,الضفة الغربية", "Palestine,Palestinian,Palestinians,Gaza,West Bank"),
+    "YE": ("يمن,صنعاء,حوثي", "Yemen,Yemeni,Sanaa,Houthi,Houthis"), "LY": ("ليبيا,ليبي,بنغازي", "Libya,Libyan,Benghazi"), "TN": ("تونس", "Tunisia,Tunisian,Tunis"),
+    "DZ": ("الجزائر,جزائري", "Algeria,Algerian,Algiers"), "MA": ("المغرب,مغربي,الرباط", "Morocco,Moroccan,Rabat,Casablanca"), "SD": ("سودان,خرطوم,دارفور", "Sudan,Sudanese,Khartoum,Darfur"),
+    "MR": ("موريتانيا,موريتاني,نواكشوط", "Mauritania,Mauritanian,Nouakchott"), "SO": ("صومال,مقديشو", "Somalia,Somali,Mogadishu"), "GB": ("بريطانيا,بريطاني,لندن", "UK,Britain,British,England,London,Scotland,Wales"),
+    "US": ("ترامب,الولايات المتحدة,نيويورك", "Trump,New York,White House"), "FR": ("فرنسا,فرنسي,باريس,ماكرون", "France,French,Paris,Macron"), "DE": ("ألمانيا,ألماني,برلين", "Germany,German,Germans,Berlin"),
+    "TR": ("تركيا,تركي,أنقرة,إسطنبول,أردوغان", "Turkey,Turkish,Ankara,Istanbul,Erdogan")}
+NOT = {"SD": "جنوب السودان|South Sudan", "MA": "صلاة المغرب|أذان المغرب", "JO": "Michael Jordan|Jordan Henderson"}
 
 
 def download(url):
@@ -90,20 +106,42 @@ def write(path, data):
     os.replace(tmp, path)  # readers never see half a file
 
 
+def about(country, lang):
+    """A pattern for headlines about a country. Whole words only: مصرع is not مصر."""
+    words = "|".join(map(re.escape, COUNTRIES[country][lang == "en"].split(",")))
+    if lang == "en": return re.compile(rf"\b(?:{words})\b")
+    return re.compile(f"(?<![\u0621-\u0652])[وف]?(?:ال|[بلك]|بال|لل|كال)?(?:{words})(?:ة|ي|ية|ين|يين|يون|يات)?(?![\u0621-\u0652])")
+
+
+def local(stories, lang, whole):
+    """The newest few for each country."""
+    out = {}
+    for c in COUNTRIES:
+        told, skip = about(c, lang), re.compile(NOT.get(c, "(?!)"))
+        mine = merge(whole.get(c, []) + [i for i in stories if told.search(i["h"]) and not skip.search(i["h"])])
+        mine = [i for i in mine if NOW - i["t"] < COUNTRY_DAYS * 86400][:PER_COUNTRY]
+        if mine: out[c] = mine
+    return out
+
+
 def news(out):
+    before = {lang: read(out / f"news-{lang}.json") for lang in NEWS}
     def get(job):
         lang, section, key, url = job
         name = NAMES[key][lang == "en"]
-        try: return sorted(parse_feed(download(url), name), key=lambda i: -i["t"])[:PER_FEED]
+        try: return sorted(parse_feed(download(url), name), key=lambda i: -i["t"])
         except Exception as e:
             print("news:", lang, section, name, "failed:", e, file=sys.stderr)
-            return [i for i in read(out / f"news-{lang}.json").get("sections", {}).get(section, []) if i["s"] == name]  # keep the last ones
+            old = before[lang]
+            return [i for i in old.get("sections", {}).get(section, []) + old.get("local", {}).get(section, []) if i["s"] == name]  # keep the last ones
     jobs = [(lang, section, key, url) for lang in NEWS for section in NEWS[lang] for key, url in NEWS[lang][section]]
+    jobs += [(lang, "", key, url) for lang in WIDE for key, url in WIDE[lang]] + [(lang, c, key, url) for lang in WHOLE for c in WHOLE[lang] for key, url in WHOLE[lang][c]]
     with ThreadPoolExecutor(8) as pool: results = list(pool.map(get, jobs))
     for lang in NEWS:
-        sections = {s: merge([i for job, r in zip(jobs, results) if job[:2] == (lang, s) for i in r]) for s in NEWS[lang]}
-        write(out / f"news-{lang}.json", {"t": NOW, "sections": sections})
-        print(lang, {s: len(v) for s, v in sections.items()})
+        sections = {s: merge([i for job, r in zip(jobs, results) if job[:2] == (lang, s) for i in r[:PER_FEED]]) for s in NEWS[lang]}
+        near = local([i for job, r in zip(jobs, results) if job[0] == lang for i in r], lang, {c: [i for job, r in zip(jobs, results) if job[:2] == (lang, c) for i in r] for c in WHOLE.get(lang, {})})
+        write(out / f"news-{lang}.json", {"t": NOW, "sections": sections, "local": near})
+        print(lang, {s: len(v) for s, v in sections.items()}, {c: len(v) for c, v in near.items()})
 
 
 # ---------- football ----------

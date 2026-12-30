@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>رفيق · راديو</title>
+  <title>رفيق</title>
+  <script src="js/move.js"></script>
   <script src="js/i18n.js"></script>
   <script>
     /* TV mode on Samsung/LG TVs (or ?tv=1 on a computer to preview it); otherwise computer or phone layout. */
@@ -69,6 +70,7 @@
         <div id="pt-list"></div>
         <div class="pt-foot">
           <button class="chip focusable" data-action="prayer-toggle" data-en="Change city">تغيير المدينة</button>
+          <button class="chip focusable" data-action="qibla" data-en="Qibla">القبلة</button>
           <button class="chip focusable" data-action="prayer-times" data-en="Close">إغلاق</button>
         </div>
       </div>
@@ -124,7 +126,7 @@
       <p id="empty" class="empty" hidden></p>
     </main>
 
-    <!-- TV channels: Android app only, see js/tv.js -->
+    <!-- TV channels, see js/tv.js -->
     <section id="tv-view" class="tv-view" aria-label="تلفزيون" data-en-label="TV" hidden>
       <div class="content-head">
         <button class="back-btn" id="tv-back" aria-label="رجوع" data-en-label="Back" data-en="←" hidden>→</button>
@@ -235,12 +237,14 @@
   <script src="js/player-native.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/prayer.js"></script>
+  <script src="js/qibla.js"></script>
   <script src="js/alarm.js"></script>
   <script src="js/nowplaying.js"></script>
   <script src="js/screen.js"></script>
   <script src="js/globe.js"></script>
   <script src="js/news.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/tv-web.js"></script>
   <script src="js/tv.js"></script>
 
   <script>
