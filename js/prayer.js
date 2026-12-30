@@ -215,6 +215,9 @@
     return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
   }
 
+  var HIJRI = [T("المحرم", "Muharram"), T("صفر", "Safar"), T("ربيع الأول", "Rabi I"), T("ربيع الآخر", "Rabi II"), T("جمادى الأولى", "Jumada I"), T("جمادى الآخرة", "Jumada II"),
+    T("رجب", "Rajab"), T("شعبان", "Shaban"), T("رمضان", "Ramadan"), T("شوال", "Shawwal"), T("ذو القعدة", "Dhul Qadah"), T("ذو الحجة", "Dhul Hijjah")];
+
   window.Prayer = {
     CITIES: CITIES,
     NAMES: NAMES,
@@ -245,9 +248,11 @@
     /* "١٠ رجب ١٤٤٨ هـ", by the Umm al-Qura calendar; shift = days for countries that began the month earlier or later. */
     hijri: function (date, shift) {
       try {
-        var f = new Intl.DateTimeFormat(T("ar-EG", "en-GB") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" });
+        var f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric" }), p = {};
         if (f.resolvedOptions().calendar.indexOf("islamic") !== 0) return "";
-        return f.format(new Date(date.getFullYear(), date.getMonth(), date.getDate() + (shift || 0), 12));
+        f.formatToParts(new Date(date.getFullYear(), date.getMonth(), date.getDate() + (shift || 0), 12)).forEach(function (x) { p[x.type] = parseInt(x.value, 10); });
+        // Only numbers from the browser: Android's has no names for these months and writes "July 1448 BC".
+        return p.day && HIJRI[p.month - 1] && p.year ? Lang.digits(p.day) + " " + HIJRI[p.month - 1] + " " + Lang.digits(p.year) + T(" هـ", " AH") : "";
       } catch (e) { return ""; }
     },
 

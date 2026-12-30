@@ -84,7 +84,7 @@ before() { # jumps to ten seconds before the next adhan
 }
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
 tap "=Menu"; sleep 1; menu_end; tap "=Prayer city"; sleep 2; shot 52-city; tap "=OK"; sleep 2
-tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan
+tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan; sees "[0-9]* \(Rajab\|Shaban\|Ramadan\|Shawwal\|Dhul Qadah\|Dhul Hijjah\|Muharram\|Safar\|Rabi I\|Rabi II\|Jumada I\|Jumada II\) 14[0-9]* AH" && ok "Hijri date" || bad "wrong Hijri date"
 adb logcat -d -s RafeeqAlarm:I | grep -q "adhan set for" && ok "adhan handed to the phone" || bad "adhan not handed to the phone"
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 1
 before && wait_log "adhan plays" 1 20 && ok "adhan plays with the app closed" || bad "no adhan"
