@@ -13,6 +13,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
@@ -22,10 +23,11 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /**
  * The adhan. js/adhan.js works out the times of the coming weeks and hands them over at every start:
- * { city, calls: [[time in ms, "fajr", 1 = with sound], …] }. The next one is set as an exact alarm, but not
+ * { city, calls: [[time in ms, "fajr", 1 = with sound], …], voice: { day, fajr } }, a voice being a file of the site or "own". The next one is set as an exact alarm, but not
  * as an alarm clock: that would keep the alarm sign in the status bar all day.
  */
 object Adhan {
@@ -47,6 +49,35 @@ object Adhan {
     private fun next(context: Context, now: Long): JSONArray? {
         val done = Alarms.prefs(context).getLong("adhanDone", 0).takeIf { it <= now + 60_000 } ?: 0 // the clock may have been set back
         return calls(context).firstOrNull { it.getLong(0) > done && it.getLong(0) > now - LATE_MS }
+    }
+
+    /** The listener's own recording, for "fajr" or for the other prayers ("day"). */
+    fun own(context: Context, kind: String) = File(context.filesDir, "adhan-own-${if (kind == "fajr") "fajr" else "day"}")
+
+    /** The chosen recording. One that is missing or broken must not cost the adhan: then the first one is heard. */
+    fun open(context: Context, player: MediaPlayer, kind: String, wanted: String?) {
+        val asset = { path: String -> context.assets.openFd("www/$path").use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }; player.prepare() }
+        val voice = wanted ?: plan(context).optJSONObject("voice")?.optString(kind) ?: ""
+        val ready = voice.isNotEmpty() && runCatching {
+            if (voice == "own") own(context, kind).inputStream().use { player.setDataSource(it.fd); player.prepare() } else asset(voice)
+        }.onFailure { Log.w(Alarms.TAG, "adhan voice $voice: $it"); player.reset() }.isSuccess
+        if (ready) Log.i(Alarms.TAG, "adhan voice $voice")
+        else { player.setAudioAttributes(AdhanService.SOUND); asset(if (kind == "fajr") "data/adhan-fajr.mp3" else "data/adhan.mp3") }
+    }
+
+    /** Copies a sound file from the phone. Returns null, or what is wrong with it. */
+    fun keep(context: Context, kind: String, from: Uri): String? {
+        val part = File(context.filesDir, "adhan-part")
+        try {
+            context.contentResolver.openInputStream(from)!!.use { input -> part.outputStream().use { out ->
+                val buffer = ByteArray(65536); var size = 0L
+                while (true) { val n = input.read(buffer); if (n < 0) break; size += n; if (size > 40_000_000) return "long"; out.write(buffer, 0, n) }
+            } }
+            val player = MediaPlayer()
+            val length = try { part.inputStream().use { player.setDataSource(it.fd); player.prepare() }; player.duration } finally { player.release() }
+            if (length > 10 * 60_000) return "long"
+            return if (part.renameTo(own(context, kind))) null else "bad"
+        } catch (e: Exception) { Log.w(Alarms.TAG, "own adhan: $e"); return "bad" } finally { part.delete() }
     }
 
     fun schedule(context: Context) {
@@ -78,7 +109,7 @@ object Adhan {
     }
 
     /** With [sound] the adhan itself is heard, so the notification makes none. */
-    fun note(context: Context, prayer: String, sound: Boolean): Notification {
+    fun note(context: Context, prayer: String, sound: Boolean, trying: Boolean = false): Notification {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(QUIET, Lang.t("الأذان", "Adhan"), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
@@ -92,7 +123,7 @@ object Adhan {
         val open = PendingIntent.getActivity(context, 5, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(context, if (sound) QUIET else NOTE)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(Lang.t("حان وقت صلاة $name", "Time for $name")).setContentText(text)
+            .setContentTitle(if (trying) Lang.t("سماع الأذان", "Hearing the adhan") else Lang.t("حان وقت صلاة $name", "Time for $name")).setContentText(if (trying) "" else text)
             .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(open).setAutoCancel(!sound).setOngoing(sound).setTimeoutAfter(30 * 60_000L)
             .apply {
@@ -106,13 +137,13 @@ object Adhan {
 class AdhanService : Service() {
     companion object {
         const val STOP = "stop"
+        val SOUND: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
         @Volatile var playing = false; private set
     }
 
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
     private val lost = AudioManager.OnAudioFocusChangeListener { if (it < 0) stopSelf() } // a phone call, or the alarm
-    private val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
     override fun onBind(intent: Intent?) = null
 
@@ -120,18 +151,19 @@ class AdhanService : Service() {
         if (intent == null || intent.action == STOP) { stopSelf(); return START_NOT_STICKY }
         Lang.load(this)
         val prayer = intent.getStringExtra("prayer") ?: ""
-        ServiceCompat.startForeground(this, Adhan.NOTE_ID, Adhan.note(this, prayer, true), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+        val trying = intent.getStringExtra("voice")
+        ServiceCompat.startForeground(this, Adhan.NOTE_ID, Adhan.note(this, prayer, true, trying != null), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
         playing = true
         takeFocus()
         player?.release()
         player = runCatching {
             MediaPlayer().apply {
-                setAudioAttributes(sound)
+                setAudioAttributes(SOUND)
                 setWakeMode(this@AdhanService, PowerManager.PARTIAL_WAKE_LOCK)
-                assets.openFd(if (prayer == "fajr") "www/data/adhan-fajr.mp3" else "www/data/adhan.mp3").use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+                Adhan.open(this@AdhanService, this, if (prayer == "fajr") "fajr" else "day", trying)
                 setOnCompletionListener { Log.i(Alarms.TAG, "adhan finished"); stopSelf() }
                 setOnErrorListener { _, _, _ -> stopSelf(); true }
-                prepare(); start()
+                start()
             }
         }.onSuccess { Log.i(Alarms.TAG, "adhan plays") }.onFailure { Log.w(Alarms.TAG, "adhan failed: $it"); stopSelf() }.getOrNull()
         return START_NOT_STICKY
@@ -141,7 +173,7 @@ class AdhanService : Service() {
     private fun takeFocus() {
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
         if (Build.VERSION.SDK_INT >= 26) {
-            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(sound).setOnAudioFocusChangeListener(lost).build().also { audio.requestAudioFocus(it) }
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(SOUND).setOnAudioFocusChangeListener(lost).build().also { audio.requestAudioFocus(it) }
         } else audio.requestAudioFocus(lost, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
     }
 

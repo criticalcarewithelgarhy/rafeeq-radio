@@ -1,4 +1,10 @@
-adhan.mp3: "The Adhan - Muslim Call to Prayer", recited by Aaqib Azeez, uploaded by Atcovi. CC0.
-https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
-adhan-fajr.mp3: Fajr adhan by Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0). Changes: sound only, start and end cut, loudness evened.
-https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0   CC0: https://creativecommons.org/publicdomain/zero/1.0
+All recordings made mono and evened in loudness.
+
+adhan.mp3: Aaqib Azeez, uploaded by Atcovi. CC0. https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+adhan-makkah.mp3: Makkah: recorded by 3omar Faruq, 25 February 2012. CC BY 3.0. https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm Changes: sound only, start and end cut, low noise removed, loudness evened.
+adhan-madinah.mp3: Madinah: shared by ejaz215 on Freesound. CC BY 3.0. https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg Changes: loudness evened.
+adhan-klcc.mp3: Kuala Lumpur: recorded by Bryce Fegley. CC0. https://archive.org/details/AzanZhurMasjidKlcc
+adhan-mirza.mp3: Ahmedabad: Moazzambeg Mirza, 7 September 2013. Public domain. https://archive.org/details/IshaAzanByMoazzambegMirza07092013
+adhan-asim.mp3: Asim Javed, 17 May 2024. CC0. https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed
+adhan-fajr.mp3: Fajr: Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0. https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malmö_Mosque_-_19_August_2012.webm Changes: sound only, start and end cut, loudness evened.

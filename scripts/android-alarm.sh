@@ -85,9 +85,11 @@ before() { # jumps to ten seconds before the next adhan
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
 tap "=Menu"; sleep 1; menu_end; tap "=Prayer city"; sleep 2; shot 52-city; tap "=OK"; sleep 2
 tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan; sees "[0-9]* \(Rajab\|Shaban\|Ramadan\|Shawwal\|Dhul Qadah\|Dhul Hijjah\|Muharram\|Safar\|Rabi I\|Rabi II\|Jumada I\|Jumada II\) 14[0-9]* AH" && ok "Hijri date" || bad "wrong Hijri date"
+tap "=Adhan voice"; sleep 2; shot 53b-voices; tap "Makkah"; sleep 1; shot 53c-makkah; tap "=OK"; sleep 1
 adb logcat -d -s RafeeqAlarm:I | grep -q "adhan set for" && ok "adhan handed to the phone" || bad "adhan not handed to the phone"
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 1
 before && wait_log "adhan plays" 1 20 && ok "adhan plays with the app closed" || bad "no adhan"
+[ "$(logs "adhan voice data/adhan-makkah.mp3")" = 1 ] && ok "in the chosen voice" || bad "not the chosen voice"
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; shot 54-adhan-notification
 tap "=Stop"; wait_log "adhan stopped" 1 5 && ok "adhan stops from the notification" || bad "adhan does not stop"
 adb shell cmd statusbar collapse
@@ -98,7 +100,13 @@ echo "ringer: $(ringer)"; ringer | grep -q VIBRATE && ok "phone is on vibrate" |
 wait_log "adhan [a-z]* as a notification" 1 20 && ok "phone on vibrate: only a notification" || bad "phone on vibrate: no notification"
 [ "$(logs "adhan plays")" = 1 ] && ok "and no sound" || bad "adhan heard on vibrate"
 adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1; ringer | grep -q NORMAL || adb shell cmd media_session volume --stream 2 --set 5 >/dev/null 2>&1; echo "ringer: $(ringer)"; adb shell am start -n $MAIN >/dev/null; sleep 3
-before && wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
+# A recording of one's own, from the phone's files.
+adb push data/adhan.mp3 /sdcard/Download/myadhan.mp3 >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/myadhan.mp3 >/dev/null; sleep 2
+sees 'text="Adhan voice' || { tap "Fajr|Dhuhr|Asr|Maghrib|Isha"; sleep 2; }
+tap "=Adhan voice"; sleep 2; adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "Adhan from your phone"; sleep 5; shot 55-picker; tap "myadhan"; sleep 4; shot 56-own
+sees "From your phone" && ok "own file taken" || bad "own file not taken"; tap "=OK"; sleep 1
+before && wait_log "adhan voice own" 1 20 && ok "adhan from the own file" || bad "own file not used"
+wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
 
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 

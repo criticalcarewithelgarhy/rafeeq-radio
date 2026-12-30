@@ -69,17 +69,24 @@
       <div id="prayer-times" class="prayer-times" role="dialog" aria-labelledby="pt-title" hidden>
         <div class="pt-head"><b id="pt-title"></b><span id="pt-date"></span><span id="pt-hijri" class="pt-hijri"></span></div>
         <div id="pt-list"></div>
-        <p class="pt-note"><span id="pt-note"></span> <button class="pt-credit focusable" data-action="adhan-credits" data-en="About the recordings">عن التسجيلات</button></p>
-        <p id="pt-credits" class="pt-note" hidden><span data-en="Adhan: Aaqib Azeez (CC0). Fajr: Besim Azemi, Islamic Center Malmö (CC BY 3.0, shortened). Both from Wikimedia Commons.">الأذان: عاقب عزيز (CC0). الفجر: بسيم عظيمي، المركز الإسلامي في مالمو (CC BY 3.0، مختصر). كلاهما من ويكيميديا كومنز.</span></p>
+        <p class="pt-note"><span id="pt-note"></span></p>
         <div class="pt-foot">
           <button class="chip focusable" id="adhan-all" data-action="adhan-all"></button>
-          <button class="chip focusable" data-action="adhan-try" data-en="Hear the adhan">سماع الأذان</button>
+          <button class="chip focusable" data-action="adhan-voices" data-en="Adhan voice">صوت المؤذن</button>
         </div>
         <div class="pt-foot">
           <button class="chip focusable" data-action="prayer-toggle" data-en="Change city">تغيير المدينة</button>
           <button class="chip focusable" data-action="qibla" data-en="Qibla">القبلة</button>
           <button class="chip focusable" data-action="prayer-times" data-en="Close">إغلاق</button>
         </div>
+      </div>
+      <div id="voice-panel" class="prayer-times" role="dialog" aria-labelledby="voice-title" hidden>
+        <div class="pt-head"><b id="voice-title" data-en="Adhan voice">صوت المؤذن</b></div>
+        <div id="voice-list"></div>
+        <p class="pt-note" id="voice-note" data-en="▶ to listen, the name to choose. Recordings from Wikimedia Commons and the Internet Archive, shared by their owners.">▶ للاستماع، والاسم للاختيار. التسجيلات من ويكيميديا كومنز وأرشيف الإنترنت، أتاحها أصحابها للجميع.</p>
+        <p class="pt-note"><button class="pt-credit focusable" data-action="adhan-credits" data-en="Sources and licences">المصادر والتراخيص</button></p>
+        <p class="pt-note voice-credits" id="voice-credits" dir="ltr" hidden></p>
+        <div class="pt-foot"><button class="chip focusable" data-action="adhan-voices-close" data-en="OK">حسناً</button></div>
       </div>
       <div id="prayer-panel" class="prayer-panel" hidden>
         <button class="chip focusable" id="btn-locate" data-action="prayer-locate" data-en="📍 My location">📍 موقعي</button>

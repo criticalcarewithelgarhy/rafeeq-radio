@@ -7,6 +7,35 @@
   var KEYS = ["fajr", "duhr", "asr", "maghrib", "isha"], DAYS = 90, LATE_MS = 3 * 60000;
   var native = window.RafeeqNative && RafeeqNative.setAdhan ? RafeeqNative : null;
   var checked = Date.now(), audio = null, after = null, listeners = null;
+  /* The recordings, the first of each being the one at the start. Sources and licences: data/adhan-credits.txt. */
+  var VOICES = {
+    day: [
+      { id: "aaqib", file: "data/adhan.mp3", name: T("عاقب عزيز", "Aaqib Azeez"), from: T("قصير، دقيقة ونصف", "Short, a minute and a half"),
+        credit: "Aaqib Azeez, uploaded by Atcovi. CC0. commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3" },
+      { id: "makkah", file: "data/adhan-makkah.mp3", name: T("الحرم المكي", "Makkah, the Grand Mosque"), from: T("مكة المكرمة، المغرب، ٢٠١٢", "Maghrib, 2012"),
+        credit: "Makkah: recorded by 3omar Faruq, 25 February 2012. CC BY 3.0. commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm Changes: sound only, start and end cut, low noise removed, loudness evened." },
+      { id: "madinah", file: "data/adhan-madinah.mp3", name: T("المسجد النبوي", "Madinah, the Prophet’s Mosque"), from: T("المدينة المنورة", "Saudi Arabia"),
+        credit: "Madinah: shared by ejaz215 on Freesound. CC BY 3.0. commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg Changes: loudness evened." },
+      { id: "klcc", file: "data/adhan-klcc.mp3", name: T("كوالالمبور", "Kuala Lumpur"), from: T("مسجد KLCC، ماليزيا", "KLCC mosque, Malaysia"),
+        credit: "Kuala Lumpur: recorded by Bryce Fegley. CC0. archive.org/details/AzanZhurMasjidKlcc" },
+      { id: "mirza", file: "data/adhan-mirza.mp3", name: T("معظم ميرزا", "Moazzam Mirza"), from: T("أحمد آباد، الهند", "Ahmedabad, India"),
+        credit: "Ahmedabad: Moazzambeg Mirza, 7 September 2013. Public domain. archive.org/details/IshaAzanByMoazzambegMirza07092013" },
+      { id: "asim", file: "data/adhan-asim.mp3", name: T("عاصم جاويد", "Asim Javed"), from: T("أذان الجمعة، ٢٠٢٤", "Friday prayer, 2024"),
+        credit: "Asim Javed, 17 May 2024. CC0. archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed" }
+    ],
+    fajr: [
+      { id: "malmo", file: "data/adhan-fajr.mp3", name: T("بسيم عظيمي", "Besim Azemi"), from: T("مالمو، السويد", "Malmö, Sweden"),
+        credit: "Fajr: Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0. commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malmö_Mosque_-_19_August_2012.webm Changes: sound only, start and end cut, loudness evened." }
+    ]
+  };
+  var OWN = "own"; // a file from the phone, in the Android app
+
+  function voice(kind) {
+    var id = (Store.get("adhan_voice", null) || {})[kind];
+    return id === OWN && ownName(kind) || VOICES[kind].some(function (v) { return v.id === id; }) ? id : VOICES[kind][0].id;
+  }
+  function ownName(kind) { return native && (Store.get("adhan_own", null) || {})[kind] || ""; }
+  function file(kind, id) { return id === OWN ? OWN : VOICES[kind].filter(function (v) { return v.id === id; })[0].file; }
 
   function modes() { return Store.get("adhan", null) || {}; }
 
@@ -27,13 +56,14 @@
   }
 
   /* Plays on this page. What was playing waits, and goes on afterwards. */
-  function play(key, resume) {
+  function play(key, resume, id) {
+    var kind = key === "fajr" ? "fajr" : "day";
     stop();
     var film = document.querySelector(".tvp video"), radio = Player.isPlaying(), tv = film && !film.paused;
     if (radio) Player.pause();
     if (tv) film.pause();
     after = function () { if (resume && radio) Player.resume(); if (resume && tv && document.contains(film)) film.play(); };
-    audio = new Audio(key === "fajr" ? "data/adhan-fajr.mp3" : "data/adhan.mp3");
+    audio = new Audio(file(kind, id || voice(kind)));
     audio.onended = audio.onerror = stop;
     var p = audio.play();
     if (p && p.catch) p.catch(stop); // the browser wants a touch on the page first
@@ -60,7 +90,32 @@
     /* Hands the times to the phone: at every start and after every change. ask = may open permission pages. */
     sync: function (ask) {
       if (!native) return {};
-      try { return JSON.parse(native.setAdhan(JSON.stringify({ city: Prayer.getCityName(Prayer.currentCityId()), calls: plan(DAYS) }), !!ask)) || {}; } catch (e) { return {}; }
+      try { return JSON.parse(native.setAdhan(JSON.stringify({ city: Prayer.getCityName(Prayer.currentCityId()), calls: plan(DAYS), voice: { day: file("day", voice("day")), fajr: file("fajr", voice("fajr")) } }), !!ask)) || {}; } catch (e) { return {}; }
+    },
+
+    /* kind: "day" or "fajr". */
+    voices: function (kind) {
+      var own = ownName(kind);
+      return VOICES[kind].concat(own ? [{ id: OWN, name: own, from: T("من هاتفك", "From your phone") }] : []);
+    },
+    voice: voice,
+    choose: function (kind, id) {
+      var all = Store.get("adhan_voice", null) || {};
+      all[kind] = id; Store.set("adhan_voice", all);
+      return this.sync(false);
+    },
+    canPick: !!(native && native.pickAdhan),
+    pick: function (kind) { native.pickAdhan(kind); },
+    picked: function (kind, name) {
+      var all = Store.get("adhan_own", null) || {};
+      all[kind] = name || T("ملف صوتي", "Sound file"); Store.set("adhan_own", all);
+      this.choose(kind, OWN);
+    },
+    /* Plays one of them. The phone plays its own files itself. */
+    hear: function (kind, id) {
+      if (id !== OWN) { play(kind === "fajr" ? "fajr" : "duhr", true, id); return; }
+      stop();
+      native.hearAdhan(kind, OWN);
     },
 
     play: play,

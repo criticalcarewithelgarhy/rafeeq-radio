@@ -782,6 +782,44 @@
       : key ? Prayer.NAMES[key] + ": " + (on === "note" ? T("إشعار فقط", "notification only") : T("أذان", "adhan")) : T("الأذان مفعّل لكل الصلوات", "Adhan on for all prayers"));
   }
 
+  /* ---------- the voice of the adhan ---------- */
+  var choosing = false, heard = "", hearing = 0; // "day aaqib" while it is played for choosing
+  function hearVoice(kind, id) {
+    var same = heard === kind + " " + id && Adhan.playing();
+    clearInterval(hearing);
+    if (Adhan.playing()) Adhan.stop();
+    heard = "";
+    if (!same) {
+      choosing = true; Adhan.hear(kind, id); choosing = false;
+      heard = kind + " " + id;
+      // The phone does not say when its own file has ended. It needs a moment to start.
+      if (id === "own") { var t = 0; hearing = setInterval(function () { if (++t > 3 && !Adhan.playing()) { clearInterval(hearing); heard = ""; renderVoices(); } }, 1000); }
+    }
+    renderVoices();
+  }
+  function renderVoices() {
+    var box = $("voice-list"), a = document.activeElement, held = a && box.contains(a) ? [a.dataset.action, a.dataset.kind, a.dataset.id].join() : "";
+    function button(cls, action, kind, id) {
+      var b = el("button", cls + " focusable");
+      b.dataset.action = action; b.dataset.kind = kind; b.dataset.id = id;
+      return b;
+    }
+    box.textContent = "";
+    ["day", "fajr"].forEach(function (kind) {
+      box.appendChild(el("h3", "voice-head", kind === "fajr" ? T("أذان الفجر", "Fajr") : T("باقي الصلوات", "Other prayers")));
+      Adhan.voices(kind).forEach(function (v) {
+        var row = el("div", "voice-row"), on = Adhan.voice(kind) === v.id, now = heard === kind + " " + v.id;
+        var pick = button("voice-pick" + (on ? " on" : ""), "adhan-choose", kind, v.id), play = button("chip voice-play", "adhan-hear", kind, v.id);
+        pick.setAttribute("aria-pressed", on);
+        pick.appendChild(el("b", "", v.name)); pick.appendChild(el("span", "", v.from));
+        play.textContent = now ? "■" : "▶"; play.setAttribute("aria-label", (now ? T("إيقاف ", "Stop ") : T("استماع: ", "Listen: ")) + v.name);
+        row.appendChild(pick); row.appendChild(play); box.appendChild(row);
+      });
+      if (Adhan.canPick) { var own = button("chip voice-own", "adhan-pick", kind, ""); own.textContent = T("+ أذان من ملفات هاتفك", "+ Adhan from your phone’s files"); box.appendChild(own); }
+    });
+    if (held) [].forEach.call(box.querySelectorAll("button"), function (b) { if ([b.dataset.action, b.dataset.kind, b.dataset.id].join() === held) b.focus(); });
+  }
+
   function renderPrayerTimes() {
     var day = Prayer.getDay(Prayer.currentCityId()), box = $("pt-list");
     if (!day) { $("prayer-times").hidden = true; return; }
@@ -920,9 +958,16 @@
     }
     if (name === "adhan-turn") { var res = Adhan.turn(source.dataset.key); renderPrayerTimes(); adhanToast(res, source.dataset.key); }
     if (name === "adhan-all") { var all = Adhan.set("", Adhan.any() ? "" : "sound"); renderPrayerTimes(); adhanToast(all, ""); }
-    if (name === "adhan-try") { if (Adhan.playing()) Adhan.stop(); else Adhan.play("duhr", true); }
+    if (name === "adhan-voices") { $("prayer-times").hidden = true; $("voice-panel").hidden = false; renderVoices(); $("voice-list").querySelector(".voice-pick.on").focus(); }
+    if (name === "adhan-voices-close") { if (Adhan.playing()) Adhan.stop(); $("voice-panel").hidden = true; $("prayer-times").hidden = false; renderPrayerTimes(); }
+    if (name === "adhan-choose") { Adhan.choose(source.dataset.kind, source.dataset.id); renderVoices(); }
+    if (name === "adhan-hear") hearVoice(source.dataset.kind, source.dataset.id);
+    if (name === "adhan-credits") {
+      $("voice-credits").hidden = !$("voice-credits").hidden;
+      $("voice-credits").textContent = ["day", "fajr"].map(function (kind) { return Adhan.voices(kind).filter(function (v) { return v.credit; }).map(function (v) { return v.credit; }).join("\n"); }).join("\n") + "\nCC BY 3.0: creativecommons.org/licenses/by/3.0";
+    }
+    if (name === "adhan-pick") Adhan.pick(source.dataset.kind);
     if (name === "adhan-stop") Adhan.stop();
-    if (name === "adhan-credits") $("pt-credits").hidden = !$("pt-credits").hidden;
     if (name === "alarm-day") {
       var day = +source.dataset.day, had = alarmDays.indexOf(day);
       if (had >= 0) alarmDays.splice(had, 1); else alarmDays.push(day);
@@ -937,7 +982,7 @@
     }
     if (name === "prayer-times") {
       var showTimes = $("prayer-times").hidden;
-      $("alarm-panel").hidden = $("prayer-panel").hidden = true;
+      $("voice-panel").hidden = $("alarm-panel").hidden = $("prayer-panel").hidden = true;
       $("prayer-times").hidden = !showTimes;
       if (showTimes) renderPrayerTimes();
     }
@@ -967,8 +1012,8 @@
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
+    if (!e.target.closest("#prayer-times, #voice-panel, #prayer-next, #adhan-bar")) $("prayer-times").hidden = $("voice-panel").hidden = true; // tap outside closes it. Before the action, which may draw the list again
     if (b) { Nav.focus(b); doAction(b.dataset.action, b); }
-    if (!e.target.closest("#prayer-times, #prayer-next")) $("prayer-times").hidden = true; // tap outside closes it
     if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
   });
   document.addEventListener("fullscreenchange", function () { document.body.classList.toggle("full-screen", !!document.fullscreenElement); });
@@ -1014,6 +1059,7 @@
     if (document.body.classList.contains("menu-open")) { setMenu(false); return true; }
     if (Adhan.playing()) { Adhan.stop(); showAdhanBar(null); return true; }
     if (Qibla.close()) return true;
+    if (!$("voice-panel").hidden) { $("voice-panel").hidden = true; $("prayer-times").hidden = false; renderPrayerTimes(); return true; }
     var open = ["add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
     open.forEach(function (id) { $(id).hidden = true; });
     return open.length > 0;
@@ -1137,7 +1183,15 @@
   updatePrayerDisplay();
   window.addEventListener("rafeeq-city", updatePrayerDisplay); // chosen in the Qibla finder
   Prayer.refreshTown().then(function (named) { if (named) updatePrayerDisplay(); });
-  Adhan.onChange(showAdhanBar);
+  Adhan.onChange(function (key) {
+    if (!key) heard = "";
+    if (!choosing) showAdhanBar(key); // while choosing, the list itself has the stop button
+    if (!key && !$("voice-panel").hidden) renderVoices();
+  });
+  window.RafeeqAdhanPicked = function (kind, name, wrong) {
+    if (wrong) { toast(wrong === "long" ? T("هذا الملف أطول من ١٠ دقائق. اختر ملف أذان.", "This file is longer than 10 minutes. Pick an adhan.") : T("لا يستطيع هاتفك تشغيل هذا الملف.", "Your phone cannot play this file.")); return; }
+    Adhan.picked(kind, name); renderVoices(); toast(T("سيؤذن رفيق بهذا الملف", "Rafeeq will use this file"));
+  };
   Adhan.sync(false); // the phone gets the times of the coming weeks
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Adhan.native) showAdhanBar(Adhan.playing() ? (Prayer.lastCalled() || "") : null); }); // the way to stop it without a notification
   ScreenUI.startClock(function () {

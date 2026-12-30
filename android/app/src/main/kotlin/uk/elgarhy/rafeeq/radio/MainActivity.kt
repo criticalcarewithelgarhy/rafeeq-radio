@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Base64
 import android.view.ViewGroup
@@ -59,6 +60,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askNext() }
+
+    /** An adhan from the phone's own files. Which one it is for is kept in case the phone closes this screen meanwhile. */
+    private val pickAdhan = registerForActivityResult(ActivityResultContracts.GetContent()) { file ->
+        val kind = Alarms.prefs(this).getString("adhanPick", "day") ?: "day"
+        if (file != null) background.execute {
+            val wrong = Adhan.keep(applicationContext, kind, file)
+            val name = if (wrong != null) "" else runCatching { contentResolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()?.substringBeforeLast('.') ?: ""
+            runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.RafeeqAdhanPicked&&RafeeqAdhanPicked(${JSONObject.quote(kind)},${JSONObject.quote(name)},${JSONObject.quote(wrong ?: "")})", null) }
+        }
+    }
 
     /** Settings pages the alarm still needs, opened one after another as the listener comes back from each. */
     private val asks = ArrayDeque<() -> Boolean>()
@@ -216,6 +227,14 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun adhanPlaying() = AdhanService.playing
         @JavascriptInterface fun stopAdhan() { stopService(Intent(applicationContext, AdhanService::class.java)) }
+        @JavascriptInterface fun pickAdhan(kind: String) = runOnUiThread {
+            Alarms.prefs(this@MainActivity).edit().putString("adhanPick", kind).apply()
+            runCatching { pickAdhan.launch("audio/*") }.onFailure { Toast.makeText(this@MainActivity, Lang.t("لا يوجد تطبيق ملفات في هاتفك", "Your phone has no files app"), Toast.LENGTH_LONG).show() }
+        }
+        /** Plays one recording at the alarm volume, as at prayer time. */
+        @JavascriptInterface fun hearAdhan(kind: String, voice: String) {
+            ContextCompat.startForegroundService(applicationContext, Intent(applicationContext, AdhanService::class.java).putExtra("prayer", if (kind == "fajr") "fajr" else "duhr").putExtra("voice", voice))
+        }
         private fun ready(ask: Boolean, screen: Boolean): String {
             if (ask) runOnUiThread { if (!isDestroyed) askForAlarm(screen) }
             return JSONObject().put("silent", Alarms.silent(applicationContext)).put("exact", Alarms.exact(applicationContext)).toString()
