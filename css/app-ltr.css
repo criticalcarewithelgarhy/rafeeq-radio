@@ -423,7 +423,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: ltr; text-alig
 .pn-city { flex: 0 1000 auto; }
 .pn-time { flex: 0 1 auto; }
 .prayer-times {
-  position: absolute; top: 4rem; right: 1rem; z-index: 30; width: 24rem; max-width: calc(100vw - 2rem);
+  position: absolute; top: 4rem; right: 1rem; z-index: 30; width: 28rem; max-width: calc(100vw - 2rem);
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.2rem; box-shadow: 0 1rem 2.5rem rgba(0,0,0,.5);
 }
 .pt-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: .6rem; font-size: 1.1rem; }
@@ -437,6 +437,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: ltr; text-alig
 .pt-row span.pt-adhan { visibility: hidden; }
 .pt-head .pt-hijri { flex: 0 0 100%; margin-top: .2rem; color: var(--gold-2); }
 .pt-credit { padding: .3rem 0; border: 0; background: none; color: inherit; font-size: inherit; text-decoration: underline; cursor: pointer; }
+@media (min-width: 901px) { .pt-row .pt-left { white-space: nowrap; } }
 .pt-note { margin: .5rem 0 0; font-size: .9rem; line-height: 1.6; color: var(--ink-3); }
 .adhan-bar {
   position: fixed; right: 1rem; left: 1rem; top: calc(.8rem + env(safe-area-inset-top, 0px)); z-index: 95; max-width: 30rem; margin: 0 auto; padding: .9rem 1.2rem;
