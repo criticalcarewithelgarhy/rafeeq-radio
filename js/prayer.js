@@ -96,6 +96,8 @@
      browsers that do not know the zone. Casablanca has no zone on purpose: Morocco moved to
      permanent UTC+0 on 2026-09-20 and many devices still have the old rule. */
 
+  var CODES = { cairo: "CAI", riyadh: "RUH", dubai: "DXB", abudhabi: "AUH", kuwait: "KWI", amman: "AMM", beirut: "BEY", damascus: "DAM", baghdad: "BGW", doha: "DOH",
+    manama: "BAH", muscat: "MCT", sanaa: "SAH", tripoli: "TIP", tunis: "TUN", algiers: "ALG", casablanca: "CMN", khartoum: "KRT", mogadishu: "MGQ" };
   var CITIES = [
     { id: "cairo",      name: "القاهرة", en: "Cairo",       lat: 30.0444,  lng: 31.2357,  tz: 2, zone: "Africa/Cairo",  method: "egypt" },
     { id: "riyadh",     name: "الرياض", en: "Riyadh",         lat: 24.6877,  lng: 46.7219,  tz: 3, zone: "Asia/Riyadh",  method: "umm_alqura" },
@@ -264,6 +266,16 @@
     getCityName: function (id) {
       var city = findCity(id);
       return city ? cityName(city) : "";
+    },
+
+    /* Three letters for the phone's narrow header: the airport's code, or else the start of the town's English name. */
+    getCityCode: function (id) {
+      var city = findCity(id), en = !city ? "" : city.townEn || city.en || "";
+      if (!city) return "";
+      if (CODES[id]) return CODES[id];
+      if (!en) return CODES[city.near] || "";
+      for (var i = 0; i < CITIES.length; i++) if (CITIES[i].en === en) return CODES[CITIES[i].id];
+      return en.replace(/^(al|el|ad|ar|as|ash|at|az)[ -]/i, "").replace(/[^A-Za-z\u00C0-\u024F]/g, "").slice(0, 3).toUpperCase();
     },
 
     currentCityId: function () {

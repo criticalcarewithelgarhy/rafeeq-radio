@@ -727,7 +727,9 @@
     /* Format: "دبي · العصر ١٥:٣٢ · ٤٥ د". The city is there so that a wrong one is noticed. */
     var timeAr = ScreenUI.formatTime(info.time);
     next.textContent = "";
-    next.appendChild(el("span", "pn-city", Prayer.getCityName(cityId))); // gives way first when the line is full
+    var city = el("span", "pn-city", Prayer.getCityName(cityId)), code = Prayer.getCityCode(cityId);
+    if (code) city.setAttribute("data-code", code); // phones show this instead of the name
+    next.appendChild(city);
     next.appendChild(el("span", "pn-time", " \u00B7 " + info.name + " " + timeAr + " \u00B7 " + duration(info.minutes)));
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current

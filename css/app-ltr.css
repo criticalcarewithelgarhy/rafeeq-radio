@@ -225,7 +225,10 @@ html:not(.tv) .legend { display: none; }
   html:not(.tv) .top-tools { width: 100%; flex-wrap: wrap; } 
   html:not(.tv) .top-tools > * { margin-top: .5rem; }
   html:not(.tv) .top-tools .prayer-next { order: -1; flex: 0 0 auto; max-width: 100%; margin-left: 0; } 
-  html:not(.tv) .top-tools .badge { flex: 0 0 auto; padding: .35rem .7rem; white-space: nowrap; }
+  html:not(.tv) .top-tools .badge { flex: 0 0 auto; margin-left: .4rem; padding: .35rem .6rem; font-size: .9rem; white-space: nowrap; }
+  html:not(.tv) .top-tools .prayer-next { padding: .35rem .7rem; font-size: .9rem; }
+  html:not(.tv) .pn-city[data-code] { font-size: 0; }
+  html:not(.tv) .pn-city[data-code]::before { content: attr(data-code); font-size: .9rem; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
   html:not(.tv) .brand-mark { flex: 0 0 auto; }
   html:not(.tv) .menu-btn {
