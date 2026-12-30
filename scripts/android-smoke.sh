@@ -37,7 +37,7 @@ wait_playing && ok "globe tap plays" || bad "globe tap does not play"
 A=$(title); adb shell input keyevent KEYCODE_MEDIA_NEXT; sleep 6; B=$(title); echo "next: $A -> $B"
 [ -n "$B" ] && [ "$A" != "$B" ] && ok "next key" || bad "next key"
 tap "القائمة"; sleep 1; tap "مدينة الصلاة"; sleep 2; shot 08-prayer-city
-tap "حسناً"; sleep 3; tap "الفجر|الشروق|الظهر|العصر|المغرب|العشاء"; sleep 2; shot 09-prayer-list
+tap "حسناً"; sleep 3; tap "الفجر|الشروق|الظهر|العصر|المغرب|العشاء"; sleep 2; shot 09-prayer-list; tap "=القبلة"; sleep 3; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "مكة" && ok "Qibla finder" || bad "no Qibla finder"; shot 09b-qibla
 adb shell input keyevent BACK; sleep 1; tap "القائمة"; sleep 1; tap "إضافة محطة"; sleep 3; shot 10-add-station; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 adb shell am start -n $MAIN >/dev/null; wait_playing
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; { adb shell pidof $PKG >/dev/null && ! playing; } && ok "pause key" || bad "pause key"
