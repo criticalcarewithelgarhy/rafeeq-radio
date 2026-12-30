@@ -103,7 +103,7 @@ adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1; ringer | grep -q NOR
 # A recording of one's own, from the phone's files.
 adb push data/adhan.mp3 /sdcard/Download/myadhan.mp3 >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/myadhan.mp3 >/dev/null; sleep 2
 sees 'text="Adhan voice' || { tap "Fajr|Dhuhr|Asr|Maghrib|Isha"; sleep 2; }
-tap "=Adhan voice"; sleep 2; adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "Adhan from your phone"; sleep 5; tap "=Show roots"; sleep 2; shot 55-picker; tap "=Downloads"; sleep 3; shot 55b-downloads; tap "myadhan"; sleep 4; shot 56-own
+tap "=Adhan voice"; sleep 2; adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "Adhan from your phone"; sleep 5; tap "=Show roots"; sleep 2; shot 55-picker; tap "=Downloads"; sleep 3; shot 55b-downloads; tap "=myadhan.mp3"; sleep 4; shot 56-own
 sees "From your phone" && ok "own file taken" || bad "own file not taken"; tap "=OK"; sleep 1
 before && wait_log "adhan voice own" 1 20 && ok "adhan from the own file" || bad "own file not used"
 wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
