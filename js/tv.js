@@ -85,6 +85,7 @@
                  tags: c.category === "news" ? T("أخبار", "News") : c.category === "religious" ? T("قرآن ودين", "Quran and religion") : c.name_ar ? "" : c.category || "" };
       }
       free = { main: d.main.map(tidy), more: d.more.map(tidy) };
+      RadioMode.count("tv", Lang.count(free.main.length + free.more.length, "قناة مجانية", "free channel"));
       return free;
     });
   }
@@ -430,6 +431,7 @@
     RadioSearch.reset();
     if (tv) { $("top-search").placeholder = T("ابحث عن قناة…", "Search channels…"); $("top-search").setAttribute("aria-label", T("ابحث عن قناة", "Search channels")); }
     Store.set("tv_mode", tv);
+    if (tv) loadFree().catch(function () {}); // for the count under the name
     if (tv && !$("tv-grid").children.length) openTab(state.tab);
   }
 

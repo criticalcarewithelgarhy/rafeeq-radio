@@ -132,6 +132,7 @@
   function paintMode() {
     var on = document.body.classList.contains("tv-mode") ? "tv" : isFeed(state.cat) ? state.cat : "radio";
     document.body.classList.toggle("feed-mode", isFeed(on));
+    paintCount(on);
     Array.prototype.forEach.call(document.querySelectorAll("#feed-cats > div"), function (d) { d.hidden = d.dataset.part !== on; });
     ["radio", "tv", "headlines", "football"].forEach(function (m) {
       var b = $("mode-" + m);
@@ -140,7 +141,11 @@
       b.setAttribute("aria-pressed", String(m === on));
     });
   }
-  window.RadioMode = { paint: paintMode };
+  /* The small line under the name says how much the open part holds. */
+  var counts = {};
+  function paintCount(on) { $("dir-count").textContent = counts[on] || "\u00A0"; } // a space keeps the header still
+  function setCount(part, text) { counts[part] = text; paintMode(); }
+  window.RadioMode = { paint: paintMode, count: setCount };
   function openRadio() { if (isFeed(state.cat)) openCat(state.radioCat || "quran", false); }
   if (hasFeeds) {
     FeedView.menu($("feed-cats"), function (id) { openCat(id, false); });
@@ -1032,7 +1037,7 @@
   /* Directory size under the name: a live reminder of how much is out there. */
   function showStats() {
     Sources.stats().then(function (st) {
-      if (st && st.stations) $("dir-count").textContent = Lang.count(fmt(st.stations), "محطة", "station");
+      if (st && st.stations) setCount("radio", Lang.count(fmt(st.stations), "محطة", "station"));
     });
   }
 

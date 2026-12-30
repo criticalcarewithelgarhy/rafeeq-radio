@@ -101,6 +101,9 @@
 
   /* ---------- headlines ---------- */
   function headlines(d) {
+    var all = {};
+    [d.sections, d.local || {}].forEach(function (g) { Object.keys(g).forEach(function (k) { g[k].forEach(function (i) { all[i.u] = 1; }); }); });
+    RadioMode.count("headlines", Lang.count(Object.keys(all).length, "خبر", "story", "stories"));
     var chosen = Store.get("news_tab", "top"), list = el("div", "feed-list");
     if (!d.sections[chosen]) chosen = "top";
     title(chosen, SECTIONS.filter(function (s) { return s[0] === chosen; })[0][1], T("آخر الأخبار", "Headlines"));
@@ -178,6 +181,7 @@
     return t;
   }
   function football(d) {
+    RadioMode.count("football", Lang.count(d.leagues.length, "بطولات", "competition"));
     var id = Store.get("fb_league", ""), view = Store.get("fb_view", "matches"), list = el("div", "feed-list"), target = null;
     var league = d.leagues.filter(function (l) { return l.id === id; })[0] || d.leagues[0];
     function name(team) { return Lang.en ? team : d.ar[team] || team; }
