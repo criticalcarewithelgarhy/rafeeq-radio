@@ -319,10 +319,7 @@
       card.appendChild(logo);
       var meta = el("span", "meta");
       var nm = el("div", "name", it.label);
-      /* Arabic genre counts come from a 500-station sample, so they are not shown as totals. */
-      var countText = it.group === "arab" && it.kind === "genre" ? "" : Lang.count(fmt(it.count), "محطة", "station");
-      var subText = [countText, it.sub && it.sub !== it.label ? it.sub : ""].filter(Boolean).join(" · ");
-      var sub = el("div", "tags", subText);
+      var sub = el("div", "tags", folderCount(it));
       nm.dir = "auto"; sub.dir = "auto";
       meta.appendChild(nm); meta.appendChild(sub);
       card.appendChild(meta);
@@ -332,13 +329,19 @@
     applyFilter();
   }
 
+  /* Arabic genre counts come from a 500-station sample, so they are not shown as totals. */
+  function folderCount(it) {
+    if (it.group === "arab" && it.kind === "genre") return T("محطات عربية", "Arabic stations");
+    return (it.atLeast ? T("أكثر من ", "Over ") : "") + Lang.count(fmt(it.count), "محطة", "station");
+  }
+
   function openFolderItem(it) {
     var meta = catMeta(state.cat);
     setParent({ cat: state.cat, items: state.folderItems, focusId: it.id, scroll: $("grid").scrollTop });
     state.view = "stations";
     $("list-title").textContent = it.label;
     setFilter(it.label);
-    $("list-sub").textContent = meta.name + (it.group === "arab" && it.kind === "genre" ? "" : " · " + Lang.count(fmt(it.count), "محطة", "station")) + T(" · رجوع للعودة", " · Back to return");
+    $("list-sub").textContent = meta.name + " · " + folderCount(it) + T(" · رجوع للعودة", " · Back to return");
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
     renderList(null);
@@ -650,12 +653,17 @@
     var list = Alarm.list(), key = JSON.stringify(list.map(function (a) { return [a.id, a.time]; })) + ScreenUI.formatTime("15:00");
     if (key === alarmsShown) return; // keeps the remote's focus where it is
     alarmsShown = key;
-    Array.prototype.forEach.call(document.querySelectorAll(".badge-alarm"), function (b) { b.parentNode.removeChild(b); });
+    Array.prototype.forEach.call(document.querySelectorAll(".badge-alarm, .alarm-more"), function (b) { b.parentNode.removeChild(b); });
     list.forEach(function (a) {
       var b = el("button", "badge badge-alarm focusable", "⏰ " + ScreenUI.formatTime(a.time));
       b.dataset.action = "alarm-edit"; b.dataset.id = a.id; b.title = T("تعديل المنبه", "Edit alarm");
       $("btn-prayer").parentNode.insertBefore(b, $("btn-prayer"));
     });
+    if (list.length > 1) { // where only the next one fits, the rest are a tap away
+      var more = el("button", "badge alarm-more focusable", "+" + Lang.digits(list.length - 1));
+      more.dataset.action = "alarm-toggle"; more.title = T("كل المنبهات", "All alarms");
+      $("btn-prayer").parentNode.insertBefore(more, $("btn-prayer"));
+    }
   }
 
   function fireAlarm(station) {
@@ -711,6 +719,7 @@
     showAlarmTime();
     alarmDays = set ? set.days.slice() : [];
     $("alarm-off").hidden = !set;
+    $("alarm-add").hidden = !set || Alarm.list().length >= Alarm.MAX;
     $("alarm-save").textContent = set ? T("حفظ التعديل", "Save changes") : T("ضبط المنبه", "Set alarm");
     showAlarmDays();
   }

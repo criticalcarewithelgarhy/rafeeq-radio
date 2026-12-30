@@ -61,6 +61,62 @@
     "rai": "راي", "chaabi": "شعبي", "shaabi": "شعبي", "mahraganat": "مهرجانات", "fm": "إف إم", "am": "إيه إم"
   };
 
+  /* Types of radio: Arabic name, English name, and the names volunteers give it in the directory. One tile for all of them. */
+  var MAX_TAGS = 4;
+  var TYPES = [
+    ["قرآن", "Quran", ["quran", "holy quran", "القرآن الكريم", "القرآن", "quran radio", "راديو القرآن", "coran", "koran", "quran recitation", "recitation", "تلاوات نادرة", "ابتهالات", "adhan", "murattal", "mp3quran"]],
+    ["إسلامية", "Islamic", ["islamic", "islam", "islamic religion", "اسلامي", "اسلام", "إسلامي", "sunnah", "muslim", "nasheed", "anasheed"]],
+    ["مسيحية", "Christian", ["christian", "gospel", "catholic", "cristiana", "christian preaching", "christian contemporary", "christian teaching", "gospel music", "bible", "worship"]],
+    ["أخبار", "News", ["news", "noticias", "local news", "news talk", "actualités", "international news", "world news", "noticias locales", "information"]],
+    ["برامج حوارية", "Talk", ["talk", "talk radio", "talk & speech", "radio hablada", "local talk"]],
+    ["رياضة", "Sport", ["sports", "sport", "deportes", "football"]],
+    ["ثقافة وتعليم", "Culture and education", ["culture", "education", "cultural", "ثقافة"]],
+    ["كوميديا", "Comedy", ["comedy", "humor"]],
+    ["دراما وقصص", "Drama and stories", ["old time radio", "otr", "radio drama", "audiobook", "storytelling"]],
+    ["أطفال", "Children", ["children", "kids", "infantil", "disney"]],
+    ["منوعات", "Variety", ["variety", "entertainment", "entretenimiento", "music variety", "música variada", "eclectic", "misc"]],
+    ["موسيقى عربية", "Arabic music", ["arabic music", "arabic pop", "arabic songs", "oriental", "عربي"]],
+    ["طرب", "Tarab", ["tarab", "tarab music", "fairuz", "umm kulthum", "طرب"]],
+    ["شعبي ومهرجانات", "Shaabi and mahraganat", ["mahraganat", "shaabi", "chaabi", "rai"]],
+    ["بوب", "Pop", ["pop", "pop music", "pop dance", "поп-музыка"]],
+    ["أشهر الأغاني", "Hits", ["hits", "top 40", "top hits", "charts", "contemporary hits", "contemporary hits radio", "top charts", "mainstream"]],
+    ["معاصرة", "Adult contemporary", ["adult contemporary", "hot adult contemporary", "adult hits", "contemporary"]],
+    ["أغاني قديمة", "Oldies", ["oldies", "classic hits", "retro", "classics", "clásicos", "música del recuerdo", "nostalgie", "1950s", "classic"]],
+    ["الستينات", "60s", ["1960s", "60s"]],
+    ["السبعينات", "70s", ["1970s", "70s"]],
+    ["الثمانينات", "80s", ["1980s", "80s"]],
+    ["التسعينات", "90s", ["1990s", "90s"]],
+    ["الألفينات", "2000s", ["2000s", "00s", "2010s"]],
+    ["رومانسية", "Love songs", ["romantic", "love songs", "ballads", "baladas", "musica romantica", "baladas en español", "romance"]],
+    ["روك", "Rock", ["rock", "classic rock", "pop rock", "hard rock", "soft rock", "progressive rock", "indie rock", "rock music"]],
+    ["ميتال", "Metal", ["metal", "heavy metal", "hardcore"]],
+    ["بديلة ومستقلة", "Alternative and indie", ["alternative", "indie", "alternative rock", "alternative / indie", "punk", "new wave"]],
+    ["جاز", "Jazz", ["jazz", "smooth jazz"]],
+    ["بلوز", "Blues", ["blues"]],
+    ["سول وفانك", "Soul and funk", ["soul", "funk"]],
+    ["هيب هوب وراب", "Hip hop and rap", ["hip hop", "rap", "hip-hop", "hiphop", "urban", "french rap"]],
+    ["آر أند بي", "R&B", ["rnb", "r&b"]],
+    ["ريغي", "Reggae", ["reggae", "dancehall"]],
+    ["كلاسيكية", "Classical", ["classical", "classical music", "opera", "baroque"]],
+    ["آلات بلا غناء", "Instrumental", ["instrumental", "piano"]],
+    ["هادئة", "Calm", ["chillout", "ambient", "easy listening", "lounge", "relax", "chill", "relaxing", "downtempo"]],
+    ["رقص", "Dance", ["dance", "club", "party", "eurodance"]],
+    ["إلكترونية", "Electronic", ["electronic", "edm", "electro", "electronica", "electronic dance music", "drum and bass"]],
+    ["هاوس", "House", ["house", "deep house", "tech house"]],
+    ["تكنو", "Techno", ["techno", "hardstyle"]],
+    ["ترانس", "Trance", ["trance"]],
+    ["ديسكو", "Disco", ["disco"]],
+    ["كانتري", "Country", ["country", "classic country", "country music"]],
+    ["فولك وتراث", "Folk", ["folk", "traditional", "folk music"]],
+    ["لاتينية", "Latin", ["latin", "salsa", "latino", "reggaeton", "tropical", "cumbia", "latin pop", "merengue", "bachata"]],
+    ["مكسيكية", "Mexican", ["regional mexican", "música popular mexicana", "mexican music", "grupera", "música mexicana", "banda", "ranchera"]],
+    ["هندية", "Indian", ["bollywood", "hindi", "akashvani", "all india radio", "tamil"]],
+    ["كورية وأنمي", "K-pop and anime", ["anime", "k-pop", "kpop", "j-pop"]],
+    ["موسيقى العالم", "World music", ["world music", "world", "ethnic", "african music"]],
+    ["عيد الميلاد", "Christmas", ["christmas music", "christmas"]]
+  ];
+  TYPES.forEach(function (t) { t[2].forEach(function (k) { if (!TAG_AR[k]) TAG_AR[k] = t[0]; }); });
+
   function xhrJSON(url, timeoutMs) {
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
@@ -91,6 +147,7 @@
     var seen = {};
     return list.filter(function (u) { if (!u || seen[u]) return false; seen[u] = 1; return true; });
   }
+  function once(w, i, all) { return all.indexOf(w) === i; }
   function httpsFirst(urls) {
     return urls.slice().sort(function (a, b) { return (b.indexOf("https:") === 0) - (a.indexOf("https:") === 0); });
   }
@@ -115,7 +172,7 @@
       });
       Object.keys(OTHER).forEach(function (ar) { words[Lang.en ? ar : OTHER[ar].toLowerCase()] = T(ar, OTHER[ar]); });
     }
-    return (tags || "").split(" · ").map(function (w) { return words[Lang.en ? w : w.toLowerCase()] || w; }).join(" · ");
+    return (tags || "").split(" · ").map(function (w) { return words[Lang.en ? w : w.toLowerCase()] || w; }).filter(once).join(" · ");
   }
   /* A copy of a saved station in today's language. */
   function local(s) {
@@ -128,7 +185,7 @@
   }
 
   function fromRB(s) {
-    var tags = (s.tags || "").split(",").filter(Boolean).slice(0, 2).map(tagLabel).join(" · ");
+    var tags = (s.tags || "").split(",").filter(Boolean).map(tagLabel).filter(once).slice(0, 2).join(" · ");
     var cc = (s.countrycode || "").toUpperCase();
     return {
       id: "rb-" + s.stationuuid, uuid: s.stationuuid,
@@ -141,12 +198,20 @@
     };
   }
 
+  /* A page of stations. The directory cannot look for one word or another, so a query of
+     several parts ("a|b") is asked part by part and the answers are put together. */
   function rbPage(query, offset) {
-    return rb("/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=" + PAGE +
-              "&offset=" + (offset || 0) + (query ? "&" + query : ""))
-      .then(function (rows) {
-        return { stations: rows.map(fromRB).filter(function (s) { return s.urls.length; }), full: rows.length >= PAGE, rows: rows.length };
-      });
+    var failed = 0, error, parts = (query || "").split("|");
+    return Promise.all(parts.map(function (q) {
+      return rb("/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=" + PAGE +
+                "&offset=" + (offset || 0) + (q ? "&" + q : "")).then(null, function (e) { failed++; error = e; return []; });
+    })).then(function (pages) {
+      if (failed === parts.length) throw error;
+      var seen = {}, rows = [], most = Math.max.apply(null, pages.map(function (p) { return p.length; }));
+      pages.forEach(function (p) { p.forEach(function (r) { if (!seen[r.stationuuid]) { seen[r.stationuuid] = 1; rows.push(r); } }); });
+      if (pages.length > 1) rows.sort(function (a, b) { return (b.clickcount || 0) - (a.clickcount || 0); });
+      return { stations: rows.map(fromRB).filter(function (s) { return s.urls.length; }), full: most >= PAGE, rows: most };
+    });
   }
 
   function mp3quran() {
@@ -269,42 +334,46 @@
     });
   }
 
-  /* Arabic genres are counted from the 500 most-played Arabic stations, so every
-     tile leads to real stations. World genres come from the directory's tag list. */
+  /* Arabic types are counted from the 500 most-played Arabic stations, so every
+     tile leads to real stations. World types come from the directory's tag list. */
   function genres() {
-    return cachedFolder("folder.genres" + LANG, function () {
-      var skip = { "arabic": 1, "arab": 1, "radio": 1, "fm": 1, "am": 1 };
+    return cachedFolder("folder.types" + LANG, function () {
       var arabicP = rb("/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=500&language=arabic")
         .then(function (rows) {
-          var count = {};
-          rows.forEach(function (r) {
-            (r.tags || "").split(",").forEach(function (t) {
-              t = t.toLowerCase().trim();
-              if (!t || skip[t] || t.length > 24) return;
-              count[t] = (count[t] || 0) + 1;
-            });
-          });
-          return Object.keys(count).filter(function (t) { return count[t] >= 3; })
-            .sort(function (a, b) { return count[b] - count[a]; }).slice(0, 24)
-            .map(function (t) {
-              return { id: "ga-" + t, kind: "genre", group: "arab", label: tagLabel(t), sub: t, count: count[t],
-                       query: "language=arabic&tagExact=true&tag=" + encodeURIComponent(t) };
-            });
+          var tagged = rows.map(function (r) { return (r.tags || "").toLowerCase().split(",").map(function (t) { return t.trim(); }); });
+          return TYPES.map(function (type) {
+            /* The names that together find the most stations. */
+            var left = tagged.filter(function (tags) { return tags.some(function (t) { return type[2].indexOf(t) >= 0; }); }), total = left.length, use = [];
+            while (left.length && use.length < MAX_TAGS) {
+              var found = type[2].map(function (t) { return left.filter(function (tags) { return tags.indexOf(t) >= 0; }).length; });
+              var best = type[2][found.indexOf(Math.max.apply(null, found))];
+              use.push(best);
+              left = left.filter(function (tags) { return tags.indexOf(best) < 0; });
+            }
+            return typeItem("arab", type, use, total, "language=arabic&");
+          }).filter(function (it) { return it.count >= 3; });
         }, function () { return []; });
-      var worldP = rb("/json/tags?hidebroken=true&order=stationcount&reverse=true&limit=80")
+      var worldP = rb("/json/tags?hidebroken=true&order=stationcount&reverse=true&limit=500")
         .then(function (rows) {
-          return rows.filter(function (r) { return r.name && r.stationcount >= 50 && !skip[r.name.toLowerCase()]; })
-            .map(function (r) {
-              return { id: "gw-" + r.name, kind: "genre", group: "world", label: tagLabel(r.name), sub: r.name,
-                       count: r.stationcount, query: "tagExact=true&tag=" + encodeURIComponent(r.name) };
-            });
+          var count = {};
+          rows.forEach(function (r) { count[(r.name || "").toLowerCase()] = r.stationcount; });
+          return TYPES.map(function (type) {
+            var use = type[2].filter(function (t) { return count[t]; }).sort(function (a, b) { return count[b] - count[a]; }).slice(0, MAX_TAGS);
+            return typeItem("world", type, use, count[use[0]] || 0, "");
+          }).filter(function (it) { return it.count >= 50; });
         }, function () { return []; });
       return Promise.all([arabicP, worldP]).then(function (parts) {
-        var items = parts[0].concat(parts[1]);
+        var items = [];
+        parts.forEach(function (p) { items = items.concat(p.sort(function (a, b) { return b.count - a.count; })); });
         if (!items.length) throw new Error("genres_unavailable");
         return items;
       });
     });
+  }
+  /* The same station may carry several of the names, so with more than one the count is "at least". */
+  function typeItem(group, type, use, count, extra) {
+    return { id: (group === "arab" ? "ta-" : "tw-") + type[1], kind: "genre", group: group, label: T(type[0], type[1]), count: count, atLeast: use.length > 1,
+             query: use.map(function (t) { return extra + "tagExact=true&tag=" + encodeURIComponent(t); }).join("|") };
   }
 
   function folder(cat) {

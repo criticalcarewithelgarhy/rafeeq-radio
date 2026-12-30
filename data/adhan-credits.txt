@@ -2,6 +2,8 @@ CC BY 3.0: https://creativecommons.org/licenses/by/3.0   CC0: https://creativeco
 All recordings made mono and evened in loudness.
 
 adhan.mp3: Aaqib Azeez, uploaded by Atcovi. CC0. https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+adhan-rifaat.mp3: Sheikh Mohamed Rifaat (1882-1950), the Maghrib adhan, historic recording from before 1950. https://archive.org/details/ozkorallh_20180904 Changes: loudness evened.
+adhan-rifaat2.mp3: Sheikh Mohamed Rifaat (1882-1950), Fadel Pasha mosque, historic recording from before 1950. https://archive.org/details/00-1_20261115 Changes: loudness evened.
 adhan-makkah.mp3: Makkah: recorded by 3omar Faruq, 25 February 2012. CC BY 3.0. https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm Changes: sound only, start and end cut, low noise removed, loudness evened.
 adhan-madinah.mp3: Madinah: shared by ejaz215 on Freesound. CC BY 3.0. https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg Changes: loudness evened.
 adhan-klcc.mp3: Kuala Lumpur: recorded by Bryce Fegley. CC0. https://archive.org/details/AzanZhurMasjidKlcc

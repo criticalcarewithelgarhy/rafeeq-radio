@@ -261,6 +261,7 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .top-tools .prayer-next { order: -1; flex: 0 0 auto; max-width: 100%; margin-right: 0; } /* first and whole */
   html:not(.tv) .top-tools::before { content: ""; flex: 0 0 100%; } /* the alarm and sleep timer start a line of their own */
   html:not(.tv) .badge-alarm + .badge-alarm { display: block; }
+  html:not(.tv) .alarm-more { display: none; } /* all of them are in view */
   html:not(.tv) .top-tools .badge { flex: 0 0 auto; margin-right: 0; margin-left: .6rem; padding: .35rem .7rem; white-space: nowrap; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
   html:not(.tv) .full-screen .top-tools .clock { display: block; order: -1; margin-right: auto; } /* beside the prayer time, only while the phone's own clock is hidden */
@@ -450,7 +451,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 .alarm-days { display: flex; justify-content: space-between; }
 .alarm-days .chip { flex: 1 1 0; min-width: 0; margin: 0 .15rem; padding: .6rem 0; text-align: center; }
 .alarm-line { font-size: 1rem; line-height: 1.6; }
-.alarm-panel .chip[data-action="alarm-set"], .alarm-panel #alarm-off { margin-top: .9rem; }
+.alarm-panel .chip[data-action="alarm-set"], .alarm-panel #alarm-off, .alarm-panel #alarm-add { margin-top: .9rem; }
 .alarm-panel #alarm-station { flex: 1 1 10rem; min-width: 0; }
 .alarm-panel input[type="time"], .alarm-panel select, .prayer-panel select {
   font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card);
@@ -466,7 +467,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 .alarm-row span { display: block; font-size: .95rem; line-height: 1.5; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .alarm-list .chip { display: block; width: 100%; margin: 0; padding: .7rem; font-size: 1rem; text-align: center; }
 .badge-alarm + .badge-alarm { display: none; } /* wide screens and TVs show only the next one */
-.badge-alarm { background: rgba(79,183,168,.15); color: var(--teal); border-color: rgba(79,183,168,.4); white-space: nowrap; cursor: pointer; }
+.badge-alarm, .alarm-more { background: rgba(79,183,168,.15); color: var(--teal); border-color: rgba(79,183,168,.4); white-space: nowrap; cursor: pointer; }
 .prayer-next {
   font-size: 1rem; color: var(--teal); white-space: nowrap; cursor: pointer;
   background: rgba(79,183,168,.12); border: 1px solid rgba(79,183,168,.4); border-radius: 2rem; padding: .35rem .9rem;

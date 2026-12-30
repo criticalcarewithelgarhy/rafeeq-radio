@@ -12,6 +12,10 @@
     day: [
       { id: "aaqib", file: "data/adhan.mp3", name: T("عاقب عزيز", "Aaqib Azeez"), from: T("قصير، دقيقة ونصف", "Short, a minute and a half"),
         credit: "Aaqib Azeez, uploaded by Atcovi. CC0. commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3" },
+      { id: "rifaat", file: "data/adhan-rifaat.mp3", name: T("الشيخ محمد رفعت", "Sheikh Mohamed Rifaat"), from: T("أذان المغرب الشهير", "The famous Maghrib adhan"),
+        credit: "Sheikh Mohamed Rifaat (1882–1950), historic recording. archive.org/details/ozkorallh_20180904 Changes: loudness evened." },
+      { id: "rifaat2", file: "data/adhan-rifaat2.mp3", name: T("الشيخ محمد رفعت ٢", "Sheikh Mohamed Rifaat 2"), from: T("مسجد فاضل باشا، تسجيل نادر", "Fadel Pasha mosque, a rare recording"),
+        credit: "Sheikh Mohamed Rifaat (1882–1950), Fadel Pasha mosque, historic recording. archive.org/details/00-1_20261115 Changes: loudness evened." },
       { id: "makkah", file: "data/adhan-makkah.mp3", name: T("الحرم المكي", "Makkah, the Grand Mosque"), from: T("مكة المكرمة، المغرب، ٢٠١٢", "Maghrib, 2012"),
         credit: "Makkah: recorded by 3omar Faruq, 25 February 2012. CC BY 3.0. commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm Changes: sound only, start and end cut, low noise removed, loudness evened." },
       { id: "madinah", file: "data/adhan-madinah.mp3", name: T("المسجد النبوي", "Madinah, the Prophet’s Mosque"), from: T("المدينة المنورة", "Saudi Arabia"),
