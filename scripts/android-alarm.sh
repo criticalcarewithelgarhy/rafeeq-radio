@@ -39,6 +39,7 @@ if [ "$PKG" != uk.elgarhy.rafeeq ]; then # this edition may show the alarm over 
   adb shell dumpsys activity activities | grep -i "ResumedActivity" | grep -q "com.android.settings" && ok "asks to appear on top" || bad "does not ask to appear on top"; shot 48c-on-top
   adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow; sleep 1; adb shell am start -n $MAIN >/dev/null; sleep 2
 fi
+tap "⏰"; sleep 2; shot 48d-edit; sees "Save changes" && sees "Cancel alarm" && ok "tapping the set alarm opens it" || bad "the set alarm does not open"; adb shell input keyevent BACK; sleep 1
 planned && ok "alarm handed to the phone" || { bad "alarm not handed to the phone"; adb logcat -d > shots/logcat.txt; exit 1; }
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 2
 adb shell pidof $PKG >/dev/null && echo "note: the app is still in memory" || echo "note: the app is closed"

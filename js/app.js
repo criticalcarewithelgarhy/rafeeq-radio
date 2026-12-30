@@ -650,7 +650,7 @@
   var alarmDays = [], alarmStations = [];
   function openAlarm() {
     var set = Alarm.get(), sel = $("alarm-station"), last = Sources.local(Store.lastStation()), seen = {};
-    alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local))
+    alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local), Store.recent().slice(0, 10).map(Sources.local))
       .filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
     sel.textContent = "";
     alarmStations.forEach(function (s, n) {
@@ -663,6 +663,7 @@
     showAlarmTime();
     alarmDays = set ? set.days.slice() : [];
     $("alarm-off").hidden = !set;
+    $("alarm-save").textContent = set ? T("حفظ التعديل", "Save changes") : T("ضبط المنبه", "Set alarm");
     showAlarmDays();
   }
   function showAlarmTime() { var t = $("alarm-time").value; $("alarm-time-text").textContent = t ? ScreenUI.formatTime(t) : "--:--"; }

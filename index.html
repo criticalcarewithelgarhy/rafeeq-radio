@@ -42,7 +42,7 @@
       </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
-        <span id="alarm-badge" class="badge badge-alarm" hidden></span>
+        <button id="alarm-badge" class="badge badge-alarm focusable" data-action="alarm-toggle" title="تعديل المنبه" data-en-title="Edit alarm" hidden></button>
         <button class="chip focusable" id="btn-prayer" data-action="prayer-toggle" hidden data-en="Prayer">الصلاة</button>
         <button id="prayer-next" class="prayer-next focusable" data-action="prayer-times" aria-haspopup="true" hidden></button>
         <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle" data-en="Alarm">منبه</button>
@@ -61,7 +61,7 @@
         <div id="alarm-days" class="alarm-days" role="group" aria-label="التكرار" data-en-label="Repeat"></div>
         <p id="alarm-repeat" class="alarm-line" role="status"></p>
         <p id="alarm-note" class="alarm-line muted" hidden></p>
-        <button class="chip focusable" data-action="alarm-set" data-en="Set alarm">ضبط المنبه</button>
+        <button class="chip focusable" id="alarm-save" data-action="alarm-set" data-en="Set alarm">ضبط المنبه</button>
         <button class="chip focusable" id="alarm-off" data-action="alarm-cancel" data-en="Cancel alarm">إلغاء المنبه</button>
       </div>
       <div id="prayer-times" class="prayer-times" role="dialog" aria-labelledby="pt-title" hidden>
