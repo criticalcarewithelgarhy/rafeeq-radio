@@ -508,7 +508,9 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 .voice-play { flex: 0 0 auto; min-width: 3.2rem; margin: 0; margin-right: .6rem; padding: .7rem 0; text-align: center; }
 .voice-credits { white-space: pre-line; text-align: left; font-size: .8rem; overflow-wrap: anywhere; }
 .voice-own { width: 100%; margin: 0; padding: .6rem; text-align: center; }
-#voice-panel { max-height: 80vh; overflow-y: auto; }
+#voice-panel { max-height: 80vh; overflow-y: auto; padding-top: 0; }
+#voice-panel .pt-head { position: sticky; top: 0; z-index: 1; align-items: center; margin: 0 -1.2rem; padding: .8rem 1.2rem; background: var(--bg-2); } /* OK stays in sight above the long list */
+#voice-panel .pt-head .chip { margin: 0; padding: .6rem 1.4rem; font-size: .95rem; }
 .pt-row.next { background: rgba(79,183,168,.15); color: var(--teal); font-weight: 700; }
 .pt-foot { display: flex; justify-content: space-between; margin-top: .8rem; }
 .pt-foot .chip { margin: 0; }
