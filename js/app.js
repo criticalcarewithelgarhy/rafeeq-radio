@@ -682,7 +682,10 @@
       var b = el("button", "alarm-row focusable");
       b.dataset.action = "alarm-edit"; b.dataset.id = a.id;
       b.appendChild(el("b", "", ScreenUI.formatTime(a.time)));
-      b.appendChild(el("span", "", daysText(a.days) + (a.station && a.station.name ? " \u00B7 " + Sources.local(a.station).name : "")));
+      var info = el("div"), short = a.days.length > 2 && a.days.length < 7;
+      info.appendChild(el("span", "", short ? [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return a.days.indexOf(d) >= 0; }).map(function (d) { return DAY_SHORT[d]; }).join(" \u00B7 ") : daysText(a.days)));
+      if (a.station && a.station.name) info.appendChild(el("span", "", Sources.local(a.station).name));
+      b.appendChild(info);
       box.appendChild(b);
     });
     if (list.length < Alarm.MAX) {
@@ -919,6 +922,7 @@
     if (name === "adhan-all") { var all = Adhan.set("", Adhan.any() ? "" : "sound"); renderPrayerTimes(); adhanToast(all, ""); }
     if (name === "adhan-try") { if (Adhan.playing()) Adhan.stop(); else Adhan.play("duhr", true); }
     if (name === "adhan-stop") Adhan.stop();
+    if (name === "adhan-credits") $("pt-credits").hidden = !$("pt-credits").hidden;
     if (name === "alarm-day") {
       var day = +source.dataset.day, had = alarmDays.indexOf(day);
       if (had >= 0) alarmDays.splice(had, 1); else alarmDays.push(day);

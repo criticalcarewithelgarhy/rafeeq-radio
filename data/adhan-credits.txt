@@ -1,0 +1,4 @@
+adhan.mp3: "The Adhan - Muslim Call to Prayer", recited by Aaqib Azeez, uploaded by Atcovi. CC0.
+https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+adhan-fajr.mp3: Fajr adhan by Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0). Changes: sound only, start and end cut, loudness evened.
+https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm
