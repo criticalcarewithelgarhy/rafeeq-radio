@@ -9,6 +9,7 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -68,8 +69,13 @@ class RadioEngine private constructor(private val app: Context) {
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .build()
 
+    /** ExoPlayer can still say "loading" just after a stream failed or ended. The class below crashes the app on that. */
+    private val steady = object : ForwardingPlayer(exo) {
+        override fun isLoading() = super.isLoading() && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
+    }
+
     /** What the notification, lock screen, headset and car see: next and previous mean stations. */
-    private val controls = object : ForwardingSimpleBasePlayer(exo) {
+    private val controls = object : ForwardingSimpleBasePlayer(steady) {
         override fun getState(): State = super.getState().let { s ->
             s.buildUpon().setAvailableCommands(s.availableCommands.buildUpon()
                 .addAll(COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
