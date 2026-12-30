@@ -436,7 +436,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: ltr; text-alig
 .mode-switch button { flex: 1 1 auto; min-height: 42px; padding: 0 .4rem; border: 0; border-radius: .7rem; background: none; color: var(--ink-2); font-size: 1rem; cursor: pointer; }
 .mode-switch button.on { background: var(--gold); color: var(--bg); font-weight: 700; }
 .mode-switch { margin-bottom: .8rem; }
-.tv-mode .content, .tv-mode .cats > .cat, .feed-mode .cats > .cat, .tv-mode .menu-tools [data-action="add-open"], .feed-mode .menu-tools [data-action="add-open"] { display: none !important; }
+.tv-mode .content, .tv-mode .cats > .cat, .feed-mode .cats > .cat { display: none !important; }
 .mode-cats { flex: 0 0 auto; }
 .mode-cats .group-title { padding: .5rem .9rem .3rem; }
 .feed-cats, .tv-mode .feed-cats { display: none; }

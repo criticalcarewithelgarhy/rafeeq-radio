@@ -86,9 +86,16 @@
       b.addEventListener("click", function () { openCat(c.id, true); });
       box.appendChild(b);
     });
+    if (!isTvLayout) { // a remote cannot type a link
+      var add = el("button", "cat");
+      add.dataset.action = "add-open";
+      add.appendChild(el("span", "ico", "＋"));
+      add.appendChild(el("span", "", T("إضافة محطة", "Add a station")));
+      box.appendChild(add);
+    }
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
-    [["add-open", T("＋ إضافة محطة", "＋ Add a station")], ["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["alarm-toggle", T("المنبه", "Alarm")], ["qibla", T("القبلة", "Qibla")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
+    [["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["qibla", T("القبلة", "Qibla")], ["alarm-toggle", T("المنبه", "Alarm")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
       if (t[0] === "fullscreen" && !document.fullscreenEnabled && !appFullScreen) return;
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];

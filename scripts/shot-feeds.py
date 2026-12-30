@@ -17,6 +17,6 @@ shutil.copy(site / "assets/icon.png", site / "feeds/logos/club.png")
 var q = new URLSearchParams(location.search), P = "rafeeq.radio.";
 localStorage.setItem(P + "lang", JSON.stringify(q.get("lang"))); localStorage.setItem(P + "fb_view", JSON.stringify(q.get("view") || "matches"));
 var f = document.createElement("iframe"); f.src = "index.html"; f.style.cssText = "border:0;width:100vw;height:100vh;display:block";
-f.onload = function () { var d = f.contentDocument; d.querySelector('[data-feed="' + q.get("open") + '"]').click(); if (q.get("menu")) d.getElementById("btn-menu").click(); };
+f.onload = function () { var d = f.contentDocument; if (q.get("open")) d.querySelector('[data-feed="' + q.get("open") + '"]').click(); if (q.get("menu")) d.getElementById("btn-menu").click(); };
 document.body.appendChild(f);
 </script>""")
