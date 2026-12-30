@@ -45,14 +45,23 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
     await shot(p, name); const full = await box();
     const row = await p.evaluate(() => {
       const r = id => document.getElementById(id).getBoundingClientRect(), hid = getComputedStyle(document.getElementById("clock")).display === "none";
-      document.body.classList.add("full-screen"); const clock = r("clock"), pn = r("prayer-next"), a = r("alarm-badge"), s = r("sleep-badge");
+      document.body.classList.add("full-screen"); const clock = r("clock"), pn = r("prayer-next"), a = document.querySelector(".badge-alarm").getBoundingClientRect(), s = r("sleep-badge");
       return { hid, clock: clock.width > 0 && clock.left >= 0 && clock.bottom <= a.top + 1, own: a.top >= pn.bottom && s.top === a.top };
     });
     await shot(p, name + "-full"); await p.evaluate(() => document.body.classList.remove("full-screen"));
     console.log(name, "lines:", JSON.stringify(row), row.hid && row.clock && row.own ? "ok" : (failed = 1, "FAIL lines"));
-    await p.evaluate(() => { document.getElementById("alarm-badge").hidden = document.getElementById("sleep-badge").hidden = true; });
+    await p.evaluate(() => { document.getElementById("sleep-badge").hidden = true; document.querySelectorAll(".badge-alarm").forEach(b => b.remove()); });
     const alone = await box(); console.log(name, JSON.stringify(full), full.right === alone.right && full.top === alone.top && !full.wide && !full.cut ? "ok does not move" : (failed = 1, "FAIL moved"));
   }),
+  (async () => {
+    const st = { id: "x", name: "إذاعة القرآن الكريم من القاهرة", urls: ["https://x/1"] }, two = [{ id: "1", time: "05:10", days: [], station: st }, { id: "2", time: "07:00", days: [0, 1, 2, 3, 4], station: st }];
+    const p = await page(360, 760, { ...cairo, alarms: two, adhan: { fajr: "sound", maghrib: "sound" } }), tap = s => p.evaluate(s => document.querySelector(s).click(), s);
+    await tap('.menu-tools [data-action="alarm-toggle"]'); await sleep(300); await shot(p, "alarms-list"); await tap("[data-action=alarm-new]"); await sleep(300); await shot(p, "alarms-form"); await tap('.menu-tools [data-action="alarm-toggle"]');
+    await tap("#prayer-next"); await sleep(300); await shot(p, "adhan-list"); await p.click('[data-action="adhan-try"]'); await sleep(3000);
+    const a = await p.evaluate(() => ({ bar: !document.getElementById("adhan-bar").hidden, playing: Adhan.playing(), wide: document.documentElement.scrollWidth > innerWidth })); await shot(p, "adhan-bar"); await tap("[data-action=adhan-stop]");
+    console.log("adhan:", JSON.stringify(a), a.bar && a.playing && !a.wide && await p.evaluate(() => !Adhan.playing()) ? "ok" : (failed = 1, "FAIL adhan"));
+  })(),
+  (async () => { const p = await page(1366, 768, { ...cairo, lang: "en", adhan: { fajr: "sound" } }); await p.evaluate(() => document.querySelector("#prayer-next").click()); await sleep(300); await shot(p, "adhan-desktop-en"); })(),
   (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
 for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]], ...WORLD.map((n, i) => [n, w[i]])]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
 if (![...a, ...b].filter(r => r[1]).length || !WORLD.some((n, i) => w[i].some(r => r[1]))) { failed = 1; console.log("FAIL no channel plays"); }

@@ -25,8 +25,8 @@ object Lang {
 }
 
 /**
- * The radio alarm: { time "07:00", days [0 = Sunday … 6], station }. No days means once.
- * It is handed to the phone's alarm clock, so it rings with the app closed and the phone asleep.
+ * The radio alarms: a list of { id, time "07:00", days [0 = Sunday … 6], station }. No days means once.
+ * The next one is handed to the phone's alarm clock, so it rings with the app closed and the phone asleep.
  * Kept in storage that is readable before the first unlock: phones often restart at night.
  */
 object Alarms {
@@ -43,19 +43,28 @@ object Alarms {
     private fun read(context: Context, key: String) = prefs(context).getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
     private fun write(context: Context, key: String, value: JSONObject?) = prefs(context).edit().putString(key, value?.toString()).commit()
 
-    fun get(context: Context): JSONObject? = read(context, "alarm")
+    fun list(context: Context): List<JSONObject> {
+        val saved = prefs(context).getString("alarms", null)
+        if (saved != null) return runCatching { JSONArray(saved).let { a -> List(a.length()) { a.getJSONObject(it) } } }.getOrDefault(emptyList())
+        return listOfNotNull(read(context, "alarm")?.put("id", "first")) // saved by a version that had one alarm
+    }
+    private fun save(context: Context, list: List<JSONObject>) = prefs(context).edit().putString("alarms", JSONArray(list).toString()).remove("alarm").commit()
 
-    fun set(context: Context, alarm: JSONObject) {
-        val clean = JSONObject().put("time", alarm.getString("time")).put("days", alarm.optJSONArray("days") ?: JSONArray()).put("station", alarm.optJSONObject("station") ?: JSONObject())
-        write(context, "alarm", clean.put("at", next(clean, System.currentTimeMillis())))
-        write(context, "snooze", null)
+    /** Replaces the whole list. A snooze goes on, unless its alarm was taken off the list or none is left. */
+    fun set(context: Context, alarms: JSONArray) {
+        val now = System.currentTimeMillis(); val before = list(context)
+        val list = List(alarms.length()) { alarms.getJSONObject(it) }.map { a ->
+            val clean = JSONObject().put("id", a.getString("id")).put("time", a.getString("time")).put("days", a.optJSONArray("days") ?: JSONArray()).put("station", a.optJSONObject("station") ?: JSONObject())
+            clean.put("at", next(clean, now))
+        }
+        save(context, list)
+        val removed = before.map { it.optString("id") } - list.map { it.optString("id") }.toSet()
+        if (list.isEmpty() || read(context, "snooze")?.optString("id") in removed) write(context, "snooze", null)
         schedule(context)
     }
 
-    fun cancel(context: Context) { write(context, "alarm", null); write(context, "snooze", null); schedule(context) }
-
     fun snooze(context: Context, station: JSONObject) {
-        write(context, "snooze", JSONObject().put("at", System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L).put("station", station))
+        write(context, "snooze", JSONObject().put("at", System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L).put("station", station).put("id", station.optString("alarmId")))
         schedule(context)
     }
 
@@ -80,11 +89,11 @@ object Alarms {
     fun refresh(context: Context) {
         val now = System.currentTimeMillis()
         fun justMissed(at: Long) = at <= now && now - at < LATE_MS
-        get(context)?.let { a ->
-            if (justMissed(a.optLong("at"))) return@let
-            if (a.getJSONArray("days").length() == 0 && a.optLong("at") <= now) write(context, "alarm", null)
-            else write(context, "alarm", a.put("at", next(a, now)))
-        }
+        save(context, list(context).mapNotNull { a ->
+            if (justMissed(a.optLong("at"))) a
+            else if (a.getJSONArray("days").length() == 0 && a.optLong("at") <= now) null
+            else a.put("at", next(a, now))
+        })
         read(context, "snooze")?.optLong("at")?.let { if (it <= now && !justMissed(it)) write(context, "snooze", null) }
         schedule(context)
     }
@@ -94,11 +103,11 @@ object Alarms {
         val now = System.currentTimeMillis() + 1000
         var station: JSONObject? = null
         read(context, "snooze")?.let { if (it.optLong("at") <= now) { station = it.optJSONObject("station"); write(context, "snooze", null) } }
-        get(context)?.let { a ->
-            if (a.optLong("at") > now) return@let
-            station = a.optJSONObject("station")
-            write(context, "alarm", if (a.getJSONArray("days").length() == 0) null else a.put("at", next(a, now)))
-        }
+        save(context, list(context).mapNotNull { a ->
+            if (a.optLong("at") > now) return@mapNotNull a
+            station = (a.optJSONObject("station") ?: JSONObject()).put("alarmId", a.optString("id"))
+            if (a.getJSONArray("days").length() == 0) null else a.put("at", next(a, now))
+        })
         schedule(context)
         return station
     }
@@ -106,7 +115,7 @@ object Alarms {
     private fun schedule(context: Context) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val ring = PendingIntent.getBroadcast(context, 1, Intent(context, AlarmReceiver::class.java).setAction(RING), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val at = listOfNotNull(get(context)?.optLong("at"), read(context, "snooze")?.optLong("at")).minOrNull()
+        val at = (list(context).map { it.optLong("at") } + listOfNotNull(read(context, "snooze")?.optLong("at"))).minOrNull()
         if (at == null) { manager.cancel(ring); Log.i(TAG, "none set"); return }
         val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try { manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, open), ring) }
@@ -121,8 +130,10 @@ object Alarms {
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Alarms.RING) { Alarms.refresh(context); return }
+        if (intent.action == Adhan.CALL) { Adhan.due(context); return }
+        if (intent.action != Alarms.RING) { Alarms.refresh(context); Adhan.schedule(context); return }
         val station = Alarms.due(context) ?: return
+        context.stopService(Intent(context, AdhanService::class.java))
         ContextCompat.startForegroundService(context, Intent(context, AlarmService::class.java).setAction(Alarms.RING).putExtra("station", station.toString()))
     }
 }

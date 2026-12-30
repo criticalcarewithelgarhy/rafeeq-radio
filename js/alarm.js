@@ -1,47 +1,46 @@
-/* رفيق · راديو — Alarm. Exposes window.Alarm. Depends on window.Store, window.Sources and window.ScreenUI.
-   An alarm is { time: "07:00", days: [0…6] (0 = Sunday, empty = once), station: {…} }.
+/* رفيق · راديو — Alarms. Exposes window.Alarm. Depends on window.Store, window.Sources and window.ScreenUI.
+   An alarm is { id, time: "07:00", days: [0…6] (0 = Sunday, empty = once), station: {…} }.
    In the Android app the phone's own alarm clock rings (see Alarms.kt), even with the app closed.
    In a browser or on a TV this page has to be open, and check() rings. */
 (function () {
   "use strict";
-  var native = window.RafeeqNative && RafeeqNative.setAlarm ? RafeeqNative : null;
+  var native = window.RafeeqNative && RafeeqNative.setAlarms ? RafeeqNative : null;
   var LATE_MS = 10 * 60000; // a page that was asleep still rings if it wakes within this time
   var checked = Date.now() - 60000;
 
-  function saved() {
-    var a = Store.get("alarm", null);
-    if (!a || !a.time || a.enabled === false) return null;
-    if (!a.station) { // saved before the repeat days existed
-      a = { time: a.time, days: [], station: a.stationId === "quran" ? (window.RAFEEQ_SEED || [])[0] : Store.lastStation() };
-    }
-    return a;
+  function read() {
+    if (!native) return Store.get("alarms", null) || [];
+    try { return JSON.parse(native.getAlarms() || "[]"); } catch (e) { return []; }
+  }
+  function write(list) {
+    if (!native) { Store.set("alarms", list); return {}; }
+    try { return JSON.parse(native.setAlarms(JSON.stringify(list))) || {}; } catch (e) { return {}; }
   }
   function at(alarm, day) {
     var p = alarm.time.split(":"), d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, +p[0], +p[1]);
   }
   function rings(alarm, date) { return !alarm.days.length || alarm.days.indexOf(date.getDay()) >= 0; }
+  function without(list, id) { return list.filter(function (a) { return a.id !== id; }); }
 
   window.Alarm = {
     native: !!native,
+    MAX: 10,
 
-    get: function () {
-      if (!native) return saved();
-      try { return JSON.parse(native.getAlarm() || "null"); } catch (e) { return null; }
+    /* All alarms, the next one to ring first. */
+    list: function () {
+      var self = this;
+      return read().sort(function (a, b) { return self.next(a) - self.next(b); });
     },
+    get: function (id) { return read().filter(function (a) { return a.id === id; })[0] || null; },
 
-    /* Returns { silent: true } when the phone's alarm volume is at zero. */
+    /* Adds the alarm, or replaces the one with the same id. Returns { silent: true } when the phone's alarm volume is at zero. */
     set: function (alarm) {
-      if (native) { try { return JSON.parse(native.setAlarm(JSON.stringify(alarm))); } catch (e) { return {}; } }
-      Store.set("alarm", alarm);
-      checked = Date.now();
-      return {};
+      alarm.id = alarm.id || "a" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+      if (!native) checked = Date.now();
+      return write(without(read(), alarm.id).concat(alarm));
     },
-
-    cancel: function () {
-      if (native) native.cancelAlarm();
-      Store.set("alarm", null);
-    },
+    cancel: function (id) { write(without(read(), id)); },
 
     /* When it rings next. */
     next: function (alarm) {
@@ -51,21 +50,25 @@
 
     /* Called every minute. Rings if the time has come since the last call. */
     check: function (playFn) {
-      var from = checked, now = checked = Date.now(), alarm = native ? null : saved();
-      if (!alarm) return;
-      var due = at(alarm, 0);
-      if (due.getTime() <= from || due.getTime() > now || now - due > LATE_MS || !rings(alarm, due)) return;
-      if (!alarm.days.length) Store.set("alarm", null);
-      if (alarm.station) playFn(alarm.station);
-    },
-
-    /* "⏰ ٧:٠٠", or "" if no alarm is set. */
-    badge: function () {
-      var alarm = this.get();
-      return alarm ? "⏰ " + ScreenUI.formatTime(alarm.time) : "";
+      var from = checked, now = checked = Date.now();
+      if (native) return;
+      var list = read(), due = list.filter(function (a) {
+        var t = at(a, 0).getTime();
+        return t > from && t <= now && now - t <= LATE_MS && rings(a, new Date(t));
+      });
+      if (!due.length) return;
+      write(list.filter(function (a) { return a.days.length || due.indexOf(a) < 0; }));
+      if (due[0].station) playFn(due[0].station);
     }
   };
 
-  /* An alarm set in an older version of the app moves to the phone's alarm clock. */
-  if (native && saved()) { Alarm.set(saved()); Store.set("alarm", null); }
+  /* Older versions had one alarm. In the app it is already with the phone, see Alarms.kt. */
+  var old = Store.get("alarm", null);
+  if (old) {
+    Store.set("alarm", null);
+    if (old.time && old.enabled !== false) {
+      if (!old.station) old = { time: old.time, station: old.stationId === "quran" ? (window.RAFEEQ_SEED || [])[0] : Store.lastStation() }; // before the repeat days existed
+      write(read().concat({ id: "first", time: old.time, days: old.days || [], station: old.station })); // it may be due this very minute
+    }
+  }
 })();

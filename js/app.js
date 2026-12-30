@@ -645,11 +645,17 @@
   });
 
   /* ---------- alarm ---------- */
+  var alarmsShown = "";
   function updateAlarmBadge() {
-    var badge = $("alarm-badge");
-    var text = Alarm.badge();
-    if (text) { badge.textContent = text; badge.hidden = false; }
-    else { badge.hidden = true; }
+    var list = Alarm.list(), key = JSON.stringify(list.map(function (a) { return [a.id, a.time]; })) + ScreenUI.formatTime("15:00");
+    if (key === alarmsShown) return; // keeps the remote's focus where it is
+    alarmsShown = key;
+    Array.prototype.forEach.call(document.querySelectorAll(".badge-alarm"), function (b) { b.parentNode.removeChild(b); });
+    list.forEach(function (a) {
+      var b = el("button", "badge badge-alarm focusable", "⏰ " + ScreenUI.formatTime(a.time));
+      b.dataset.action = "alarm-edit"; b.dataset.id = a.id; b.title = T("تعديل المنبه", "Edit alarm");
+      $("btn-prayer").parentNode.insertBefore(b, $("btn-prayer"));
+    });
   }
 
   function fireAlarm(station) {
@@ -661,9 +667,34 @@
   /* ---------- alarm panel ---------- */
   var DAYS = [T("الأحد", "Sunday"), T("الاثنين", "Monday"), T("الثلاثاء", "Tuesday"), T("الأربعاء", "Wednesday"), T("الخميس", "Thursday"), T("الجمعة", "Friday"), T("السبت", "Saturday")];
   var DAY_SHORT = Lang.en ? ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] : ["أحد", "اثن", "ثلا", "أرب", "خمي", "جمع", "سبت"];
-  var alarmDays = [], alarmStations = [];
-  function openAlarm() {
-    var set = Alarm.get(), sel = $("alarm-station"), last = Sources.local(Store.lastStation()), seen = {};
+  var alarmDays = [], alarmStations = [], alarmId = "";
+  function daysText(days) {
+    return !days.length ? T("مرة واحدة", "Once") : days.length === 7 ? T("كل يوم", "Every day")
+      : T("كل ", "Every ") + [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return days.indexOf(d) >= 0; }).map(function (d) { return DAYS[d]; }).join(T(" و", ", "));
+  }
+  /* From the menu: the alarms there are, or the form when there are none. */
+  function openAlarms() {
+    var list = Alarm.list(), box = $("alarm-list");
+    if (!list.length) { openAlarm(""); return; }
+    $("alarm-panel").classList.add("listing");
+    box.textContent = "";
+    list.forEach(function (a) {
+      var b = el("button", "alarm-row focusable");
+      b.dataset.action = "alarm-edit"; b.dataset.id = a.id;
+      b.appendChild(el("b", "", ScreenUI.formatTime(a.time)));
+      b.appendChild(el("span", "", daysText(a.days) + (a.station && a.station.name ? " \u00B7 " + Sources.local(a.station).name : "")));
+      box.appendChild(b);
+    });
+    if (list.length < Alarm.MAX) {
+      var add = el("button", "chip focusable", T("+ منبه جديد", "+ New alarm"));
+      add.dataset.action = "alarm-new";
+      box.appendChild(add);
+    }
+  }
+  function openAlarm(id) {
+    alarmId = id;
+    $("alarm-panel").classList.remove("listing");
+    var set = id ? Alarm.get(id) : null, sel = $("alarm-station"), last = Sources.local(Store.lastStation()), seen = {};
     alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local), Store.recent().slice(0, 10).map(Sources.local))
       .filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
     sel.textContent = "";
@@ -692,11 +723,10 @@
       var on = alarmDays.indexOf(+b.dataset.day) >= 0;
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     });
-    $("alarm-repeat").textContent = !n ? T("مرة واحدة · اختر أياماً للتكرار", "Once · pick days to repeat") : n === 7 ? T("كل يوم", "Every day")
-      : T("كل ", "Every ") + [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return alarmDays.indexOf(d) >= 0; }).map(function (d) { return DAYS[d]; }).join(T(" و", ", "));
+    $("alarm-repeat").textContent = n ? daysText(alarmDays) : T("مرة واحدة · اختر أياماً للتكرار", "Once · pick days to repeat");
   }
   function saveAlarm() {
-    var time = $("alarm-time").value, alarm = { time: time, days: alarmDays.slice(), station: alarmStations[+$("alarm-station").value] };
+    var time = $("alarm-time").value, alarm = { id: alarmId, time: time, days: alarmDays.slice(), station: alarmStations[+$("alarm-station").value] };
     if (!time) { toast(T("اختر وقت المنبه أولاً", "Choose the alarm time first")); return; }
     var res = Alarm.set(alarm);
     $("alarm-panel").hidden = true;
@@ -733,12 +763,20 @@
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
 
-    /* Prayer pause: if minutes === 0, pause player */
-    var pauseChecked = Store.get("prayer_pause", false);
-    if (pauseChecked && info.minutes === 0) {
-      Player.pause();
-      toast(info.name + T(" – توقف عند الأذان", " – paused for the adhan"));
-    }
+  }
+
+  /* ---------- adhan ---------- */
+  var ADHAN = { "": T("بدون", "Off"), sound: T("أذان", "Adhan"), note: T("إشعار", "Notify") };
+  function showAdhanBar(key) {
+    $("adhan-bar").hidden = !key;
+    if (key) $("adhan-name").textContent = T("أذان ", "Adhan: ") + Prayer.NAMES[key];
+  }
+  function adhanToast(res, key) {
+    var on = key ? Adhan.mode(key) : Adhan.any() ? "sound" : "";
+    toast(!on ? (key ? Prayer.NAMES[key] + T(": بدون أذان", ": no adhan") : T("أُوقف الأذان لكل الصلوات", "Adhan off for all prayers"))
+      : res.exact === false ? T("اسمح لرفيق بالمنبهات حتى يؤذن في الوقت تماماً.", "Allow alarms for Rafeeq so the adhan is exactly on time.")
+      : on === "sound" && res.silent ? T("صوت المنبه في هاتفك مغلق. ارفعه لتسمع الأذان.", "Your phone’s alarm volume is off. Turn it up to hear the adhan.")
+      : key ? Prayer.NAMES[key] + ": " + (on === "note" ? T("إشعار فقط", "notification only") : T("أذان", "adhan")) : T("الأذان مفعّل لكل الصلوات", "Adhan on for all prayers"));
   }
 
   function renderPrayerTimes() {
@@ -746,6 +784,11 @@
     if (!day) { $("prayer-times").hidden = true; return; }
     $("pt-title").textContent = T("مواقيت الصلاة · ", "Prayer times · ") + day.city;
     try { $("pt-date").textContent = day.date.toLocaleDateString(T("ar-EG", "en-GB"), { weekday: "long", day: "numeric", month: "long" }); } catch (e) {}
+    $("pt-hijri").textContent = Prayer.hijri(day.date, Store.get("hijri_shift", 0));
+    $("adhan-all").textContent = Adhan.any() ? T("إيقاف الأذان", "Adhan off") : T("الأذان لكل الصلوات", "Adhan for all prayers");
+    $("pt-note").textContent = Adhan.native ? T("يؤذن رفيق في وقته ولو كان مغلقاً. إذا كان الهاتف صامتاً يظهر إشعار فقط.", "Rafeeq calls the adhan even when it is closed. On a silent phone you only get a notification.")
+      : T("يعمل الأذان هنا وهذه الصفحة مفتوحة. ليعمل دائماً استخدم تطبيق رفيق للأندرويد.", "Here the adhan works while this page is open. For every prayer, use the Rafeeq Android app.");
+    var held = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.key : "";
     box.textContent = "";
     day.items.forEach(function (p) {
       var row = el("div", "pt-row" + (p.next ? " next" : ""));
@@ -754,7 +797,14 @@
         row.appendChild(el("span", "pt-left", T("بعد ", "in ") + duration(p.minutes)));
       }
       row.appendChild(el("span", "pt-time", ScreenUI.formatTime(p.time)));
+      if (Adhan.KEYS.indexOf(p.key) < 0) row.appendChild(el("span", "chip pt-adhan")); // sunrise: keeps the times in line
+      else {
+        var mode = Adhan.mode(p.key), b = el("button", "chip focusable pt-adhan" + (mode ? " on" : ""), ADHAN[mode]);
+        b.dataset.action = "adhan-turn"; b.dataset.key = p.key; b.setAttribute("aria-label", T("الأذان: ", "Adhan: ") + Prayer.NAMES[p.key] + " \u00B7 " + ADHAN[mode]);
+        row.appendChild(b);
+      }
       box.appendChild(row);
+      if (held && held === p.key) row.lastChild.focus(); // the list is made again every minute
     });
   }
 
@@ -777,6 +827,7 @@
     Prayer.locate().then(function (place) {
       btn.disabled = false;
       $("prayer-panel").hidden = true;
+      Adhan.sync(false);
       updatePrayerDisplay();
       toast(T("مواقيت الصلاة حسب ", "Prayer times for ") + Prayer.getCityName("geo"));
     }, function (err) {
@@ -856,8 +907,18 @@
       var wasHidden = panel.hidden;
       panel.hidden = !wasHidden;
       $("prayer-panel").hidden = true;
-      if (wasHidden) openAlarm();
+      if (wasHidden) openAlarms();
     }
+    if (name === "alarm-edit" || name === "alarm-new") {
+      var same = !$("alarm-panel").hidden && !$("alarm-panel").classList.contains("listing") && alarmId === source.dataset.id;
+      $("prayer-times").hidden = $("prayer-panel").hidden = true;
+      $("alarm-panel").hidden = same; // a second tap on the badge closes it
+      if (!same) openAlarm(source.dataset.id || "");
+    }
+    if (name === "adhan-turn") { var res = Adhan.turn(source.dataset.key); renderPrayerTimes(); adhanToast(res, source.dataset.key); }
+    if (name === "adhan-all") { var all = Adhan.set("", Adhan.any() ? "" : "sound"); renderPrayerTimes(); adhanToast(all, ""); }
+    if (name === "adhan-try") { if (Adhan.playing()) Adhan.stop(); else Adhan.play("duhr", true); }
+    if (name === "adhan-stop") Adhan.stop();
     if (name === "alarm-day") {
       var day = +source.dataset.day, had = alarmDays.indexOf(day);
       if (had >= 0) alarmDays.splice(had, 1); else alarmDays.push(day);
@@ -865,7 +926,7 @@
     }
     if (name === "alarm-set") saveAlarm();
     if (name === "alarm-cancel") {
-      Alarm.cancel();
+      Alarm.cancel(alarmId);
       $("alarm-panel").hidden = true;
       updateAlarmBadge();
       toast(T("تم إلغاء المنبه", "Alarm cancelled"));
@@ -884,6 +945,7 @@
       $("alarm-panel").hidden = true;
       if (pWasHidden) {
         populatePrayerCitySelect();
+        $("hijri-shift").value = String(Store.get("hijri_shift", 0));
         var cityId = Prayer.currentCityId();
         if (cityId) $("prayer-city").value = cityId;
       }
@@ -893,6 +955,8 @@
     if (name === "prayer-close") {
       var selCity = $("prayer-city").value;
       if (selCity) Prayer.setCity(selCity);
+      Store.set("hijri_shift", +$("hijri-shift").value);
+      Adhan.sync(false);
       $("prayer-panel").hidden = true;
       updatePrayerDisplay();
     }
@@ -944,6 +1008,7 @@
   function dismiss() {
     if (!$("screen-off").hidden) { ScreenUI.screenOff(false); return true; }
     if (document.body.classList.contains("menu-open")) { setMenu(false); return true; }
+    if (Adhan.playing()) { Adhan.stop(); showAdhanBar(null); return true; }
     if (Qibla.close()) return true;
     var open = ["add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
     open.forEach(function (id) { $(id).hidden = true; });
@@ -1068,7 +1133,14 @@
   updatePrayerDisplay();
   window.addEventListener("rafeeq-city", updatePrayerDisplay); // chosen in the Qibla finder
   Prayer.refreshTown().then(function (named) { if (named) updatePrayerDisplay(); });
-  ScreenUI.startClock(function () { Alarm.check(fireAlarm); updatePrayerDisplay(); });
+  Adhan.onChange(showAdhanBar);
+  Adhan.sync(false); // the phone gets the times of the coming weeks
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Adhan.native) showAdhanBar(Adhan.playing() ? (Prayer.lastCalled() || "") : null); }); // the way to stop it without a notification
+  ScreenUI.startClock(function () {
+    Alarm.check(fireAlarm); updateAlarmBadge();
+    Adhan.check(function (key) { toast(Prayer.NAMES[key] + T(" – توقف عند الأذان", " – paused for the adhan")); });
+    updatePrayerDisplay();
+  });
   var last = Sources.local(Store.lastStation());
   if (last) {
     $("now-name").textContent = last.name;

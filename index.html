@@ -43,7 +43,7 @@
       </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
-        <button id="alarm-badge" class="badge badge-alarm focusable" data-action="alarm-toggle" title="تعديل المنبه" data-en-title="Edit alarm" hidden></button>
+        <!-- one badge for each alarm comes here -->
         <button class="chip focusable" id="btn-prayer" data-action="prayer-toggle" hidden data-en="Prayer">الصلاة</button>
         <button id="prayer-next" class="prayer-next focusable" data-action="prayer-times" aria-haspopup="true" hidden></button>
         <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle" data-en="Alarm">منبه</button>
@@ -54,6 +54,7 @@
         <button id="clock" class="clock focusable" data-action="clock-switch" title="١٢ / ٢٤ ساعة" data-en-title="12 / 24 hours">--:--</button>
       </div>
       <div id="alarm-panel" class="alarm-panel" hidden>
+        <div id="alarm-list" class="alarm-list"></div>
         <label class="time-box">
           <input type="time" id="alarm-time" class="focusable" aria-label="وقت المنبه" data-en-label="Alarm time">
           <span id="alarm-time-text" aria-hidden="true"></span>
@@ -66,8 +67,13 @@
         <button class="chip focusable" id="alarm-off" data-action="alarm-cancel" data-en="Cancel alarm">إلغاء المنبه</button>
       </div>
       <div id="prayer-times" class="prayer-times" role="dialog" aria-labelledby="pt-title" hidden>
-        <div class="pt-head"><b id="pt-title"></b><span id="pt-date"></span></div>
+        <div class="pt-head"><b id="pt-title"></b><span id="pt-date"></span><span id="pt-hijri" class="pt-hijri"></span></div>
         <div id="pt-list"></div>
+        <p id="pt-note" class="pt-note"></p>
+        <div class="pt-foot">
+          <button class="chip focusable" id="adhan-all" data-action="adhan-all"></button>
+          <button class="chip focusable" data-action="adhan-try" data-en="Hear the adhan">سماع الأذان</button>
+        </div>
         <div class="pt-foot">
           <button class="chip focusable" data-action="prayer-toggle" data-en="Change city">تغيير المدينة</button>
           <button class="chip focusable" data-action="qibla" data-en="Qibla">القبلة</button>
@@ -78,6 +84,9 @@
         <button class="chip focusable" id="btn-locate" data-action="prayer-locate" data-en="📍 My location">📍 موقعي</button>
         <select id="prayer-city" class="focusable" aria-label="المدينة" data-en-label="City"></select>
         <label class="prayer-opt"><input type="checkbox" id="prayer-pause"> <span data-en="Pause at the adhan">إيقاف عند الأذان</span></label>
+        <label class="prayer-opt"><span data-en="Hijri date">التاريخ الهجري</span> <select id="hijri-shift" class="focusable">
+          <option value="-1" data-en="One day earlier">قبل بيوم</option><option value="0" data-en="Umm al-Qura">أم القرى</option><option value="1" data-en="One day later">بعد بيوم</option>
+        </select></label>
         <button class="chip focusable" data-action="prayer-close" data-en="OK">حسناً</button>
       </div>
     </header>
@@ -224,6 +233,7 @@
     </div>
   </div>
 
+  <div id="adhan-bar" class="adhan-bar" role="alert" hidden><b id="adhan-name"></b><button class="chip focusable" data-action="adhan-stop" data-en="Stop">إيقاف</button></div>
   <div id="toast" class="toast" role="status" hidden></div>
 
   <audio id="audio" preload="none"></audio>
@@ -239,6 +249,7 @@
   <script src="js/prayer.js"></script>
   <script src="js/qibla.js"></script>
   <script src="js/alarm.js"></script>
+  <script src="js/adhan.js"></script>
   <script src="js/nowplaying.js"></script>
   <script src="js/screen.js"></script>
   <script src="js/globe.js"></script>

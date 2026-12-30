@@ -65,10 +65,11 @@ class MainActivity : ComponentActivity() {
     private var away = false
     private fun askNext() { while (asks.isNotEmpty()) if (asks.removeFirst()()) return }
 
-    private fun askForAlarm() {
+    /** [screen]: also what the ringing alarm needs to cover the screen. */
+    private fun askForAlarm(screen: Boolean) {
         asks.clear()
         asks += { !Alarms.exact(this) && openSettings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Lang.t("اسمح لرفيق بالمنبهات ليرن في موعده", "Allow alarms for Rafeeq so it rings on time")) }
-        if (!Alarms.prefs(this).getBoolean("askedFullScreen", false)) { // asked only once: the alarm rings without them too
+        if (screen && !Alarms.prefs(this).getBoolean("askedFullScreen", false)) { // asked only once: the alarm rings without them too
             Alarms.prefs(this).edit().putBoolean("askedFullScreen", true).apply()
             val why = Lang.t("فعّل رفيق ليظهر المنبه بملء الشاشة", "Turn on Rafeeq to show the alarm full screen")
             asks += { Build.VERSION.SDK_INT >= 34 && !getSystemService(NotificationManager::class.java).canUseFullScreenIntent() && openSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, why) }
@@ -201,11 +202,22 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun clock24() = android.text.format.DateFormat.is24HourFormat(this@MainActivity)
         @JavascriptInterface fun fullScreen(on: Boolean) = runOnUiThread { if (!isDestroyed && on != fullScreen) { fullScreen = on; showBars() } }
         @JavascriptInterface fun setLang(lang: String) = Lang.set(applicationContext, lang)
-        @JavascriptInterface fun getAlarm(): String = Alarms.get(applicationContext)?.toString() ?: ""
-        @JavascriptInterface fun cancelAlarm() = Alarms.cancel(applicationContext)
-        @JavascriptInterface fun setAlarm(alarm: String): String {
-            Alarms.set(applicationContext, JSONObject(alarm))
-            runOnUiThread { if (!isDestroyed) askForAlarm() }
+        @JavascriptInterface fun getAlarms(): String = JSONArray(Alarms.list(applicationContext)).toString()
+        @JavascriptInterface fun setAlarms(alarms: String): String {
+            val list = JSONArray(alarms)
+            val more = list.length() > 0 && list.length() >= Alarms.list(applicationContext).size // not when one is deleted
+            Alarms.set(applicationContext, list)
+            return ready(more, true)
+        }
+        /** The times of the coming weeks, see [Adhan]. [ask]: the listener has just turned it on. */
+        @JavascriptInterface fun setAdhan(plan: String, ask: Boolean): String {
+            Adhan.set(applicationContext, JSONObject(plan))
+            return ready(ask, false)
+        }
+        @JavascriptInterface fun adhanPlaying() = AdhanService.playing
+        @JavascriptInterface fun stopAdhan() { stopService(Intent(applicationContext, AdhanService::class.java)) }
+        private fun ready(ask: Boolean, screen: Boolean): String {
+            if (ask) runOnUiThread { if (!isDestroyed) askForAlarm(screen) }
             return JSONObject().put("silent", Alarms.silent(applicationContext)).put("exact", Alarms.exact(applicationContext)).toString()
         }
         @JavascriptInterface fun resume() = engine { resume() }

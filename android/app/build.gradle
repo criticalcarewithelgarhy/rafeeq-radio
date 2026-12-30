@@ -28,8 +28,8 @@ android {
 
     defaultConfig {
         minSdk 23
-        versionCode 46
-        versionName "3.6.4"
+        versionCode 47
+        versionName "3.7.0"
     }
     flavorDimensions = ["edition"]
     productFlavors {

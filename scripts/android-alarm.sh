@@ -66,6 +66,8 @@ adb shell svc wifi disable; adb shell svc data disable
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
 tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2
 for d in Saturday Sunday Monday Tuesday Wednesday Thursday Friday; do tap "=$d"; done; sleep 1; shot 50-every-day; tap "=Set alarm"; sleep 2
+tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; tap "=Set alarm"; sleep 2; shot 50b-two-alarms
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; [ "$(adb shell cat /sdcard/ui.xml | grep -o 'text="⏰' | wc -l)" = 2 ] && ok "two alarms" || bad "not two alarms"
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
 clock 0659 50
 wait_log "ringing" 3 20 && ok "daily alarm rings" || bad "daily alarm does not ring"
@@ -74,6 +76,27 @@ adb shell cmd statusbar expand-notifications; sleep 2; shot 51-notification
 tap "=Stop"; wait_log "stopped" 3 5 && ok "stop works from the notification, offline" || bad "stop does not work from the notification"
 adb shell cmd statusbar collapse
 planned && ok "planned for the next day" || bad "daily alarm forgotten"
+
+# The adhan: with the app closed, offline, at its exact time.
+before() { # jumps to ten seconds before the next adhan
+  local n; n=$(adb logcat -d -s RafeeqAlarm:I | grep -o "adhan set for .*at [0-9]*" | tail -1 | grep -o "[0-9]*$"); [ -n "$n" ] || return 1
+  adb shell "date \$(date -d @$(( n - 10 )) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
+}
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
+tap "=Menu"; sleep 1; menu_end; tap "=Prayer city"; sleep 2; shot 52-city; tap "=OK"; sleep 2
+tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan
+adb logcat -d -s RafeeqAlarm:I | grep -q "adhan set for" && ok "adhan handed to the phone" || bad "adhan not handed to the phone"
+adb shell input keyevent HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell am kill $PKG; sleep 1
+before && wait_log "adhan plays" 1 20 && ok "adhan plays with the app closed" || bad "no adhan"
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; shot 54-adhan-notification
+tap "=Stop"; wait_log "adhan stopped" 1 5 && ok "adhan stops from the notification" || bad "adhan does not stop"
+adb shell cmd statusbar collapse
+adb shell cmd audio set-ringer-mode VIBRATE >/dev/null 2>&1; sleep 1; before
+wait_log "adhan [a-z]* as a notification" 1 20 && ok "phone on vibrate: only a notification" || bad "phone on vibrate: no notification"
+[ "$(logs "adhan plays")" = 1 ] && ok "and no sound" || bad "adhan heard on vibrate"
+adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1; adb shell am start -n $MAIN >/dev/null; sleep 3
+before && wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
+
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 
 adb reboot; adb wait-for-device; for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 15

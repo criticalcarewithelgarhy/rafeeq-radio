@@ -12,9 +12,9 @@ await p.evaluate(() => {
 });
 await p.goto(OLD, { waitUntil: "domcontentloaded" }).catch(() => {}); await sleep(5000);
 say(p.url() === NEW, "address is " + p.url());
-const favs = await get("favorites"), alarm = await get("alarm");
+const favs = await get("favorites"), alarm = (await get("alarms") || [])[0];
 say(favs && favs[0].name === "تجربة", "favorites"); say(alarm && alarm.time === "05:10" && alarm.days[0] === 5, "alarm"); say(await get("prayer_city") === "cairo", "city");
-say(await p.evaluate(() => /تجربة/.test(document.getElementById("grid").textContent) && !document.getElementById("alarm-badge").hidden), "shown on the page");
+say(await p.evaluate(() => /تجربة/.test(document.getElementById("grid").textContent) && !!document.querySelector(".badge-alarm")), "shown on the page");
 await p.evaluate(() => localStorage.setItem("rafeeq.radio.favorites", "[]"));
 await p.goto(OLD + "#football", { waitUntil: "domcontentloaded" }).catch(() => {}); await sleep(5000);
 say(p.url() === NEW + "#football" && await p.evaluate(() => document.body.classList.contains("feed-mode")), "direct link: " + p.url());

@@ -225,6 +225,32 @@
       return timesFor(city, date || nowIn(city));
     },
 
+    /* The five prayers of a day (0 = today in that city) as real moments: [{ key, at in ms }]. */
+    moments: function (cityId, day) {
+      var city = findCity(cityId);
+      if (!city) return [];
+      var d = nowIn(city), times = timesFor(city, d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + day));
+      return ["fajr", "duhr", "asr", "maghrib", "isha"].filter(function (k) { return times[k] !== "--:--"; }).map(function (k) {
+        var utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + hhmmToMinutes(times[k]) * 60000;
+        return { key: k, at: utc - zoneOffset(city, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)) * 3600000 };
+      });
+    },
+
+    /* The prayer whose time came last today, or "". */
+    lastCalled: function () {
+      var now = Date.now(), past = this.moments(this.currentCityId(), 0).filter(function (m) { return m.at <= now; });
+      return past.length ? past[past.length - 1].key : "";
+    },
+
+    /* "١٠ رجب ١٤٤٨ هـ", by the Umm al-Qura calendar; shift = days for countries that began the month earlier or later. */
+    hijri: function (date, shift) {
+      try {
+        var f = new Intl.DateTimeFormat(T("ar-EG", "en-GB") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" });
+        if (f.resolvedOptions().calendar.indexOf("islamic") !== 0) return "";
+        return f.format(new Date(date.getFullYear(), date.getMonth(), date.getDate() + (shift || 0), 12));
+      } catch (e) { return ""; }
+    },
+
     getNext: function (cityId) {
       var city = findCity(cityId);
       if (!city) return null;
