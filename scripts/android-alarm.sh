@@ -19,7 +19,7 @@ adb install -r "$APK" && ok "installs" || bad "install"
 adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10
 
-tap "=القائمة"; sleep 1; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
+tap "=القائمة"; sleep 1; menu_end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
 tap "=القائمة"; sleep 2; adb shell input swipe 500 1900 500 500 300; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
 sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; exit 1; }; shot 42-home-en
 tap "=Menu"; sleep 2; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
@@ -30,7 +30,7 @@ tap "=Menu"; sleep 1; tap "=TV"; sleep 5; shot 45-tv-en; tap "=Channel source"; 
 tap "=Menu"; sleep 1; tap "=Radio"; sleep 2
 fi
 
-tap "=Menu"; sleep 1; tap "=Alarm"; sleep 2; shot 47-alarm-en; tap "=Set alarm"; sleep 3; shot 48-permission; tap "=Allow"; sleep 3
+tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; shot 47-alarm-en; tap "=Set alarm"; sleep 3; shot 48-permission; tap "=Allow"; sleep 3
 if [ "$PKG" = uk.elgarhy.rafeeq ]; then # this edition has to ask for exact alarms
   adb shell dumpsys activity activities | grep -i "ResumedActivity" | grep -q "com.android.settings" && ok "opens the alarm permission page" || bad "does not ask for exact alarms"; shot 48b-exact
   adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow; sleep 3; adb shell am start -n $MAIN >/dev/null; sleep 2
@@ -61,7 +61,7 @@ adb shell cmd statusbar collapse; sleep 1; planned && bad "still planned after r
 # Every Saturday…Friday, offline: the phone's own sound.
 adb shell svc wifi disable; adb shell svc data disable
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
-tap "=Menu"; sleep 1; tap "=Alarm"; sleep 2
+tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2
 for d in Saturday Sunday Monday Tuesday Wednesday Thursday Friday; do tap "=$d"; done; sleep 1; shot 50-every-day; tap "=Set alarm"; sleep 2
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
 clock 0659 50

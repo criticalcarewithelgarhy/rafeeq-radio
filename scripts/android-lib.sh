@@ -21,3 +21,4 @@ for n in re.findall(r"<node [^>]*>",sys.stdin.read()):
   done
   bad "could not find: $1"; return 1
 }
+menu_end() { adb shell input swipe 600 1800 600 500 300; sleep 1; } # the settings at the end of the open side menu are below the screen

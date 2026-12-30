@@ -11,7 +11,7 @@
   var PAGE = 60, RECENT_MAX = 30;
   /* The side menu: [id, icon, name], or a heading. The first three are the user's own provider. */
   var TABS = [T("قنواتي", "My channels"), ["live", "◉", T("مباشر", "Live")], ["movie", "▶", T("أفلام", "Movies")], ["series", "▤", T("مسلسلات", "Series")], ["source", "⚙", T("مصدر القنوات", "Channel source")],
-              T("قنوات مجانية", "Free channels"), ["main", "✦", T("القنوات الرئيسية", "Main channels")], ["more", T("ع", "A"), T("قنوات عربية أخرى", "More Arabic channels")],
+              T("قنوات مجانية", "Free channels"), ["main", "✦", T("القنوات الرئيسية", "Main channels")], ["more", T("ع", "A"), T("قنوات عربية أخرى", "More Arabic channels")], ["world", "◍", T("دول العالم", "World countries")],
               T("محفوظات", "Saved"), ["fav", "★", T("المفضلة", "Favorites")], ["recent", "↺", T("شاهدتها مؤخراً", "Recently watched")]];
   /* id, name, one and many (English), counted word (Arabic) */
   var KINDS = [["live", T("مباشر", "Live"), "channel", "channels", "قناة"], ["movie", T("أفلام", "Movies"), "movie", "movies", "فيلم"], ["series", T("مسلسلات", "Series"), "series", "series", "مسلسل"]];
@@ -19,7 +19,7 @@
   /* items: what is on screen. kind: the open shelf of "mine". token: marks the current screen, so late answers are dropped. */
   var state = { on: false, tab: "main", kind: "live", items: [], query: "", token: 0 };
   var stack = [], tokens = 0; // stack: the screens under this one, put back as they were
-  var source = { has: false }, free = null;
+  var source = { has: false }, free = null, world = {}, WORLD = (web ? "" : "https://radio.elgarhy.uk/") + "feeds/tv/"; // made by server/tvworld.py
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -80,14 +80,56 @@
   function loadFree() {
     if (free) return Promise.resolve(free);
     return ask("free").then(function (d) {
-      function tidy(c) {
-        return { id: c.id, name: Lang.en ? c.name : c.name_ar || c.name, alt: Lang.en ? c.name_ar || "" : c.name, logo: c.logo || "", urls: c.urls || [], dead: c.health === "dead",
-                 tags: c.category === "news" ? T("أخبار", "News") : c.category === "religious" ? T("قرآن ودين", "Quran and religion") : c.name_ar ? "" : c.category || "" };
-      }
       free = { main: d.main.map(tidy), more: d.more.map(tidy) };
-      RadioMode.count("tv", Lang.count(free.main.length + free.more.length, "قناة مجانية", "free channel"));
       return free;
     });
+  }
+  function tidy(c) {
+    return { id: c.id, name: Lang.en ? c.name : c.name_ar || c.name, alt: Lang.en ? c.name_ar || "" : c.name, logo: c.logo || "", urls: c.urls || [], dead: c.health === "dead",
+             tags: c.category === "news" ? T("أخبار", "News") : c.category === "religious" ? T("قرآن ودين", "Quran and religion") : c.name_ar ? "" : c.category || "" };
+  }
+
+  /* ---------- channels of every country ---------- */
+  function loadWorld(name) {
+    if (world[name]) return Promise.resolve(world[name]);
+    return fetch(WORLD + name + ".json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("http_" + r.status); return r.json(); }).then(function (d) {
+      if (name === "index") RadioMode.count("tv", big(d.total) + " " + T("قناة مجانية", "free channels"));
+      else d = d.map(function (c) {
+        return { id: c.id, name: c.name, alt: c.name, logo: c.logo, urls: c.urls, dead: c.health === "dead", tags: c.cc ? countryName(c.cc) : T(CATS[c.cat] || "", c.cat) };
+      });
+      return world[name] = d;
+    }, function () { throw new Error(T("تعذّر تحميل القنوات الآن. تأكد من الإنترنت.", "Could not load the channels. Check your internet connection.")); });
+  }
+  var CATS = { News: "أخبار", Entertainment: "ترفيه", Religious: "دينية", Music: "موسيقى", Movies: "أفلام", Sports: "رياضة", Series: "مسلسلات", Kids: "أطفال", Documentary: "وثائقية", Education: "تعليمية",
+    Culture: "ثقافة", Comedy: "كوميديا", Legislative: "برلمان", Animation: "رسوم متحركة", Lifestyle: "منوعات", Classic: "كلاسيكية", Business: "اقتصاد", Shop: "تسوق", Outdoor: "طبيعة", Travel: "سفر", Family: "عائلية",
+    Cooking: "طبخ", Public: "عامة", Auto: "سيارات", Science: "علوم", Weather: "طقس", Relax: "استرخاء" };
+  function big(n) { return Lang.digits(String(n).replace(/\B(?=(\d{3})+$)/g, T("٬", ","))); }
+  function countryName(cc) { return cc === "INT" ? T("قنوات دولية", "International") : (T(window.RAFEEQ_COUNTRIES_AR, window.RAFEEQ_COUNTRIES_EN) || {})[cc] || cc; }
+  function openWorld() {
+    var token = clear(T("جارِ تحميل الدول…", "Loading countries…")), mine = Prayer.country();
+    loadWorld("index").then(function (d) {
+      if (token !== state.token) return;
+      say("");
+      var list = Object.keys(d.countries).sort(function (a, b) { return (b === mine) - (a === mine) || d.countries[b] - d.countries[a]; });
+      $("tv-sub").textContent = Lang.count(list.length, "دولة", "country", "countries");
+      list.forEach(function (cc) {
+        var f = { name: countryName(cc), count: d.countries[cc], kind: "live", flag: cc === "INT" ? "" : "https://flagcdn.com/w160/" + cc.toLowerCase() + ".png" };
+        $("tv-grid").appendChild(folderCard(f, function () { openCountry(cc); }));
+      });
+    }, retry(token, function () { openTab("world"); }));
+  }
+  function openCountry(cc) {
+    push();
+    head(countryName(cc), "", true);
+    var token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
+    loadWorld(cc.toLowerCase()).then(function (list) {
+      if (token !== state.token) return;
+      $("tv-sub").textContent = counted(list.length, "live");
+      showLocal(list, "");
+    }, retry(token, function () { pop(); openCountry(cc); }));
+  }
+  function retry(token, again) {
+    return function (e) { if (token === state.token) { say(e.message); tool(T("إعادة المحاولة", "Try again"), again); } };
   }
 
   function paintLogo(box, c) {
@@ -131,13 +173,20 @@
     return b;
   }
 
-  function folderCard(f) {
+  function folderCard(f, open) {
     var b = el("button", "st folder"), logo = el("span", "logo", "▦"), meta = el("span", "meta"), nm = el("div", "name", f.name);
     nm.dir = "auto";
     logo.style.background = "var(--bg-2)"; logo.style.color = "var(--gold)";
-    meta.appendChild(nm); meta.appendChild(el("div", "tags", counted(f.count, state.kind)));
+    if (f.flag) {
+      var img = new Image();
+      img.alt = ""; img.loading = "lazy"; logo.className = "logo flag";
+      img.onerror = function () { logo.textContent = "▦"; };
+      img.src = f.flag;
+      logo.textContent = ""; logo.appendChild(img);
+    }
+    meta.appendChild(nm); meta.appendChild(el("div", "tags", counted(f.count, f.kind || state.kind)));
     b.appendChild(logo); b.appendChild(meta);
-    b.addEventListener("click", function () { openFolder(f); });
+    b.addEventListener("click", function () { if (open) open(); else openFolder(f); });
     return b;
   }
 
@@ -210,6 +259,7 @@
     head(name);
     if (id === "fav") { clear(); showLocal(favs(), T("لا توجد قنوات مفضلة بعد.\nاضغط ☆ على أي قناة لتظهر هنا.", "No favorite channels yet.\nTap ☆ on any channel to keep it here.")); return; }
     if (id === "recent") { clear(); showLocal(Store.get("tv_recent", []), T("القنوات التي تشاهدها ستظهر هنا.", "Channels you watch will appear here.")); return; }
+    if (id === "world") { openWorld(); return; }
     token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
     loadFree().then(function (f) {
       if (token !== state.token) return;
@@ -366,12 +416,16 @@
     head(T("بحث: ", "Search: ") + q, "", true);
     var token = clear(T("جارِ البحث…", "Searching…"));
     function mine(kind, at) { return ask("channels", { kind: kind, q: q, offset: at, limit: PAGE }); }
-    var free = loadFree().then(function (f) {
-      return f.main.concat(f.more).filter(function (c) {
-        var t = (c.name + " " + c.alt).toLowerCase();
+    var free = Promise.all([loadFree().catch(function () { return { main: [], more: [] }; }), loadWorld("all").catch(function () { return []; })]).then(function (r) {
+      var f = r[0], had = {}, place = {};
+      r[1].forEach(function (c) { place[c.id] = c.tags; });
+      return f.main.concat(f.more, r[1]).filter(function (c) {
+        var t = (c.name + " " + c.alt + " " + (place[c.id] || "")).toLowerCase(); // the country's name finds its channels too
+        if (had[c.id]) return false;
+        had[c.id] = true;
         return words.every(function (w) { return t.indexOf(w) >= 0; });
       });
-    }, function () { return []; });
+    });
 
     function counts() {
       var n = {};
@@ -431,7 +485,7 @@
     RadioSearch.reset();
     if (tv) { $("top-search").placeholder = T("ابحث عن قناة…", "Search channels…"); $("top-search").setAttribute("aria-label", T("ابحث عن قناة", "Search channels")); }
     Store.set("tv_mode", tv);
-    if (tv) loadFree().catch(function () {}); // for the count under the name
+    if (tv) loadWorld("index").catch(function () {}); // for the count under the name
     if (tv && !$("tv-grid").children.length) openTab(state.tab);
   }
 

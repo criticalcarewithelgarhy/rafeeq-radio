@@ -16,6 +16,7 @@ jobs:
           python3 scripts/build-site.py site
           python3 scripts/shot-feeds.py site; python3 server/feeds.py site/feeds news
           mkdir -p site/api/free; curl -sf https://tv.elgarhy.uk/api/free/channels -o site/api/free/channels; curl -sf 'https://tv.elgarhy.uk/api/iptv-org?lang=ara' -o site/api/iptv-org
+          python3 server/tvworld.py site/feeds --quick
           (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &)
           sleep 2; mkdir shots
           shot() { timeout 60 google-chrome --headless=new --no-sandbox --hide-scrollbars --user-data-dir="/tmp/$1" --virtual-time-budget=12000 --window-size="$2" --screenshot="shots/$1.png" "http://localhost:8123/$3"; }
