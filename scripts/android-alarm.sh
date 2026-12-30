@@ -20,11 +20,11 @@ adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10
 
 first_menu() { # a slow emulator can lose the first tap while the app is still starting
-  tap "=القائمة"; sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q '="سمعتها مؤخراً"' || { echo "the menu did not open: second tap"; tap "=القائمة"; sleep 2; }
+  tap "=القائمة"; sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'سمعتها مؤخراً' || { echo "the menu did not open: second tap"; tap "=القائمة"; sleep 2; }
 }
-first_menu; menu_end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
+first_menu; shot 38-menu; menu_end; shot 39-menu-end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
 tap "=القائمة"; sleep 2; adb shell input swipe 500 1900 500 500 300; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
-sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; exit 1; }; shot 42-home-en
+sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; adb logcat -d > shots/logcat.txt; exit 1; }; shot 42-home-en
 tap "=Menu"; sleep 2; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
 if [ "$PKG" = uk.elgarhy.rafeeq ]; then
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q '"TV"' && bad "TV button in the radio-only app" || ok "no TV in the radio-only app"
