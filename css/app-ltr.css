@@ -224,6 +224,8 @@ html:not(.tv) .legend { display: none; }
   html:not(.tv) .top-search { height: 44px; padding: 0 2.8rem 0 1rem; font-size: 16px; } 
   html:not(.tv) .top-tools { width: 100%; } 
   html:not(.tv) .top-tools > * { margin-top: .5rem; }
+  html:not(.tv) .top-tools .prayer-next { order: -1; margin-left: 0; } 
+  html:not(.tv) .top-tools .badge { flex: 0 0 auto; padding: .35rem .7rem; white-space: nowrap; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
   html:not(.tv) .brand-mark { flex: 0 0 auto; }
   html:not(.tv) .menu-btn {
@@ -403,7 +405,11 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: ltr; text-alig
 .prayer-next {
   font-size: 1rem; color: var(--teal); white-space: nowrap; cursor: pointer;
   background: rgba(79,183,168,.12); border: 1px solid rgba(79,183,168,.4); border-radius: 2rem; padding: .35rem .9rem;
+  display: flex; min-width: 0;
 }
+.pn-city, .pn-time { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.pn-city { flex: 0 1000 auto; }
+.pn-time { flex: 0 1 auto; }
 .prayer-times {
   position: absolute; top: 4rem; right: 1rem; z-index: 30; width: 24rem; max-width: calc(100vw - 2rem);
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.2rem; box-shadow: 0 1rem 2.5rem rgba(0,0,0,.5);

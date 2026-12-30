@@ -32,6 +32,14 @@ const cairo = { prayer_city: "cairo" };
 const [a, b, c, d] = await Promise.all([play("main", 0, 7, 1), play("main", 7, 7, 1), play("more", 0, 7, 4), play("more", 7, 7, 4),
   (async () => { const p = await page(500, 900, {}, "#tv"); await shot(p, "tv-phone"); await p.click("#btn-menu"); await sleep(500); await shot(p, "tv-menu"); })(),
   (async () => { const p = await page(1366, 768, { lang: "en" }, "#tv"); await shot(p, "tv-desktop-en"); })(),
+  ...[[360, "alarm-row-small", 1], [500, "alarm-row", 1], [360, "alarm-row-big", 1.22]].map(async ([w, name, scale]) => {
+    const p = await page(w, 640, { ...cairo, scale, alarm: { time: "06:30", days: [], station: { id: "x", name: "X", urls: ["https://x/1"] } } });
+    const box = () => p.evaluate(() => { const r = document.getElementById("prayer-next").getBoundingClientRect(), t = document.querySelector(".pn-time"); return { right: Math.round(r.right), top: Math.round(r.top), cut: t.scrollWidth > t.clientWidth + 1, wide: document.documentElement.scrollWidth > innerWidth }; });
+    await p.evaluate(() => document.querySelector('[data-action="sleep"]').click());
+    await shot(p, name); const full = await box();
+    await p.evaluate(() => { document.getElementById("alarm-badge").hidden = document.getElementById("sleep-badge").hidden = true; });
+    const alone = await box(); console.log(name, JSON.stringify(full), full.right === alone.right && full.top === alone.top && !full.wide ? "ok does not move" : (failed = 1, "FAIL moved"));
+  }),
   (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
 for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]]]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
 if (![...a, ...b].filter(r => r[1]).length) { failed = 1; console.log("FAIL no channel plays"); }

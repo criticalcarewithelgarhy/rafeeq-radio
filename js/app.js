@@ -720,7 +720,9 @@
     if (!info) { next.hidden = true; return; }
     /* Format: "دبي · العصر ١٥:٣٢ · ٤٥ د". The city is there so that a wrong one is noticed. */
     var timeAr = ScreenUI.formatTime(info.time);
-    next.textContent = Prayer.getCityName(cityId) + " \u00B7 " + info.name + " " + timeAr + " \u00B7 " + duration(info.minutes);
+    next.textContent = "";
+    next.appendChild(el("span", "pn-city", Prayer.getCityName(cityId))); // gives way first when the line is full
+    next.appendChild(el("span", "pn-time", " \u00B7 " + info.name + " " + timeAr + " \u00B7 " + duration(info.minutes)));
     next.hidden = false;
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
 
