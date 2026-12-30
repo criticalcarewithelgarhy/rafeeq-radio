@@ -22,7 +22,9 @@ jobs:
           shot desktop 1366,768 & shot small 1000,700 & shot phone 500,900 & shot tv 1920,1080 "?tv=1" & wait
           page() { shot "$1" "$2" "shot.html?$3"; }
           page news-phone 500,900 "open=top&lang=ar" & page news-desktop 1366,768 "open=top&lang=en" & page matches-phone 500,900 "open=4829&lang=ar" & page menu-phone 500,900 "open=4829&menu=1&lang=ar" & page menu-en 500,900 "open=top&menu=1&lang=en" & page matches-desktop 1366,768 "open=4829&lang=ar" & page table-phone 500,900 "open=4829&view=table&lang=ar" & page table-en 500,900 "open=4829&view=table&lang=en" & wait
-          (cd /tmp && npm i --silent --no-save puppeteer-core@23) && cp scripts/check-tv.mjs /tmp/ && node /tmp/check-tv.mjs http://localhost:8123 "$PWD/shots"
+          (cd /tmp && npm i --silent --no-save puppeteer-core@23) && cp scripts/check-tv.mjs /tmp/ && node /tmp/check-tv.mjs http://localhost:8123 "$PWD/shots" & here=$!
+          mkdir -p shots/live; sleep 20; node /tmp/check-tv.mjs https://rafeeq.elgarhy.uk "$PWD/shots/live" | sed 's/^/live: /'; live=${PIPESTATUS[0]}
+          wait $here; [ "$live" = 0 ]
           ls -l shots
       - if: always()
         uses: actions/upload-artifact@v4
