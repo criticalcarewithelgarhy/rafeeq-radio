@@ -89,7 +89,7 @@
     if (!isTvLayout) { // a remote cannot type a link
       var add = el("button", "cat");
       add.dataset.action = "add-open";
-      add.appendChild(el("span", "ico", "＋"));
+      add.appendChild(el("span", "ico", "+"));
       add.appendChild(el("span", "", T("إضافة محطة", "Add a station")));
       box.appendChild(add);
     }

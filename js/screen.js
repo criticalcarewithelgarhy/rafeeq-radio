@@ -52,7 +52,7 @@
     btn.classList.add("on");
     function tick() {
       var mins = Lang.digits(Math.ceil(Player.sleepRemaining() / 60e3));
-      badge.hidden = false; badge.textContent = "⏾ " + mins + T(" د", " min");
+      badge.hidden = false; badge.textContent = "☾ " + mins + T(" د", " min");
       btn.textContent = T("مؤقت النوم · ", "Sleep timer · ") + mins + T(" د", " min");
     }
     tick(); sleepTick = setInterval(tick, 15000);

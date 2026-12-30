@@ -256,9 +256,9 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .searching .brand { display: none; } /* the box takes the whole line while in use */
   html:not(.tv) .top-search-wrap .search-clear { left: 0; width: 44px; height: 44px; }
   html:not(.tv) .top-search { height: 44px; padding: 0 1rem 0 2.8rem; font-size: 16px; } /* under 16px iPhones zoom in */
-  html:not(.tv) .top-tools { width: 100%; } /* badges only: takes no height when empty */
+  html:not(.tv) .top-tools { width: 100%; flex-wrap: wrap; } /* badges only: takes no height when empty */
   html:not(.tv) .top-tools > * { margin-top: .5rem; }
-  html:not(.tv) .top-tools .prayer-next { order: -1; margin-right: 0; } /* first, so that the alarm and sleep timer do not move it */
+  html:not(.tv) .top-tools .prayer-next { order: -1; flex: 0 0 auto; max-width: 100%; margin-right: 0; } /* first and whole: the alarm and sleep timer go around it */
   html:not(.tv) .top-tools .badge { flex: 0 0 auto; padding: .35rem .7rem; white-space: nowrap; }
   html:not(.tv) .top-tools .chip, html:not(.tv) .top-tools .clock, html:not(.tv) .brand-sub { display: none; }
   html:not(.tv) .brand-mark { flex: 0 0 auto; }

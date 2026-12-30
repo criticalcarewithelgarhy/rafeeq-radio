@@ -38,7 +38,7 @@ const [a, b, c, d] = await Promise.all([play("main", 0, 7, 1), play("main", 7, 7
     await p.evaluate(() => document.querySelector('[data-action="sleep"]').click());
     await shot(p, name); const full = await box();
     await p.evaluate(() => { document.getElementById("alarm-badge").hidden = document.getElementById("sleep-badge").hidden = true; });
-    const alone = await box(); console.log(name, JSON.stringify(full), full.right === alone.right && full.top === alone.top && !full.wide ? "ok does not move" : (failed = 1, "FAIL moved"));
+    const alone = await box(); console.log(name, JSON.stringify(full), full.right === alone.right && full.top === alone.top && !full.wide && !full.cut ? "ok does not move" : (failed = 1, "FAIL moved"));
   }),
   (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
 for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]]]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
