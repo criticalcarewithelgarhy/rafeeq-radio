@@ -41,7 +41,7 @@
     button(low, T("⏮", "⏭"), T("القناة التالية", "Next channel"), function () { step(1); });
     ui.sound = button(low, "🔊", T("كتم الصوت", "Mute"), function () { video.muted = !video.muted; });
     button(low, "⤢", T("تكبير الصورة", "Zoom"), function () { video.classList.toggle("zoom"); });
-    button(low, "⛶", T("ملء الشاشة", "Full screen"), fullScreen);
+    button(low, "", T("ملء الشاشة", "Full screen"), fullScreen).innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg>'; // many fonts lack the sign
     [video, ui.msg, top, low].forEach(function (n) { box.appendChild(n); });
     box.addEventListener("click", function () { if (box.classList.contains("quiet")) show(); else if (!video.paused) box.classList.add("quiet"); });
     box.addEventListener("mousemove", show);

@@ -17,3 +17,4 @@ node_modules/
 www/
 android/app/build/
 shots/
+__pycache__/
