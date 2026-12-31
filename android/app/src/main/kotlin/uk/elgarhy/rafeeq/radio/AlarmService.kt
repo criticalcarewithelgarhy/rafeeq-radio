@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +28,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -90,19 +92,21 @@ class AlarmService : Service() {
         takeFocus()
         main.postDelayed(enough, RING_FOR)
         val list = station.optJSONArray("urls")
-        urls = if (list == null) emptyList() else List(list.length()) { list.getString(it) }
+        val file = Alarms.sound(this, station)
+        urls = if (file?.exists() == true) listOf(Uri.fromFile(file).toString()) else if (list == null) emptyList() else List(list.length()) { list.getString(it) }
         link = 0
         Log.i(Alarms.TAG, "ringing")
-        if (urls.isEmpty()) { ringBell("no station"); return }
+        if (urls.isEmpty()) { ringBell(if (file == null) "no station" else "file is gone"); return }
         main.postDelayed(tooSlow, STATION_TIMEOUT)
         exo = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("RafeeqRadio/2.0")))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("RafeeqRadio/2.0"))))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_ALARM).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
             .setWakeMode(C.WAKE_MODE_NETWORK).build().also {
+                if (file != null) it.repeatMode = Player.REPEAT_MODE_ONE
                 it.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         main.removeCallbacks(tooSlow)
-                        if (isPlaying) Log.i(Alarms.TAG, "station plays") else main.postDelayed(tooSlow, STATION_TIMEOUT)
+                        if (isPlaying) Log.i(Alarms.TAG, if (file == null) "station plays" else "own file plays") else main.postDelayed(tooSlow, STATION_TIMEOUT)
                     }
                     override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) nextLink() }
                     override fun onPlayerError(error: PlaybackException) = nextLink()

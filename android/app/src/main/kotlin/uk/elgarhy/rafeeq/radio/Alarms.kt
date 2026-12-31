@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Calendar
 
 /** The language chosen in the app, for the texts that do not come from the web screens. */
@@ -35,9 +36,22 @@ object Alarms {
     private const val SNOOZE_MINUTES = 10
     private const val LATE_MS = 10 * 60_000L
 
-    fun prefs(context: Context): SharedPreferences {
-        val c = if (Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
-        return c.getSharedPreferences("alarm", Context.MODE_PRIVATE)
+    private fun early(context: Context) = if (Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
+    fun prefs(context: Context): SharedPreferences = early(context).getSharedPreferences("alarm", Context.MODE_PRIVATE)
+
+    /** Sounds from the phone's files: a station with "file", the name of our copy. */
+    private const val SOUND = "alarm-sound-"
+    private const val KEEP_SOUNDS = 5
+    fun newSound(context: Context) = File(early(context).filesDir, SOUND + System.currentTimeMillis())
+    fun sound(context: Context, station: JSONObject?) = station?.optString("file")?.takeIf { it.startsWith(SOUND) && '/' !in it }?.let { File(early(context).filesDir, it) }
+
+    /** The newest few stay to choose from, and those in use. Returns the names of all that are kept. */
+    fun tidySounds(context: Context): List<String> {
+        val used = (list(context).map { it.optJSONObject("station") } + read(context, "snooze")?.optJSONObject("station") + AlarmService.ringing).mapNotNull { sound(context, it)?.name }
+        val all = early(context).filesDir.listFiles { f -> f.name.startsWith(SOUND) && !f.name.endsWith("-part") }.orEmpty().sortedByDescending { it.name }
+        val (keep, drop) = all.withIndex().partition { (n, f) -> n < KEEP_SOUNDS || f.name in used }
+        drop.forEach { it.value.delete() }
+        return keep.map { it.value.name }
     }
 
     private fun read(context: Context, key: String) = prefs(context).getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }

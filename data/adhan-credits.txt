@@ -10,3 +10,6 @@ adhan-klcc.mp3: Kuala Lumpur: recorded by Bryce Fegley. CC0. https://archive.org
 adhan-mirza.mp3: Ahmedabad: Moazzambeg Mirza, 7 September 2013. Public domain. https://archive.org/details/IshaAzanByMoazzambegMirza07092013
 adhan-asim.mp3: Asim Javed, 17 May 2024. CC0. https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed
 adhan-fajr.mp3: Fajr: Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0. https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malmö_Mosque_-_19_August_2012.webm Changes: sound only, start and end cut, loudness evened.
+adhan-fajr-fashni.mp3: Fajr: Sheikh Taha El-Fashni (1900-1971), historic recording. https://archive.org/details/720-p-hd_20260724 Changes: loudness evened.
+adhan-fajr-tobar.mp3: Fajr: Sheikh Nasr El-Din Tobar (1920-1986), historic recording, date not known. https://archive.org/details/720-p-hd_20260724 Changes: loudness evened.
+adhan-fajr-murtada.mp3: Fajr: Ahmed bin Ali Murtada, shared by the muezzin. Public domain. https://archive.org/details/720-p-hd_20260724 Changes: loudness evened.

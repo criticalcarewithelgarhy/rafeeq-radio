@@ -453,6 +453,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
 .alarm-line { font-size: 1rem; line-height: 1.6; }
 .alarm-panel .chip[data-action="alarm-set"], .alarm-panel #alarm-off, .alarm-panel #alarm-add { margin-top: .9rem; }
 .alarm-panel #alarm-station { flex: 1 1 10rem; min-width: 0; }
+.alarm-panel #alarm-pick { flex: 0 0 100%; margin: .7rem 0 0; }
 .alarm-panel input[type="time"], .alarm-panel select, .prayer-panel select {
   font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .8rem;

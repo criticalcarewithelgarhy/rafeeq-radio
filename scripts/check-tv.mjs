@@ -72,7 +72,7 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
     await p.click('[data-action="adhan-choose"][data-id="makkah"]'); await sleep(300); await shot(p, "voices-playing"); await p.click('[data-action="adhan-credits"]'); await sleep(300);
     await p.evaluate(() => { const b = document.getElementById("voice-panel"); b.scrollTop = b.scrollHeight; }); await sleep(200); await shot(p, "voices-credits");
     const wide = await p.evaluate(() => document.querySelector("[data-action=adhan-voices-close]").getBoundingClientRect().top < document.getElementById("voice-panel").getBoundingClientRect().top || document.documentElement.scrollWidth > innerWidth || Adhan.voice("day") !== "makkah");
-    console.log("voices:", n, "bad:", bad.join() || "none", n === 9 && !bad.length && !wide ? "ok" : (failed = 1, "FAIL voices"));
+    console.log("voices:", n, "bad:", bad.join() || "none", n === 12 && !bad.length && !wide ? "ok" : (failed = 1, "FAIL voices"));
   })(),
   (async () => { const p = await page(1366, 768, { ...cairo, lang: "en" }); await p.click("#prayer-next"); await sleep(300); await p.click('[data-action="adhan-voices"]'); await sleep(300); await shot(p, "voices-desktop-en"); })(),
   (async () => { const p = await page(1366, 768, { ...cairo, lang: "en", adhan: { fajr: "sound" } }); await p.evaluate(() => document.querySelector("#prayer-next").click()); await sleep(300); await shot(p, "adhan-desktop-en"); })(),

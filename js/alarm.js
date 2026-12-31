@@ -1,5 +1,6 @@
 /* رفيق · راديو — Alarms. Exposes window.Alarm. Depends on window.Store, window.Sources and window.ScreenUI.
    An alarm is { id, time: "07:00", days: [0…6] (0 = Sunday, empty = once), station: {…} }.
+   The station may be a sound from the phone's files, see picked().
    In the Android app the phone's own alarm clock rings (see Alarms.kt), even with the app closed.
    In a browser or on a TV this page has to be open, and check() rings. */
 (function () {
@@ -39,6 +40,22 @@
       alarm.id = alarm.id || "a" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
       if (!native) checked = Date.now();
       return write(without(read(), alarm.id).concat(alarm));
+    },
+    /* Sounds from the phone's files, in the Android app: { id, name, file, urls: [] }, used like a station. */
+    canPick: !!(native && native.pickAlarm),
+    pick: function () { native.pickAlarm(); },
+    picked: function (file, name) {
+      var sound = { id: file, name: name || T("ملف صوتي", "Sound file"), file: file, urls: [] };
+      Store.set("alarm_sounds", [sound].concat(Store.get("alarm_sounds", null) || []));
+      return sound;
+    },
+    sounds: function () {
+      if (!this.canPick) return [];
+      var there = [];
+      try { there = JSON.parse(native.alarmSounds()); } catch (e) {}
+      var list = (Store.get("alarm_sounds", null) || []).filter(function (s) { return there.indexOf(s.file) >= 0; });
+      Store.set("alarm_sounds", list);
+      return list;
     },
     cancel: function (id) { write(without(read(), id)); },
 

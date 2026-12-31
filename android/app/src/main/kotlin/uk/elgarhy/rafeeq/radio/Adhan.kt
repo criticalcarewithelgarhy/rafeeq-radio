@@ -65,9 +65,9 @@ object Adhan {
         else { player.setAudioAttributes(AdhanService.SOUND); asset(if (kind == "fajr") "data/adhan-fajr.mp3" else "data/adhan.mp3") }
     }
 
-    /** Copies a sound file from the phone. Returns null, or what is wrong with it. */
-    fun keep(context: Context, kind: String, from: Uri): String? {
-        val part = File(context.filesDir, "adhan-part")
+    /** Copies a sound file from the phone to [to]. Returns null, or what is wrong with it. */
+    fun keep(context: Context, to: File, from: Uri): String? {
+        val part = File(to.parentFile, "${to.name}-part")
         try {
             context.contentResolver.openInputStream(from)!!.use { input -> part.outputStream().use { out ->
                 val buffer = ByteArray(65536); var size = 0L
@@ -76,8 +76,8 @@ object Adhan {
             val player = MediaPlayer()
             val length = try { part.inputStream().use { player.setDataSource(it.fd); player.prepare() }; player.duration } finally { player.release() }
             if (length > 10 * 60_000) return "long"
-            return if (part.renameTo(own(context, kind))) null else "bad"
-        } catch (e: Exception) { Log.w(Alarms.TAG, "own adhan: $e"); return "bad" } finally { part.delete() }
+            return if (part.renameTo(to)) null else "bad"
+        } catch (e: Exception) { Log.w(Alarms.TAG, "own sound: $e"); return "bad" } finally { part.delete() }
     }
 
     fun schedule(context: Context) {

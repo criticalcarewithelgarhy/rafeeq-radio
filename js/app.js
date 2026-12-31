@@ -706,14 +706,10 @@
     alarmId = id;
     $("alarm-panel").classList.remove("listing");
     var set = id ? Alarm.get(id) : null, sel = $("alarm-station"), last = Sources.local(Store.lastStation()), seen = {};
-    alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local), Store.recent().slice(0, 10).map(Sources.local))
+    alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local), Store.recent().slice(0, 10).map(Sources.local), Alarm.sounds())
       .filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
     sel.textContent = "";
-    alarmStations.forEach(function (s, n) {
-      var o = document.createElement("option");
-      o.value = n; o.textContent = s.name;
-      sel.appendChild(o);
-    });
+    alarmStations.forEach(alarmOption);
     sel.value = "0";
     $("alarm-time").value = set ? set.time : "07:00";
     showAlarmTime();
@@ -722,6 +718,11 @@
     $("alarm-add").hidden = !set || Alarm.list().length >= Alarm.MAX;
     $("alarm-save").textContent = set ? T("حفظ التعديل", "Save changes") : T("ضبط المنبه", "Set alarm");
     showAlarmDays();
+  }
+  function alarmOption(s, n) {
+    var o = document.createElement("option");
+    o.value = n; o.textContent = (s.file ? "🎵 " : "") + s.name;
+    $("alarm-station").appendChild(o);
   }
   function showAlarmTime() { var t = $("alarm-time").value; $("alarm-time-text").textContent = t ? ScreenUI.formatTime(t) : "--:--"; }
   function showAlarmDays() {
@@ -982,6 +983,7 @@
       if (had >= 0) alarmDays.splice(had, 1); else alarmDays.push(day);
       showAlarmDays();
     }
+    if (name === "alarm-pick") Alarm.pick();
     if (name === "alarm-set") saveAlarm();
     if (name === "alarm-cancel") {
       Alarm.cancel(alarmId);
@@ -1183,6 +1185,7 @@
 
   $("alarm-time").addEventListener("input", showAlarmTime);
   $("alarm-time").addEventListener("change", showAlarmTime);
+  $("alarm-pick").hidden = !Alarm.canPick;
   $("alarm-note").hidden = Alarm.native;
   $("alarm-note").textContent = isTvLayout ? T("يعمل المنبه فقط والتلفزيون مفتوح على هذا التطبيق.", "The alarm only works while the TV is on and showing this app.")
     : T("يعمل المنبه فقط وهذه الصفحة مفتوحة والجهاز غير نائم. لمنبه يعتمد عليه استخدم تطبيق رفيق للأندرويد.", "The alarm only works while this page is open and the device is awake. For a reliable alarm, use the Rafeeq Android app.");
@@ -1197,8 +1200,18 @@
     if (!choosing) showAdhanBar(key); // while choosing, the list itself has the stop button
     if (!key && !$("voice-panel").hidden) renderVoices();
   });
+  var CANNOT_PLAY = T("لا يستطيع هاتفك تشغيل هذا الملف.", "Your phone cannot play this file.");
+  window.RafeeqAlarmPicked = function (file, name, wrong) {
+    if (wrong) { toast(wrong === "long" ? T("هذا الملف أطول من ١٠ دقائق. اختر ملفاً أقصر.", "This file is longer than 10 minutes. Pick a shorter one.") : CANNOT_PLAY); return; }
+    var sound = Alarm.picked(file, name);
+    if ($("alarm-panel").hidden || $("alarm-panel").classList.contains("listing")) { openAlarm(alarmId); $("alarm-panel").hidden = false; } // the phone had closed this screen meanwhile
+    var n = alarmStations.map(function (s) { return s.id; }).indexOf(sound.id);
+    if (n < 0) { n = alarmStations.push(sound) - 1; alarmOption(sound, n); }
+    $("alarm-station").value = String(n);
+    toast(T("سيرن المنبه بهذا الملف بعد الحفظ", "The alarm will ring with this file once you save"));
+  };
   window.RafeeqAdhanPicked = function (kind, name, wrong) {
-    if (wrong) { toast(wrong === "long" ? T("هذا الملف أطول من ١٠ دقائق. اختر ملف أذان.", "This file is longer than 10 minutes. Pick an adhan.") : T("لا يستطيع هاتفك تشغيل هذا الملف.", "Your phone cannot play this file.")); return; }
+    if (wrong) { toast(wrong === "long" ? T("هذا الملف أطول من ١٠ دقائق. اختر ملف أذان.", "This file is longer than 10 minutes. Pick an adhan.") : CANNOT_PLAY); return; }
     Adhan.picked(kind, name); renderVoices(); toast(T("سيؤذن رفيق بهذا الملف", "Rafeeq will use this file"));
   };
   Adhan.sync(false); // the phone gets the times of the coming weeks

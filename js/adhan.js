@@ -29,7 +29,13 @@
     ],
     fajr: [
       { id: "malmo", file: "data/adhan-fajr.mp3", name: T("بسيم عظيمي", "Besim Azemi"), from: T("مالمو، السويد", "Malmö, Sweden"),
-        credit: "Fajr: Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0. commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malmö_Mosque_-_19_August_2012.webm Changes: sound only, start and end cut, loudness evened." }
+        credit: "Fajr: Besim Azemi, Islamic Center Malmö, 19 August 2012. CC BY 3.0. commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malmö_Mosque_-_19_August_2012.webm Changes: sound only, start and end cut, loudness evened." },
+      { id: "fashni", file: "data/adhan-fajr-fashni.mp3", name: T("الشيخ طه الفشني", "Sheikh Taha El-Fashni"), from: T("تسجيل مصري قديم", "An old Egyptian recording"),
+        credit: "Fajr: Sheikh Taha El-Fashni (1900–1971), historic recording. archive.org/details/720-p-hd_20260724 Changes: loudness evened." },
+      { id: "tobar", file: "data/adhan-fajr-tobar.mp3", name: T("الشيخ نصر الدين طوبار", "Sheikh Nasr El-Din Tobar"), from: T("تسجيل مصري قديم", "An old Egyptian recording"),
+        credit: "Fajr: Sheikh Nasr El-Din Tobar (1920–1986), historic recording, date not known. archive.org/details/720-p-hd_20260724 Changes: loudness evened." },
+      { id: "murtada", file: "data/adhan-fajr-murtada.mp3", name: T("أحمد بن علي مرتضى", "Ahmed bin Ali Murtada"), from: T("بصوت المؤذن نفسه، قصير", "Shared by the muezzin, short"),
+        credit: "Fajr: Ahmed bin Ali Murtada, shared by the muezzin. Public domain. archive.org/details/720-p-hd_20260724 Changes: loudness evened." }
     ]
   };
   var OWN = "own"; // a file from the phone, in the Android app

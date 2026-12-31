@@ -25,6 +25,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -65,10 +66,24 @@ class MainActivity : ComponentActivity() {
     private val pickAdhan = registerForActivityResult(ActivityResultContracts.GetContent()) { file ->
         val kind = Alarms.prefs(this).getString("adhanPick", "day") ?: "day"
         if (file != null) background.execute {
-            val wrong = Adhan.keep(applicationContext, kind, file)
-            val name = if (wrong != null) "" else runCatching { contentResolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()?.substringBeforeLast('.') ?: ""
-            runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.RafeeqAdhanPicked&&RafeeqAdhanPicked(${JSONObject.quote(kind)},${JSONObject.quote(name)},${JSONObject.quote(wrong ?: "")})", null) }
+            val wrong = Adhan.keep(applicationContext, Adhan.own(applicationContext, kind), file)
+            tell("RafeeqAdhanPicked", kind, if (wrong == null) nameOf(file) else "", wrong ?: "")
         }
+    }
+
+    /** A sound for the alarm from the phone's own files. */
+    private val pickAlarm = registerForActivityResult(ActivityResultContracts.GetContent()) { file ->
+        if (file != null) background.execute {
+            val copy = Alarms.newSound(applicationContext)
+            val wrong = Adhan.keep(applicationContext, copy, file)
+            tell("RafeeqAlarmPicked", copy.name, if (wrong == null) nameOf(file) else "", wrong ?: "")
+        }
+    }
+
+    private fun nameOf(file: Uri) = runCatching { contentResolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()?.substringBeforeLast('.') ?: ""
+    private fun tell(what: String, vararg values: String) = runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.$what&&$what(${values.joinToString(",") { JSONObject.quote(it) }})", null) }
+    private fun pickSound(picker: ActivityResultLauncher<String>) {
+        runCatching { picker.launch("audio/*") }.onFailure { Toast.makeText(this, Lang.t("لا يوجد تطبيق ملفات في هاتفك", "Your phone has no files app"), Toast.LENGTH_LONG).show() }
     }
 
     /** Settings pages the alarm still needs, opened one after another as the listener comes back from each. */
@@ -229,8 +244,11 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun stopAdhan() { stopService(Intent(applicationContext, AdhanService::class.java)) }
         @JavascriptInterface fun pickAdhan(kind: String) = runOnUiThread {
             Alarms.prefs(this@MainActivity).edit().putString("adhanPick", kind).apply()
-            runCatching { pickAdhan.launch("audio/*") }.onFailure { Toast.makeText(this@MainActivity, Lang.t("لا يوجد تطبيق ملفات في هاتفك", "Your phone has no files app"), Toast.LENGTH_LONG).show() }
+            pickSound(pickAdhan)
         }
+        @JavascriptInterface fun pickAlarm() = runOnUiThread { pickSound(pickAlarm) }
+        /** The stored sounds there are, after clearing out the old ones. */
+        @JavascriptInterface fun alarmSounds(): String = JSONArray(Alarms.tidySounds(applicationContext)).toString()
         /** Plays one recording at the alarm volume, as at prayer time. */
         @JavascriptInterface fun hearAdhan(kind: String, voice: String) {
             ContextCompat.startForegroundService(applicationContext, Intent(applicationContext, AdhanService::class.java).putExtra("prayer", if (kind == "fajr") "fajr" else "duhr").putExtra("voice", voice))
