@@ -14,7 +14,11 @@ adb shell settings put global hide_error_dialogs 1
 adb shell settings put global auto_time 0
 adb shell wm density 480
 read -r DAY YEAR < <(adb shell 'date -d @$(( $(date +%s) + 86400 )) "+%m%d %Y"' | tr -d '\r')
-clock 0650 00
+for _ in 1 2 3 4 5; do # right after starting, the phone may put its clock back to the real time
+  adb shell settings put global auto_time 0; clock 0650 00; sleep 4
+  now=$(adb shell date +%m%d%H | tr -d '\r'); [ "$now" = "${DAY}06" ] && break; echo "the clock went back to $now"
+done
+[ "$now" = "${DAY}06" ] || bad "could not set the clock"
 adb install -r "$APK" && ok "installs" || bad "install"
 adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10
@@ -112,7 +116,7 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shel
 sees 'text="Adhan voice' && { adb shell input keyevent BACK; sleep 1; }
 tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; shot 57-alarm-form; tap "Sound from your phone"; sleep 5
 sees 'text="myadhan.mp3' || { tap "=Show roots"; sleep 2; tap "=Downloads"; sleep 3; }
-tap "=myadhan.mp3"; sleep 4; shot 58-alarm-own; sees "🎵 myadhan" && ok "alarm: own file taken" || bad "alarm: own file not taken"
+tap "=myadhan.mp3"; sleep 4; shot 58-alarm-own; sees 'text="[^"]*myadhan"' && ok "alarm: own file taken" || bad "alarm: own file not taken"
 tap "=Set alarm"; sleep 2; adb shell input keyevent HOME; sleep 1; adb shell am kill $PKG
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
 before_own=$(logs "ringing"); clock 0659 50
