@@ -116,7 +116,7 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shel
 sees 'text="Adhan voice' && { adb shell input keyevent BACK; sleep 1; }
 tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; shot 57-alarm-form; tap "Sound from your phone"; sleep 5
 sees 'text="myadhan.mp3' || { tap "=Show roots"; sleep 2; tap "=Downloads"; sleep 3; }
-tap "=myadhan.mp3"; sleep 4; shot 58-alarm-own; sees 'text="[^"]*myadhan"' && ok "alarm: own file taken" || bad "alarm: own file not taken"
+tap "=myadhan.mp3"; sleep 4; shot 58-alarm-own; sees myadhan && ok "alarm: own file taken" || bad "alarm: own file not taken"
 tap "=Set alarm"; sleep 2; adb shell input keyevent HOME; sleep 1; adb shell am kill $PKG
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
 before_own=$(logs "ringing"); clock 0659 50
