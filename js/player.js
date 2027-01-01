@@ -50,7 +50,7 @@
     var url = proxyUrl(rawUrl);
     emit("connecting", { station: current, attempt: urlIndex + 1, of: current.urls.length });
     detach();
-    audio.volume = 1;
+    audio.volume = level;
 
     connectTimer = setTimeout(function () { if (my === attemptId) next(); }, CONNECT_TIMEOUT);
 
@@ -97,8 +97,11 @@
 
   function cancelSleep() {
     clearTimeout(sleepTimer); clearInterval(fadeTimer);
-    sleepTimer = null; sleepEnds = 0; audio.volume = 1;
+    sleepTimer = null; sleepEnds = 0; audio.volume = level;
   }
+  /* A gentle alarm starts quietly and reaches full volume in a minute. */
+  var level = 1, rising = null;
+  function steady() { clearInterval(rising); level = audio.volume = 1; }
 
   window.Player = {
     hls: loadHlsLib, // also for js/tv-web.js
@@ -107,7 +110,17 @@
     isPlaying: function () { return !!current && !audio.paused; },
 
     play: function (station) {
+      steady();
       current = station; urlIndex = 0; tryUrl();
+    },
+    rise: function () {
+      var from = Date.now();
+      steady(); level = audio.volume = 0.05;
+      rising = setInterval(function () {
+        level = Math.min(1, 0.05 + (Date.now() - from) / 60e3);
+        if (!sleepEnds || sleepEnds - Date.now() > 30e3) audio.volume = level;
+        if (level === 1) clearInterval(rising);
+      }, 1000);
     },
     /* Remember a station (e.g. the last one heard) without starting it. */
     prime: function (station) { if (!current) { current = station; urlIndex = 0; } },

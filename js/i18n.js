@@ -4,8 +4,17 @@
    The page reloads when the language changes, so every text is chosen only once. */
 (function () {
   "use strict";
-  var en = false;
-  try { en = localStorage.getItem("rafeeq.radio.lang") === '"en"'; } catch (e) {}
+  var KEY = "rafeeq.radio.lang", en = false, first = false;
+  /* The first time, the language of the phone decides: Arabic for Arabic, English for any other. Who used
+     Rafeeq before keeps what they had, also those of version 1 of the Android app. */
+  try {
+    en = localStorage.getItem(KEY) === '"en"';
+    first = !Object.keys(localStorage).some(function (k) { return k.indexOf("rafeeq.radio.") === 0; }) && !(window.RafeeqNative && RafeeqNative.oldData && RafeeqNative.oldData());
+    if (first) {
+      en = !/^ar\b/i.test((navigator.languages || [])[0] || navigator.language || "ar");
+      localStorage.setItem(KEY, en ? '"en"' : '"ar"');
+    }
+  } catch (e) {}
   var root = document.documentElement;
   root.lang = en ? "en" : "ar";
   root.dir = en ? "ltr" : "rtl";
@@ -13,6 +22,7 @@
   window.T = function (ar, english) { return en ? english : ar; };
   window.Lang = {
     en: en,
+    first: first, // the first visit
     /* css/app-ltr.css is css/app.css mirrored by scripts/make-ltr.py. */
     stylesheet: en ? "css/app-ltr.css" : "css/app.css",
     /* 3 stations, 1 station. shown = the number as it should be written. */

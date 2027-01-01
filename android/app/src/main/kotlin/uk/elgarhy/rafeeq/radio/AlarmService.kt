@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
@@ -48,6 +49,7 @@ class AlarmService : Service() {
         private const val NOTE = 7
         private const val STATION_TIMEOUT = 20_000L
         private const val RING_FOR = 60 * 60_000L
+        private const val RISE_FOR = 60_000L
 
         /** The station that is ringing now, or null. The alarm screen follows it. */
         var ringing: JSONObject? = null; private set
@@ -67,6 +69,16 @@ class AlarmService : Service() {
     private var link = 0
     private val tooSlow = Runnable { ringBell("station too slow") }
     private val enough = Runnable { finish() }
+    /** A gentle alarm starts quietly and is at the full alarm volume after a minute. The beeps are always loud. */
+    private var loud = 1f
+    private var since = 0L
+    private val rise = object : Runnable {
+        override fun run() {
+            loud = (0.05f + (SystemClock.elapsedRealtime() - since) / RISE_FOR.toFloat()).coerceAtMost(1f)
+            exo?.volume = loud; bell?.setVolume(loud, loud)
+            if (loud < 1f) main.postDelayed(this, 1000) else Log.i(Alarms.TAG, "full volume")
+        }
+    }
     private val beep = object : Runnable { override fun run() { tone?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 900); main.postDelayed(this, 1500) } }
 
     override fun onBind(intent: Intent?) = null
@@ -96,12 +108,15 @@ class AlarmService : Service() {
         urls = if (file?.exists() == true) listOf(Uri.fromFile(file).toString()) else if (list == null) emptyList() else List(list.length()) { list.getString(it) }
         link = 0
         Log.i(Alarms.TAG, "ringing")
+        loud = 1f
+        if (station.optBoolean("gentle")) { since = SystemClock.elapsedRealtime(); main.post(rise); loud = 0.05f; Log.i(Alarms.TAG, "starts quietly") }
         if (urls.isEmpty()) { ringBell(if (file == null) "no station" else "file is gone"); return }
         main.postDelayed(tooSlow, STATION_TIMEOUT)
         exo = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("RafeeqRadio/2.0"))))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_ALARM).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
             .setWakeMode(C.WAKE_MODE_NETWORK).build().also {
+                it.volume = loud
                 if (file != null) it.repeatMode = Player.REPEAT_MODE_ONE
                 it.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -135,6 +150,7 @@ class AlarmService : Service() {
                 setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
                 setDataSource(this@AlarmService, sound!!)
                 isLooping = true
+                setVolume(loud, loud)
                 prepare(); start()
             }
         }.onSuccess { Log.i(Alarms.TAG, "alarm sound plays") }.getOrNull()

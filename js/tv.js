@@ -11,7 +11,7 @@
   var PAGE = 60, RECENT_MAX = 30;
   /* The side menu: [id, icon, name], or a heading. The first three are the user's own provider. */
   var TABS = [T("قنواتي", "My channels"), ["live", "◉", T("مباشر", "Live")], ["movie", "▶", T("أفلام", "Movies")], ["series", "▤", T("مسلسلات", "Series")], ["source", "⚙", T("مصدر القنوات", "Channel source")],
-              T("قنوات مجانية", "Free channels"), ["main", "✦", T("القنوات الرئيسية", "Main channels")], ["more", T("ع", "A"), T("قنوات عربية أخرى", "More Arabic channels")], ["world", "◍", T("دول العالم", "World countries")],
+              T("قنوات مجانية", "Free channels"), ["home", "⌂", T("قنوات بلدي", "My country")], ["main", "✦", T("القنوات الرئيسية", "Main channels")], ["more", T("ع", "A"), T("قنوات عربية أخرى", "More Arabic channels")], ["world", "◍", T("دول العالم", "World countries")],
               T("محفوظات", "Saved"), ["fav", "★", T("المفضلة", "Favorites")], ["recent", "↺", T("شاهدتها مؤخراً", "Recently watched")]];
   /* id, name, one and many (English), counted word (Arabic) */
   var KINDS = [["live", T("مباشر", "Live"), "channel", "channels", "قناة"], ["movie", T("أفلام", "Movies"), "movie", "movies", "فيلم"], ["series", T("مسلسلات", "Series"), "series", "series", "مسلسل"]];
@@ -117,6 +117,20 @@
         $("tv-grid").appendChild(folderCard(f, function () { openCountry(cc); }));
       });
     }, retry(token, function () { openTab("world"); }));
+  }
+  /* The channels of the listener's own country. */
+  function openHome() {
+    var cc = Prayer.country(), token;
+    function other(text) { say(text); tool(T("اختر دولة أخرى", "Choose another country"), function () { openTab("world"); }); }
+    if (!cc) { clear(); other(T("لا نعرف بلدك بعد.\nاختره من «محطات بلدي» في الراديو.", "We do not know your country yet.\nChoose it under “My country” in the radio.")); return; }
+    head(T("قنوات ", "Channels: ") + countryName(cc));
+    token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
+    loadWorld("index").then(function (d) { return d.countries[cc] ? loadWorld(cc.toLowerCase()) : []; }).then(function (list) {
+      if (token !== state.token) return;
+      if (!list.length) { other(T("لا توجد قنوات مجانية من ", "No free channels from ") + countryName(cc) + T(" الآن.", " right now.")); return; }
+      $("tv-sub").textContent = counted(list.length, "live");
+      showLocal(list, "");
+    }, retry(token, function () { openTab("home"); }));
   }
   function openCountry(cc) {
     push();
@@ -260,6 +274,7 @@
     if (id === "fav") { clear(); showLocal(favs(), T("لا توجد قنوات مفضلة بعد.\nاضغط ☆ على أي قناة لتظهر هنا.", "No favorite channels yet.\nTap ☆ on any channel to keep it here.")); return; }
     if (id === "recent") { clear(); showLocal(Store.get("tv_recent", []), T("القنوات التي تشاهدها ستظهر هنا.", "Channels you watch will appear here.")); return; }
     if (id === "world") { openWorld(); return; }
+    if (id === "home") { openHome(); return; }
     token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
     loadFree().then(function (f) {
       if (token !== state.token) return;

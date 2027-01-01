@@ -1,5 +1,5 @@
 /* رفيق · راديو — Alarms. Exposes window.Alarm. Depends on window.Store, window.Sources and window.ScreenUI.
-   An alarm is { id, time: "07:00", days: [0…6] (0 = Sunday, empty = once), station: {…} }.
+   An alarm is { id, time: "07:00", days: [0…6] (0 = Sunday, empty = once), station: {…}, gentle: true = starts quietly }.
    The station may be a sound from the phone's files, see picked().
    In the Android app the phone's own alarm clock rings (see Alarms.kt), even with the app closed.
    In a browser or on a TV this page has to be open, and check() rings. */
@@ -75,7 +75,7 @@
       });
       if (!due.length) return;
       write(list.filter(function (a) { return a.days.length || due.indexOf(a) < 0; }));
-      if (due[0].station) playFn(due[0].station);
+      if (due[0].station) playFn(due[0].station, due[0].gentle);
     }
   };
 

@@ -117,6 +117,18 @@
       clock.appendChild(b);
     });
     tools.appendChild(clock);
+    var look = el("div", "font-ctl");
+    look.appendChild(el("span", "font-name", T("المظهر", "Look")));
+    [["dark", "☾", T("داكن", "Dark")], ["light", "☀︎", T("فاتح", "Light")], ["auto", T("آلي", "Auto"), T("كإعداد الهاتف", "Same as the phone")]].forEach(function (t) {
+      var b = el("button", "chip", t[1]);
+      b.id = "theme-" + t[0]; b.dataset.action = "theme-" + t[0]; b.setAttribute("aria-label", t[2]);
+      look.appendChild(b);
+    });
+    tools.appendChild(look);
+    var home = el("label", "font-ctl"), homes = el("select", "my-country");
+    homes.id = "menu-country";
+    home.appendChild(el("span", "font-name", T("بلدي", "My country"))); home.appendChild(homes);
+    tools.appendChild(home);
     var lang = el("div", "font-ctl");
     lang.appendChild(el("span", "font-name", "اللغة · Language"));
     [["ar", "ع", "العربية"], ["en", "EN", "English"]].forEach(function (l) {
@@ -126,6 +138,33 @@
     });
     tools.appendChild(lang);
     box.appendChild(tools);
+  }
+
+  /* ---------- the listener's country ---------- */
+  function countryNames() { return T(window.RAFEEQ_COUNTRIES_AR, window.RAFEEQ_COUNTRIES_EN); }
+  function fillCountries() {
+    var names = countryNames(), auto = names[Prayer.autoCountry()], codes = Object.keys(names).sort(function (a, b) { return names[a].localeCompare(names[b], T("ar", "en")); });
+    ["my-country", "menu-country"].forEach(function (id) {
+      var sel = $(id);
+      if (!sel) return;
+      sel.textContent = "";
+      [["", T("تلقائي", "Automatic") + (auto ? " · " + auto : "")]].concat(codes.map(function (c) { return [c, names[c]]; })).forEach(function (c) {
+        var o = el("option", "", c[1]);
+        o.value = c[0]; sel.appendChild(o);
+      });
+      sel.value = Store.get("country", "");
+    });
+  }
+  function chooseCountry(e) {
+    Store.set("country", e.target.value);
+    fillCountries();
+    if (state.cat === "mine" || state.cat === "arabic" || state.cat === "countries" || isFeed(state.cat)) openCat(state.cat, false);
+    toast(T("بلدك: ", "Your country: ") + (countryNames()[Prayer.country()] || T("غير معروف", "unknown")));
+  }
+
+  function paintTheme() {
+    ["dark", "light", "auto"].forEach(function (t) { var b = $("theme-" + t); if (b) { b.classList.toggle("on", Theme.choice() === t); b.setAttribute("aria-pressed", String(Theme.choice() === t)); } });
+    $("btn-theme").textContent = Theme.isLight() ? T("داكن", "Dark") : T("فاتح", "Light");
   }
 
   /* ---------- parts of the app: radio, TV (js/tv.js), news and football ---------- */
@@ -187,6 +226,8 @@
     });
     $("list-title").textContent = meta.name;
     $("list-sub").textContent = meta.sub || "";
+    $("my-country").hidden = id !== "mine";
+    if (id === "mine") { fillCountries(); if (Prayer.country()) $("list-title").textContent = T("محطات ", "Stations: ") + countryNames()[Prayer.country()]; }
     $("search-row").hidden = id !== "search" || !isTvLayout; // elsewhere the header has the search box
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
@@ -230,6 +271,7 @@
       if (token !== state.loadingToken) return;
       var empty = id === "fav"
         ? T("لا توجد محطات مفضلة بعد.\nاختر محطة واضغط الزر الأحمر أو «★ للمفضلة» لتظهر هنا وعلى أزرار الأرقام.", "No favorite stations yet.\nPick a station and press the red button or “☆ Favorite” to keep it here and on the number keys.")
+        : id === "mine" && !Prayer.country() ? T("اختر بلدك من القائمة بالأعلى.", "Choose your country above.")
         : id === "recent" ? T("لم تشغّل أي محطة بعد. المحطات التي تسمعها ستظهر هنا.", "Nothing played yet. Stations you listen to will appear here.")
         : T("تعذّر تحميل المحطات الآن. تأكد من الإنترنت وحاول مرة أخرى.", "Could not load stations. Check your internet connection and try again.");
       setPaging(res);
@@ -666,9 +708,10 @@
     }
   }
 
-  function fireAlarm(station) {
+  function fireAlarm(station, gentle) {
     toast(T("⏰ وقت المنبه!", "⏰ Alarm!"));
     playStation(Sources.local(station));
+    if (gentle) Player.rise();
     updateAlarmBadge();
   }
 
@@ -714,6 +757,7 @@
     $("alarm-time").value = set ? set.time : "07:00";
     showAlarmTime();
     alarmDays = set ? set.days.slice() : [];
+    $("alarm-gentle").checked = !!(set && set.gentle);
     $("alarm-off").hidden = !set;
     $("alarm-add").hidden = !set || Alarm.list().length >= Alarm.MAX;
     $("alarm-save").textContent = set ? T("حفظ التعديل", "Save changes") : T("ضبط المنبه", "Set alarm");
@@ -739,7 +783,7 @@
     $("alarm-repeat").textContent = n ? daysText(alarmDays) : T("مرة واحدة · اختر أياماً للتكرار", "Once · pick days to repeat");
   }
   function saveAlarm() {
-    var time = $("alarm-time").value, alarm = { id: alarmId, time: time, days: alarmDays.slice(), station: alarmStations[+$("alarm-station").value] };
+    var time = $("alarm-time").value, alarm = { id: alarmId, time: time, days: alarmDays.slice(), station: alarmStations[+$("alarm-station").value], gentle: $("alarm-gentle").checked };
     if (!time) { toast(T("اختر وقت المنبه أولاً", "Choose the alarm time first")); return; }
     var res = Alarm.set(alarm);
     $("alarm-panel").hidden = true;
@@ -913,6 +957,8 @@
       ScreenUI.setClock12(name === "clock-switch" ? !ScreenUI.is12h() : name === "clock-12");
       updateAlarmBadge(); updatePrayerDisplay();
     }
+    if (name === "theme-dark" || name === "theme-light" || name === "theme-auto") Theme.set(name.slice(6));
+    if (name === "theme-switch") Theme.set(Theme.isLight() ? "dark" : "light");
     if (name === "lang-ar" || name === "lang-en" || name === "lang-switch") {
       var want = name === "lang-switch" ? T("en", "ar") : name.slice(5);
       if (want !== T("ar", "en")) Lang.set(want);
@@ -1177,8 +1223,24 @@
   /* restore saved state */
   $("prayer-pause").checked = !!Store.get("prayer_pause", false);
 
+  $("adhan-before").addEventListener("change", function () {
+    var n = +$("adhan-before").value, res = Adhan.setBefore(n);
+    toast(!n ? T("لا تذكير قبل الصلاة", "No reminder before the prayer") : res.exact === false ? T("اسمح لرفيق بالمنبهات ليصل التذكير في موعده.", "Allow alarms for Rafeeq so the reminder comes on time.")
+      : T("سيذكّرك رفيق قبل كل صلاة بـ ", "A reminder ") + duration(n) + T("", " before every prayer"));
+  });
+  Adhan.BEFORE.forEach(function (n) {
+    var o = el("option", "", n ? Lang.digits(n) + T(n > 10 ? " دقيقة" : " دقائق", " min") : T("بدون", "None"));
+    o.value = n; $("adhan-before").appendChild(o);
+  });
+  $("adhan-before").value = Adhan.before();
+
   /* ---------- start ---------- */
   renderCats();
+  fillCountries();
+  $("my-country").addEventListener("change", chooseCountry);
+  $("menu-country").addEventListener("change", chooseCountry);
+  Theme.onChange(paintTheme);
+  paintTheme();
   if (appFullScreen) setAppFullScreen(Store.get("fullscreen", false));
   showStats();
   ScreenUI.setTextScale(Store.get("scale", Store.get("big", false) ? 1.22 : 1)); // "big" is the old setting
@@ -1218,7 +1280,8 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Adhan.native) showAdhanBar(Adhan.playing() ? (Prayer.lastCalled() || "") : null); }); // the way to stop it without a notification
   ScreenUI.startClock(function () {
     Alarm.check(fireAlarm); updateAlarmBadge();
-    Adhan.check(function (key) { toast(Prayer.NAMES[key] + T(" – توقف عند الأذان", " – paused for the adhan")); });
+    Adhan.check(function (key) { toast(Prayer.NAMES[key] + T(" – توقف عند الأذان", " – paused for the adhan")); },
+      function (key, n) { toast(Prayer.NAMES[key] + T(" بعد ", " in ") + duration(n)); });
     updatePrayerDisplay();
   });
   var last = Sources.local(Store.lastStation());

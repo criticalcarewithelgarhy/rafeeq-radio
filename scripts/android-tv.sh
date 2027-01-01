@@ -9,7 +9,7 @@ trap 'kill $FAKE' EXIT
 frames() { adb logcat -d -s RafeeqTv:I | grep -c "first frame"; }
 wait_frames() { for _ in $(seq 1 20); do [ "$(frames)" -ge "$1" ] && return 0; sleep 2; done; return 1; }
 sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }
-menu() { tap "=القائمة"; sleep 1; tap "$1"; sleep 2; }
+menu() { open_menu; tap "$1"; sleep 2; }
 enter() { sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 1; } # the keyboard key: it covers the save button
 moves() { # the picture changes once the controls have faded
   sleep 6; local a b; a=$(adb exec-out screencap -p | md5sum); sleep 3; b=$(adb exec-out screencap -p | md5sum); [ "$a" != "$b" ]; }
@@ -22,7 +22,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed # its "View
 adb install -r "$APK" && ok "installs" || bad "install"
 adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
-adb shell am start -W -n $MAIN; sleep 10
+adb shell am start -W -n $MAIN; sleep 10; to_arabic
 menu "=تلفزيون"; shot 19-menu; tap "=القنوات الرئيسية"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
 menu "=مباشر"; shot 21-no-source
 tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1

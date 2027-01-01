@@ -18,6 +18,7 @@
   <script>document.write('<link rel="stylesheet" href="' + Lang.stylesheet + '">');</script>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0d1220">
+  <script src="js/theme.js"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -50,6 +51,7 @@
         <button class="chip focusable" id="btn-textsize" data-action="textsize" data-en="Bigger text">تكبير الخط</button>
         <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط" data-en-label="Smaller text">A−</button>
         <button class="chip focusable font-btn" data-action="font-up" aria-label="تكبير الخط" data-en-label="Bigger text">A+</button>
+        <button class="chip focusable" id="btn-theme" data-action="theme-switch"></button>
         <button class="chip focusable" id="btn-lang" data-action="lang-switch" lang="en" data-en="العربية">English</button>
         <button id="clock" class="clock focusable" data-action="clock-switch" title="١٢ / ٢٤ ساعة" data-en-title="12 / 24 hours">--:--</button>
       </div>
@@ -63,6 +65,7 @@
         <button class="chip focusable" id="alarm-pick" data-action="alarm-pick" data-en="+ Sound from your phone’s files" hidden>+ صوت من ملفات هاتفك</button>
         <div id="alarm-days" class="alarm-days" role="group" aria-label="التكرار" data-en-label="Repeat"></div>
         <p id="alarm-repeat" class="alarm-line" role="status"></p>
+        <label id="alarm-gentle-row" class="prayer-opt"><input type="checkbox" id="alarm-gentle" class="focusable"> <span data-en="Starts quietly and gets louder">يبدأ هادئاً ثم يعلو</span></label>
         <p id="alarm-note" class="alarm-line muted" hidden></p>
         <button class="chip focusable" id="alarm-save" data-action="alarm-set" data-en="Set alarm">ضبط المنبه</button>
         <button class="chip focusable" id="alarm-off" data-action="alarm-cancel" data-en="Cancel alarm">إلغاء المنبه</button>
@@ -72,6 +75,7 @@
         <div class="pt-head"><b id="pt-title"></b><span id="pt-date"></span><span id="pt-hijri" class="pt-hijri"></span></div>
         <div id="pt-list"></div>
         <p class="pt-note"><span id="pt-note"></span></p>
+        <label class="pt-before"><span data-en="Reminder before the prayer">تذكير قبل الصلاة</span> <select id="adhan-before" class="focusable"></select></label>
         <div class="pt-foot">
           <button class="chip focusable" id="adhan-all" data-action="adhan-all"></button>
           <button class="chip focusable" data-action="adhan-voices" data-en="Adhan voice">صوت المؤذن</button>
@@ -118,6 +122,7 @@
         <button class="back-btn" id="btn-back" data-action="folder-back" aria-label="رجوع للقائمة" data-en-label="Back to the list" data-en="←" hidden>→</button>
         <h1 id="list-title" data-en="Favorites">المفضلة</h1>
         <span id="list-sub" class="muted"></span>
+        <select id="my-country" class="my-country focusable" aria-label="بلدي" data-en-label="My country" hidden></select>
       </div>
       <div id="search-row" class="search-row" hidden>
         <div class="search-wrap">
@@ -250,6 +255,7 @@
   <script src="js/stations-seed.js"></script>
   <script src="js/countries-ar.js"></script>
   <script src="js/countries-en.js"></script>
+  <script src="js/zones.js"></script>
   <script src="js/store.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/player.js"></script>

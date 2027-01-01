@@ -188,11 +188,10 @@
     }).catch(function () { return place; });
   }
 
-  /* Country of each time zone we have news for. */
-  var ZONES = { "Africa/Cairo": "EG", "Asia/Riyadh": "SA", "Asia/Dubai": "AE", "Asia/Kuwait": "KW", "Asia/Amman": "JO", "Asia/Beirut": "LB", "Asia/Damascus": "SY", "Asia/Baghdad": "IQ",
-    "Asia/Qatar": "QA", "Asia/Bahrain": "BH", "Asia/Muscat": "OM", "Asia/Aden": "YE", "Africa/Tripoli": "LY", "Africa/Tunis": "TN", "Africa/Algiers": "DZ", "Africa/Casablanca": "MA",
-    "Africa/Khartoum": "SD", "Africa/Mogadishu": "SO", "Africa/Nouakchott": "MR", "Asia/Hebron": "PS", "Asia/Gaza": "PS", "Europe/London": "GB", "Europe/Paris": "FR", "Europe/Berlin": "DE",
-    "Europe/Istanbul": "TR", "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US", "America/Los_Angeles": "US", "America/Detroit": "US", "America/Phoenix": "US" };
+  function zoneCountry(zone) {
+    var all = window.RAFEEQ_ZONES || {};
+    return Object.keys(all).filter(function (cc) { return zone && (" " + all[cc] + " ").indexOf(" " + zone + " ") >= 0; })[0] || "";
+  }
 
   function findCity(id) {
     if (id === "geo") return Store.get("prayer_geo", null);
@@ -307,14 +306,15 @@
 
     place: function () { return findCity(this.currentCityId()); },
 
-    /* The country of the chosen city, or else of the device's time zone. "" when unknown. */
-    country: function () {
+    /* The listener's country: the one they chose, else that of the prayer city, else of the device's time zone. "" when unknown. */
+    country: function () { return Store.get("country", "") || this.autoCountry(); },
+    autoCountry: function () {
       var city = this.place(), zone = "";
       if (city && city.cc) return city.cc;
       if (city && city.id === "casablanca") return "MA";
       if (city) zone = city.zone;
       else try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
-      return ZONES[zone] || "";
+      return zoneCountry(zone);
     },
 
     /* A position saved by an older version has no town yet. */

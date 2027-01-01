@@ -22,6 +22,7 @@
   var CATEGORIES = [
     { id: "fav",       name: T("المفضلة", "Favorites"),          ico: "★" },
     { id: "recent",    name: T("سمعتها مؤخراً", "Recently played"),    ico: "↺", sub: T("آخر 30 محطة شغّلتها", "The last 30 stations you played") },
+    { id: "mine",      name: T("محطات بلدي", "My country"),        ico: "⌂" },
     { id: "top",       name: T("الأكثر استماعاً", "Most popular"),  ico: "▲", sub: T("حول العالم", "Around the world") },
     { id: "arabic",    name: T("الدول العربية", "Arab countries"),    ico: T("ع", "A"), folder: true, sub: T("محطات كل دولة عربية", "Stations from each Arab country") },
     { id: "countries", name: T("دول العالم", "World countries"),       ico: "◍", folder: true, sub: T("الأكثر محطات أولاً", "Most stations first") },
@@ -264,6 +265,10 @@
 
   function listFor(cat) {
     if (cat === "quran") return { key: "quran" + LANG, seed: seedFor("quran") };
+    if (cat === "mine") {
+      var cc = Prayer.country();
+      return cc ? { key: "list.cc-" + cc + LANG, query: "countrycode=" + cc, seed: seedFor(cc.toLowerCase()) } : null; // the same as its tile in the folders
+    }
     if (QUERIES.hasOwnProperty(cat)) return { key: cat + LANG, query: QUERIES[cat], seed: seedFor(cat) };
     return null;
   }
@@ -376,9 +381,15 @@
              query: use.map(function (t) { return extra + "tagExact=true&tag=" + encodeURIComponent(t); }).join("|") };
   }
 
+  /* The listener's own country comes first. */
+  function mineFirst(res) {
+    var mine = Prayer.country(), own = res.items.filter(function (it) { return it.code === mine; });
+    res.items = own.concat(res.items.filter(function (it) { return it.code !== mine; }));
+    return res;
+  }
   function folder(cat) {
-    if (cat === "arabic") return arabicCountries();
-    if (cat === "countries") return countries();
+    if (cat === "arabic") return arabicCountries().then(mineFirst);
+    if (cat === "countries") return countries().then(mineFirst);
     return genres();
   }
 

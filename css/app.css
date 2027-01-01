@@ -20,6 +20,29 @@
   --scale: 1;
 }
 
+/* Light screens, see js/theme.js. What lies on a picture or on black keeps the dark colours. */
+html.light {
+  --bg: #f6f3ec;
+  --bg-2: #fffdf8;
+  --card: #ffffff;
+  --card-hi: #f7eeda;
+  --line: #d9d2c2;
+  --ink: #1b2132;
+  --ink-2: #4f5463;
+  --ink-3: #696c76;
+  --gold: #8f610d;
+  --gold-2: #7a510a;
+  --teal: #136b5f;
+  --danger: #b23a29;
+  --focus: #8f610d;
+  color-scheme: light;
+}
+html.light .globe-view, html.light .tvp, html.light .screen-off {
+  --bg: #0d1220; --bg-2: #141b2e; --card: #1a2238; --card-hi: #222c48; --line: #2b3656; --ink: #f3efe4; --ink-2: #b9b4a6; --ink-3: #7f7c74;
+  --gold: #e6b65c; --gold-2: #f4d394; --teal: #4fb7a8; --danger: #e0705f; --focus: #f4d394;
+  color: var(--ink);
+}
+
 html { font-size: calc(100vw / 120 * var(--scale)); }
 
 * { box-sizing: border-box; }
@@ -178,7 +201,7 @@ button { font: inherit; color: inherit; }
   grid-column: 1 / -1; padding: .9rem 1rem; font: inherit; font-size: 1.05rem; color: var(--gold-2); cursor: pointer;
   background: none; border: 1px dashed var(--line); border-radius: 1rem;
 }
-html.tv .top-search-wrap, html.tv .font-btn, html:not(.tv) #btn-textsize { display: none; }
+html.tv .top-search-wrap, html.tv .font-btn, html.tv #btn-theme, html:not(.tv) #btn-textsize { display: none; }
 .back-btn { flex: 0 0 auto; align-self: center; background: var(--card); border: 0; border-radius: .8rem; padding: .3rem 1rem; margin-left: .8rem; font-size: 1.3rem; cursor: pointer; }
 .act, .chip {
   background: var(--card); border: 2px solid transparent; border-radius: .9rem;
@@ -458,6 +481,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: rtl; text-alig
   font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .8rem;
 }
+.alarm-panel #alarm-gentle-row { flex: 0 0 100%; margin: .8rem 0 0; }
 /* The list of alarms, or the form for one of them. */
 .alarm-panel .alarm-list { flex: 0 0 100%; min-width: 0; max-width: 100%; margin: 0; }
 .alarm-panel .alarm-list, .alarm-panel.listing > * { display: none; }
@@ -601,3 +625,15 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 .qibla-needle i { display: block; padding-top: 1.7rem; font-style: normal; font-size: 1.6rem; line-height: 1; }
 .qibla .add-note { min-height: 3.2em; }
 .qibla-tools { justify-content: center; margin-top: .8rem; }
+
+/* ---------- the listener's country, the reminder before a prayer ---------- */
+.my-country, .pt-before select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .4rem .7rem; min-width: 0; }
+.content-head .my-country { margin-right: auto; max-width: 14rem; }
+.menu-tools .my-country { flex: 0 1 11rem; height: 44px; }
+.pt-before { display: flex; align-items: center; justify-content: space-between; margin: .5rem 0 0; font-size: 1rem; color: var(--ink-2); }
+
+/* ---------- light screens: softer shadows ---------- */
+html.light .toast, html.light .prayer-times, html.light .adhan-bar { box-shadow: 0 .6rem 2rem rgba(60,45,15,.2); }
+html.light .cats { box-shadow: 0 0 2rem rgba(60,45,15,.2); }
+html.light .st.focused { box-shadow: 0 0 0 .2rem rgba(143,97,13,.25), 0 .5rem 1.2rem rgba(60,45,15,.15); }
+html.light .brand-mark { box-shadow: none; }

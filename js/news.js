@@ -9,6 +9,9 @@
   /* For the menu, which is there before the file is. The same list as in server/feeds.py. */
   var LEAGUES = [["4829", T("الدوري المصري", "Egyptian League")], ["4480", T("دوري أبطال أوروبا", "Champions League")], ["4328", T("الدوري الإنجليزي", "Premier League")],
                  ["4335", T("الدوري الإسباني", "La Liga")], ["4332", T("الدوري الإيطالي", "Serie A")], ["4331", T("الدوري الألماني", "Bundesliga")], ["4334", T("الدوري الفرنسي", "Ligue 1")]];
+  /* The league of the listener's own country comes first. */
+  var HOME = { EG: "4829", GB: "4328", ES: "4335", IT: "4332", DE: "4331", FR: "4334" };
+  function homeFirst(list, id) { var mine = HOME[Prayer.country()]; return list.slice().sort(function (a, b) { return (id(b) === mine) - (id(a) === mine); }); }
   var ICONS = { top: "▤", mideast: "◍", business: "▲", science: "✦", sport: "◆" };
   var KEEP_MS = 5 * 60e3;
   var box = document.getElementById("feed-view"), files = {}, kind = "", openCat = null, token = 0;
@@ -181,6 +184,7 @@
     return t;
   }
   function football(d) {
+    d.leagues = homeFirst(d.leagues, function (l) { return l.id; });
     RadioMode.count("football", Lang.count(d.leagues.length, "بطولات", "competition"));
     var id = Store.get("fb_league", ""), view = Store.get("fb_view", "matches"), list = el("div", "feed-list"), target = null;
     var league = d.leagues.filter(function (l) { return l.id === id; })[0] || d.leagues[0];
@@ -219,7 +223,7 @@
         });
       }
       part(SECTIONS, "news_tab", "headlines");
-      part(LEAGUES, "fb_league", "football");
+      part(homeFirst(LEAGUES, function (l) { return l[0]; }), "fb_league", "football");
     },
     show: function (what, open) {
       kind = what; openCat = open;

@@ -32,7 +32,7 @@ import java.io.File
 
 /**
  * The adhan. js/adhan.js works out the times of the coming weeks and hands them over at every start:
- * { city, calls: [[time in ms, "fajr", 1 = with sound], …], voice: { day, fajr } }, a voice being a file of the site or "own". The next one is set as an exact alarm, but not
+ * { city, calls: [[time in ms, "fajr", 1 = with sound, or 2 and the minutes left: a reminder before it], …], voice: { day, fajr } }, a voice being a file of the site or "own". The next one is set as an exact alarm, but not
  * as an alarm clock: that would keep the alarm sign in the status bar all day.
  */
 object Adhan {
@@ -41,6 +41,8 @@ object Adhan {
     private const val QUIET = "adhan"
     private const val NOTE = "adhan_note"
     const val NOTE_ID = 8
+    private const val SOON = "adhan_soon"
+    private const val SOON_ID = 9
 
     private fun plan(context: Context) = Alarms.prefs(context).getString("adhan", null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
     private fun calls(context: Context) = (plan(context).optJSONArray("calls") ?: JSONArray()).let { a -> List(a.length()) { a.getJSONArray(it) } }
@@ -104,6 +106,8 @@ object Adhan {
             val busy = AlarmService.ringing != null || audio.mode != AudioManager.MODE_NORMAL // an alarm or a phone call
             val sound = call.optInt(2) == 1 && !busy && audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
             val name = call.getString(1)
+            if (call.optInt(2) == 2) { remind(context, name, call.optInt(3)); schedule(context); return }
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(SOON_ID)
             Log.i(Alarms.TAG, "adhan $name ${if (sound) "with sound" else "as a notification"}")
             Lang.load(context)
             val started = sound && runCatching { ContextCompat.startForegroundService(context, Intent(context, AdhanService::class.java).putExtra("prayer", name)) }
@@ -113,6 +117,23 @@ object Adhan {
         schedule(context)
     }
 
+    private fun nameOf(prayer: String) = when (prayer) {
+        "fajr" -> Lang.t("الفجر", "Fajr"); "duhr" -> Lang.t("الظهر", "Dhuhr"); "asr" -> Lang.t("العصر", "Asr"); "maghrib" -> Lang.t("المغرب", "Maghrib"); else -> Lang.t("العشاء", "Isha")
+    }
+
+    /** "Asr in 10 minutes". It goes away by itself when the time has come. */
+    private fun remind(context: Context, prayer: String, minutes: Int) {
+        Lang.load(context)
+        Log.i(Alarms.TAG, "reminder: $prayer in $minutes")
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(SOON, Lang.t("تذكير قبل الصلاة", "Reminder before the prayer"), NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+        val open = PendingIntent.getActivity(context, 5, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        manager.notify(SOON_ID, NotificationCompat.Builder(context, SOON).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(Lang.t("${nameOf(prayer)} بعد $minutes ${if (minutes > 10) "دقيقة" else "دقائق"}", "${nameOf(prayer)} in $minutes minutes")).setContentText(plan(context).optString("city"))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(open).setAutoCancel(true).setTimeoutAfter(minutes * 60_000L).setDefaults(NotificationCompat.DEFAULT_ALL).build())
+    }
+
     /** With [sound] the adhan itself is heard, so the notification makes none. */
     fun note(context: Context, prayer: String, sound: Boolean, trying: Boolean = false): Notification {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -120,10 +141,8 @@ object Adhan {
             manager.createNotificationChannel(NotificationChannel(QUIET, Lang.t("الأذان", "Adhan"), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
             manager.createNotificationChannel(NotificationChannel(NOTE, Lang.t("إشعار الصلاة", "Prayer notification"), NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
         }
-        val name = when (prayer) {
-            "fajr" -> Lang.t("الفجر", "Fajr"); "duhr" -> Lang.t("الظهر", "Dhuhr"); "asr" -> Lang.t("العصر", "Asr"); "maghrib" -> Lang.t("المغرب", "Maghrib"); else -> Lang.t("العشاء", "Isha")
-        }
-        val left = calls(context).count { it.getLong(0) > System.currentTimeMillis() }
+        val name = nameOf(prayer)
+        val left = calls(context).count { it.getLong(0) > System.currentTimeMillis() && it.optInt(2) != 2 }
         val text = if (left < 15) Lang.t("افتح رفيق ليستمر الأذان في الأيام القادمة", "Open Rafeeq to keep the adhan going") else plan(context).optString("city")
         val open = PendingIntent.getActivity(context, 5, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(context, if (sound) QUIET else NOTE)

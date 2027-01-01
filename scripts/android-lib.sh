@@ -22,3 +22,14 @@ for n in re.findall(r"<node [^>]*>",sys.stdin.read()):
   bad "could not find: $1"; return 1
 }
 menu_end() { adb shell input swipe 600 1800 600 500 300; sleep 1; } # the settings at the end of the open side menu are below the screen
+# Opens the side menu. A slow emulator can lose a tap, so it looks whether the menu came.
+open_menu() {
+  for _ in 1 2 3 4; do
+    tap "=القائمة|=Menu"; sleep 1
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'حجم الخط\|Text size' && return 0
+    echo "the menu did not open: once more"; sleep 1
+  done
+  bad "the menu does not open"; return 1
+}
+# The phone speaks English, so the app starts in English. Most checks look for Arabic.
+to_arabic() { open_menu; menu_end; menu_end; tap "=العربية"; sleep 6; }

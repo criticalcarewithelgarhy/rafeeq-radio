@@ -26,7 +26,7 @@ object Lang {
 }
 
 /**
- * The radio alarms: a list of { id, time "07:00", days [0 = Sunday … 6], station }. No days means once.
+ * The radio alarms: a list of { id, time "07:00", days [0 = Sunday … 6], station, gentle }. No days means once.
  * The next one is handed to the phone's alarm clock, so it rings with the app closed and the phone asleep.
  * Kept in storage that is readable before the first unlock: phones often restart at night.
  */
@@ -68,7 +68,7 @@ object Alarms {
     fun set(context: Context, alarms: JSONArray) {
         val now = System.currentTimeMillis(); val before = list(context)
         val list = List(alarms.length()) { alarms.getJSONObject(it) }.map { a ->
-            val clean = JSONObject().put("id", a.getString("id")).put("time", a.getString("time")).put("days", a.optJSONArray("days") ?: JSONArray()).put("station", a.optJSONObject("station") ?: JSONObject())
+            val clean = JSONObject().put("id", a.getString("id")).put("time", a.getString("time")).put("days", a.optJSONArray("days") ?: JSONArray()).put("station", a.optJSONObject("station") ?: JSONObject()).put("gentle", a.optBoolean("gentle"))
             clean.put("at", next(clean, now))
         }
         save(context, list)
@@ -119,7 +119,7 @@ object Alarms {
         read(context, "snooze")?.let { if (it.optLong("at") <= now) { station = it.optJSONObject("station"); write(context, "snooze", null) } }
         save(context, list(context).mapNotNull { a ->
             if (a.optLong("at") > now) return@mapNotNull a
-            station = (a.optJSONObject("station") ?: JSONObject()).put("alarmId", a.optString("id"))
+            station = (a.optJSONObject("station") ?: JSONObject()).put("alarmId", a.optString("id")).put("gentle", a.optBoolean("gentle"))
             if (a.getJSONArray("days").length() == 0) null else a.put("at", next(a, now))
         })
         schedule(context)

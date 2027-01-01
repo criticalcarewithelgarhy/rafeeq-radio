@@ -49,13 +49,18 @@
 
   function modes() { return Store.get("adhan", null) || {}; }
 
-  /* [time in ms, prayer, 1 = with sound] for each call after now. */
+  function before() { return Store.get("adhan_before", 0); }
+
+  /* [time in ms, prayer, 1 = with sound] for each call after now, and [time, prayer, 2, minutes] for a reminder before it. */
   function plan(days) {
-    var id = Prayer.currentCityId(), on = modes(), out = [], now = Date.now();
+    var id = Prayer.currentCityId(), on = modes(), early = before(), out = [], now = Date.now();
     if (id) for (var i = 0; i < days; i++) {
-      Prayer.moments(id, i).forEach(function (m) { if (on[m.key] && m.at > now) out.push([m.at, m.key, on[m.key] === "sound" ? 1 : 0]); });
+      Prayer.moments(id, i).forEach(function (m) {
+        if (early && m.at - early * 60000 > now) out.push([m.at - early * 60000, m.key, 2, early]);
+        if (on[m.key] && m.at > now) out.push([m.at, m.key, on[m.key] === "sound" ? 1 : 0]);
+      });
     }
-    return out;
+    return out.sort(function (a, b) { return a[0] - b[0]; });
   }
 
   function stop() {
@@ -97,6 +102,11 @@
     /* off, adhan, notification, off … */
     turn: function (key) { return this.set(key, { "": "sound", sound: native ? "note" : "", note: "" }[this.mode(key)]); },
 
+    /* Minutes before each prayer for a reminder, 0 = none. */
+    BEFORE: [0, 5, 10, 15, 20, 30],
+    before: before,
+    setBefore: function (minutes) { Store.set("adhan_before", minutes); return this.sync(!!minutes); },
+
     /* Hands the times to the phone: at every start and after every change. ask = may open permission pages. */
     sync: function (ask) {
       if (!native) return {};
@@ -133,9 +143,12 @@
     playing: function () { return !!audio || !!(native && native.adhanPlaying()); },
 
     /* Called every minute: the adhan here, and the pause of the radio for those who chose it. */
-    check: function (paused) {
-      var from = checked, now = checked = Date.now(), id = Prayer.currentCityId(), due = null;
+    check: function (paused, soon) {
+      var from = checked, now = checked = Date.now(), id = Prayer.currentCityId(), due = null, early = before();
       if (!id) return;
+      if (early && !native) [0, 1].forEach(function (day) { // the reminder for Fajr may fall on the evening before
+        Prayer.moments(id, day).forEach(function (m) { var t = m.at - early * 60000; if (t > from && t <= now && now - t < LATE_MS) soon(m.key, early); });
+      });
       Prayer.moments(id, 0).forEach(function (m) { if (m.at > from && m.at <= now && now - m.at < LATE_MS) due = m.key; });
       if (!due) return;
       var pause = Store.get("prayer_pause", false);

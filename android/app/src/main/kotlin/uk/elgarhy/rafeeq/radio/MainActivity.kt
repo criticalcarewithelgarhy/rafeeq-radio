@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -120,6 +121,23 @@ class MainActivity : ComponentActivity() {
     /** Some phones bring the bars back after another window was on top. */
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus && fullScreen) showBars() }
 
+    /** Dark or light, as chosen in js/theme.js: what surrounds the page follows it. */
+    private fun applyLook() {
+        val light = Alarms.prefs(this).getBoolean("light", false)
+        val color = if (light) 0xFFF6F3EC.toInt() else ContextCompat.getColor(this, R.color.launch_background)
+        (web.parent as? ViewGroup)?.setBackgroundColor(color)
+        web.setBackgroundColor(color)
+        @Suppress("DEPRECATION") run {
+            window.statusBarColor = color
+            if (Build.VERSION.SDK_INT >= 26) window.navigationBarColor = color // older phones cannot darken its buttons
+        }
+        WindowInsetsControllerCompat(window, web).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+    }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        web.evaluateJavascript("window.RafeeqLook&&RafeeqLook()", null)
+    }
+
     override fun onStop() { super.onStop(); away = true }
     override fun onResume() { super.onResume(); if (away) { away = false; askNext() } }
 
@@ -133,7 +151,6 @@ class MainActivity : ComponentActivity() {
 
         web = WebView(this)
         val root = FrameLayout(this)
-        root.setBackgroundColor(ContextCompat.getColor(this, R.color.launch_background))
         root.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -147,7 +164,7 @@ class MainActivity : ComponentActivity() {
             .addPathHandler("/") { path -> files.handle("www/" + path.ifEmpty { "index.html" }) }
             .build()
 
-        web.setBackgroundColor(ContextCompat.getColor(this, R.color.launch_background))
+        applyLook()
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.textZoom = 100 // the app has its own font size control
@@ -227,6 +244,11 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun prime(station: String) { val s = JSONObject(station); engine { prime(s) } }
         @JavascriptInterface fun clock24() = android.text.format.DateFormat.is24HourFormat(this@MainActivity)
         @JavascriptInterface fun fullScreen(on: Boolean) = runOnUiThread { if (!isDestroyed && on != fullScreen) { fullScreen = on; showBars() } }
+        @JavascriptInterface fun darkPhone() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        @JavascriptInterface fun setLook(light: Boolean) {
+            Alarms.prefs(applicationContext).edit().putBoolean("light", light).apply()
+            runOnUiThread { if (!isDestroyed) applyLook() }
+        }
         @JavascriptInterface fun setLang(lang: String) = Lang.set(applicationContext, lang)
         @JavascriptInterface fun getAlarms(): String = JSONArray(Alarms.list(applicationContext)).toString()
         @JavascriptInterface fun setAlarms(alarms: String): String {

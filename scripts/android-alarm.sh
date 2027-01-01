@@ -23,21 +23,24 @@ adb install -r "$APK" && ok "installs" || bad "install"
 adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10
 
-first_menu() { # a slow emulator can lose the first tap while the app is still starting
-  tap "=القائمة"; sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'سمعتها مؤخراً' || { echo "the menu did not open: second tap"; tap "=القائمة"; sleep 2; }
-}
-first_menu; shot 38-menu; menu_end; shot 39-menu-end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
-tap "=القائمة"; sleep 2; adb shell input swipe 500 1900 500 500 300; sleep 2; shot 41-menu-ar; tap "=English"; sleep 6
+open_menu; sees "Favorites" && ok "English on an English phone" || bad "does not follow the phone's language"; menu_end; menu_end; tap "=العربية"; sleep 6
+open_menu; shot 38-menu; menu_end; shot 39-menu-end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
+# Dark and light: as the phone is, and as chosen.
+pixel() { adb exec-out screencap | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); w,h=struct.unpack("<2I",d[:8]); o=len(d)-w*h*4+(20*w+w//2)*4; print("light" if sum(d[o:o+3])>600 else "dark")'; } # the status bar takes the colour of the page
+adb shell cmd uimode night no; sleep 3; A=$(pixel); shot 41a-light; adb shell cmd uimode night yes; sleep 3; B=$(pixel); shot 41b-dark
+open_menu; menu_end; menu_end; tap "=فاتح"; sleep 2; C=$(pixel); shot 41c-menu-light; adb shell input keyevent BACK; sleep 1; shot 41d-light-chosen; echo "looks: $A $B $C"
+[ "$A $B $C" = "light dark light" ] && ok "dark and light, as the phone and as chosen" || bad "wrong colours: $A $B $C"
+open_menu; menu_end; menu_end; tap "=English"; sleep 6
 sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; adb logcat -d > shots/logcat.txt; exit 1; }; shot 42-home-en
-tap "=Menu"; sleep 2; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
+open_menu; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
 if [ "$PKG" = uk.elgarhy.rafeeq ]; then
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q '"TV"' && bad "TV button in the radio-only app" || ok "no TV in the radio-only app"
 else
-tap "=Menu"; sleep 1; tap "=TV"; sleep 5; shot 45-tv-en; tap "=Channel source"; sleep 2; shot 46-source-en; adb shell input keyevent BACK; sleep 1
-tap "=Menu"; sleep 1; tap "=Radio"; sleep 2
+open_menu; tap "=TV"; sleep 5; shot 45-tv-en; tap "=Channel source"; sleep 2; shot 46-source-en; adb shell input keyevent BACK; sleep 1
+open_menu; tap "=Radio"; sleep 2
 fi
 
-tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; shot 47-alarm-en; tap "=Set alarm"; sleep 3; shot 48-permission; tap "=Allow"; sleep 3
+open_menu; menu_end; tap "=Alarm"; sleep 2; shot 47-alarm-en; tap "Starts quietly"; tap "=Set alarm"; sleep 3; shot 48-permission; tap "=Allow"; sleep 3
 if [ "$PKG" = uk.elgarhy.rafeeq ]; then # this edition has to ask for exact alarms
   adb shell dumpsys activity activities | grep -i "ResumedActivity" | grep -q "com.android.settings" && ok "opens the alarm permission page" || bad "does not ask for exact alarms"; shot 48b-exact
   adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow; sleep 3; adb shell am start -n $MAIN >/dev/null; sleep 2
@@ -53,6 +56,7 @@ adb shell pidof $PKG >/dev/null && echo "note: the app is still in memory" || ec
 clock 0659 50
 wait_log "ringing" 1 20 && ok "rings with the app closed" || bad "does not ring"
 wait_log "plays\|beeps" 1 20 && ok "sound: $(adb logcat -d -s RafeeqAlarm:I | grep -E "plays|beeps" | tail -1 | sed 's/.*: //' | tr -d '\r')" || bad "no sound"
+[ "$(logs "starts quietly")" = 1 ] && ok "starts quietly" || bad "not a gentle alarm"
 sleep 3; adb shell dumpsys power | grep -q "mWakefulness=Awake" && ok "turns the screen on" || bad "screen stays off"; shot 49-ringing
 tap "=Snooze 10 min"; wait_log "stopped" 1 5 && ok "snooze stops the sound" || bad "snooze does not stop"
 planned && ok "snooze is planned" || bad "snooze not planned"
@@ -68,9 +72,9 @@ adb shell cmd statusbar collapse; sleep 1; planned && bad "still planned after r
 # Every Saturday…Friday, offline: the phone's own sound.
 adb shell svc wifi disable; adb shell svc data disable
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
-tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2
+open_menu; menu_end; tap "=Alarm"; sleep 2
 for d in Saturday Sunday Monday Tuesday Wednesday Thursday Friday; do tap "=$d"; done; sleep 1; shot 50-every-day; tap "=Set alarm"; sleep 2
-tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; tap "=Set alarm"; sleep 2; shot 50b-two-alarms
+open_menu; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; tap "=Set alarm"; sleep 2; shot 50b-two-alarms
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; [ "$(adb shell cat /sdcard/ui.xml | grep -o 'text="⏰' | wc -l)" = 2 ] && ok "two alarms" || bad "not two alarms"
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
 clock 0659 50
@@ -87,7 +91,7 @@ before() { # jumps to ten seconds before the next adhan
   adb shell "date \$(date -d @$(( n - 10 )) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
 }
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
-tap "=Menu"; sleep 1; menu_end; tap "=Prayer city"; sleep 2; shot 52-city; tap "=OK"; sleep 2
+open_menu; menu_end; tap "=Prayer city"; sleep 2; shot 52-city; tap "=OK"; sleep 2
 tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan; sees "[0-9]* \(Rajab\|Shaban\|Ramadan\|Shawwal\|Dhul Qadah\|Dhul Hijjah\|Muharram\|Safar\|Rabi I\|Rabi II\|Jumada I\|Jumada II\) 14[0-9]* AH" && ok "Hijri date" || bad "wrong Hijri date"
 tap "=Adhan voice"; sleep 2; shot 53b-voices; tap "Makkah"; sleep 1; shot 53c-makkah; tap "=OK"; sleep 1
 adb logcat -d -s RafeeqAlarm:I | grep -q "adhan set for" && ok "adhan handed to the phone" || bad "adhan not handed to the phone"
@@ -111,6 +115,12 @@ tap "=Adhan voice"; sleep 2; adb shell input swipe 500 1900 500 1300 400; sleep 
 sees "From your phone" && ok "own file taken" || bad "own file not taken"; tap "=OK"; sleep 1
 before && wait_log "adhan voice own" 1 20 && ok "adhan from the own file" || bad "own file not used"
 wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
+# A reminder before the prayer: the next one is a quarter of an hour early.
+adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -n $MAIN >/dev/null; sleep 3
+sees 'text="Adhan voice' || { tap "Fajr|Dhuhr|Asr|Maghrib|Isha"; sleep 2; }
+adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "=None"; sleep 2; shot 56b-reminder; tap "=15 min"; sleep 3; shot 56c-reminder-set
+before && wait_log "reminder: [a-z]* in 15" 1 20 && ok "reminder before the prayer" || bad "no reminder"
+adb shell cmd statusbar expand-notifications; sleep 2; shot 56d-reminder-note; sees "in 15 minutes" && ok "its notification" || bad "no notification for the reminder"; adb shell cmd statusbar collapse
 # A volume button stops it: once asleep with the screen locked, once in use.
 adb shell locksettings set-pin 1234; adb shell input keyevent HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 8
 before && wait_log "adhan plays" 3 20; sleep 2; echo "$(adb shell dumpsys power | grep -m1 mWakefulness= | tr -d '\r') $(adb shell dumpsys window | grep -m1 -i "mCurrentFocus" | tr -d '\r')"; adb shell input keyevent KEYCODE_VOLUME_DOWN
@@ -121,10 +131,10 @@ wait_log "adhan: volume button" $((n + 1)) 5 && ok "a volume button stops the ad
 # The same for an alarm: a sound from the phone's files, offline, picked in the form.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 3
 sees 'text="Adhan voice' && { adb shell input keyevent BACK; sleep 1; }
-tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; shot 57-alarm-form; tap "Sound from your phone"; sleep 5
+open_menu; menu_end; tap "=Alarm"; sleep 2; tap "=+ New alarm"; sleep 1; shot 57-alarm-form; tap "Sound from your phone"; sleep 5
 sees 'text="myadhan.mp3' || { tap "=Show roots"; sleep 2; tap "=Downloads"; sleep 3; }
 tap "=myadhan.mp3"; sleep 4; shot 58-alarm-own; tap "=Set alarm"; sleep 2
-tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; shot 58b-alarm-list; sees myadhan && ok "alarm: own file taken" || bad "alarm: own file not taken"
+open_menu; menu_end; tap "=Alarm"; sleep 2; shot 58b-alarm-list; sees myadhan && ok "alarm: own file taken" || bad "alarm: own file not taken"
 adb shell input keyevent HOME; sleep 1; adb shell am kill $PKG
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 61200 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 61200 )) +%Y' | tr -d '\r') # the next 7:00: 17 hours on is tomorrow from 7:00, and today before
 before_own=$(logs "ringing"); clock 0659 50
