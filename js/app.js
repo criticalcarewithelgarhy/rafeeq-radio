@@ -837,7 +837,7 @@
     try { $("pt-date").textContent = day.date.toLocaleDateString(T("ar-EG", "en-GB"), { weekday: "long", day: "numeric", month: "long" }); } catch (e) {}
     $("pt-hijri").textContent = Prayer.hijri(day.date, Store.get("hijri_shift", 0));
     $("adhan-all").textContent = Adhan.any() ? T("إيقاف الأذان", "Adhan off") : T("الأذان لكل الصلوات", "Adhan for all prayers");
-    $("pt-note").textContent = Adhan.native ? T("يؤذن رفيق في وقته ولو كان مغلقاً. إذا كان الهاتف صامتاً يظهر إشعار فقط.", "Rafeeq calls the adhan even when it is closed. On a silent phone you only get a notification.")
+    $("pt-note").textContent = Adhan.native ? T("يؤذن رفيق في وقته ولو كان مغلقاً، وزر الصوت يوقفه. إذا كان الهاتف صامتاً يظهر إشعار فقط.", "Rafeeq calls the adhan even when it is closed; a volume button stops it. On a silent phone you only get a notification.")
       : T("يعمل الأذان هنا وهذه الصفحة مفتوحة. ليعمل دائماً استخدم تطبيق رفيق للأندرويد.", "Here the adhan works while this page is open. For every prayer, use the Rafeeq Android app.");
     var held = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.key : "";
     box.textContent = "";

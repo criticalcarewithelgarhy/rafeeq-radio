@@ -13,6 +13,9 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -143,6 +146,7 @@ class AdhanService : Service() {
 
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
+    private var keys: MediaSession? = null
     private val lost = AudioManager.OnAudioFocusChangeListener { if (it < 0) stopSelf() } // a phone call, or the alarm
 
     override fun onBind(intent: Intent?) = null
@@ -155,6 +159,7 @@ class AdhanService : Service() {
         ServiceCompat.startForeground(this, Adhan.NOTE_ID, Adhan.note(this, prayer, true, trying != null), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
         playing = true
         takeFocus()
+        keys?.release(); keys = if (trying == null) volumeStops() else null // while choosing a voice they set the volume
         player?.release()
         player = runCatching {
             MediaPlayer().apply {
@@ -169,6 +174,17 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
+    /** A volume button stops the adhan, as it silences a ringing call; also with the screen off. */
+    private fun volumeStops() = runCatching {
+        MediaSession(this, "adhan").apply {
+            setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 2, 1) {
+                override fun onAdjustVolume(direction: Int) { if (direction != 0) { Log.i(Alarms.TAG, "adhan: volume button"); stopSelf() } }
+            })
+            setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+            isActive = true
+        }
+    }.onFailure { Log.w(Alarms.TAG, "no volume button: $it") }.getOrNull()
+
     @Suppress("DEPRECATION")
     private fun takeFocus() {
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
@@ -181,6 +197,7 @@ class AdhanService : Service() {
     override fun onDestroy() {
         playing = false
         runCatching { player?.release() }; player = null
+        keys?.release(); keys = null
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
         if (Build.VERSION.SDK_INT >= 26) focus?.let { audio.abandonAudioFocusRequest(it) } else audio.abandonAudioFocus(lost)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

@@ -111,6 +111,9 @@ tap "=Adhan voice"; sleep 2; adb shell input swipe 500 1900 500 1300 400; sleep 
 sees "From your phone" && ok "own file taken" || bad "own file not taken"; tap "=OK"; sleep 1
 before && wait_log "adhan voice own" 1 20 && ok "adhan from the own file" || bad "own file not used"
 wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
+adb shell input keyevent KEYCODE_SLEEP; sleep 1
+before && wait_log "adhan plays" 3 20; sleep 1; adb shell input keyevent KEYCODE_VOLUME_DOWN
+wait_log "adhan: volume button" 1 5 && wait_log "adhan stopped" 3 5 && ok "a volume button stops the adhan, screen off" || bad "the volume button does not stop the adhan"
 # The same for an alarm: a sound from the phone's files, offline, picked in the form.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 3
 sees 'text="Adhan voice' && { adb shell input keyevent BACK; sleep 1; }
