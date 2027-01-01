@@ -174,11 +174,14 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
-    /** A volume button stops the adhan, as it silences a ringing call; also with the screen off. */
+    /** A volume button, or the one of a headset, stops the adhan, as it silences a ringing call; also with the screen off. */
     private fun volumeStops() = runCatching {
         MediaSession(this, "adhan").apply {
             setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 2, 1) {
                 override fun onAdjustVolume(direction: Int) { if (direction != 0) { Log.i(Alarms.TAG, "adhan: volume button"); stopSelf() } }
+            })
+            setCallback(object : MediaSession.Callback() { // without a callback Android reports no volume button either
+                override fun onMediaButtonEvent(intent: Intent): Boolean { Log.i(Alarms.TAG, "adhan: headset button"); stopSelf(); return true }
             })
             setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
             isActive = true
