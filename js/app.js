@@ -96,48 +96,73 @@
     }
     /* On a phone the header tools live at the end of the menu. */
     var tools = el("div", "menu-tools phone-only");
-    [["prayer-toggle", T("مدينة الصلاة", "Prayer city")], ["qibla", T("القبلة", "Qibla")], ["alarm-toggle", T("المنبه", "Alarm")], ["fullscreen", T("ملء الشاشة", "Full screen")]].forEach(function (t) {
-      if (t[0] === "fullscreen" && !document.fullscreenEnabled && !appFullScreen) return;
+    [["alarm-toggle", T("المنبه", "Alarm")], ["qibla", T("القبلة", "Qibla")], ["settings", "⚙︎ " + T("الإعدادات", "Settings")]].forEach(function (t) {
       var b = el("button", "chip", t[1]);
       b.dataset.action = t[0];
-      if (t[0] === "fullscreen" && appFullScreen) b.id = "btn-fullscreen";
       tools.appendChild(b);
     });
-    var font = el("div", "font-ctl"), down = el("button", "chip", "A−"), up = el("button", "chip", "A+"), pct = el("span", "", "");
-    down.dataset.action = "font-down"; down.setAttribute("aria-label", T("تصغير الخط", "Smaller text"));
-    up.dataset.action = "font-up"; up.setAttribute("aria-label", T("تكبير الخط", "Bigger text"));
-    pct.id = "font-pct";
-    [el("span", "font-name", T("حجم الخط", "Text size")), pct, down, up].forEach(function (n) { font.appendChild(n); });
-    tools.appendChild(font);
-    var clock = el("div", "font-ctl");
-    clock.appendChild(el("span", "font-name", T("نظام الساعة", "Clock")));
-    ["12", "24"].forEach(function (n) {
-      var b = el("button", "chip", Lang.digits(n));
-      b.id = "clock-" + n; b.dataset.action = "clock-" + n; b.setAttribute("aria-label", n + T(" ساعة", "-hour clock"));
-      clock.appendChild(b);
-    });
-    tools.appendChild(clock);
-    var look = el("div", "font-ctl");
-    look.appendChild(el("span", "font-name", T("المظهر", "Look")));
-    [["dark", "☾", T("داكن", "Dark")], ["light", "☀︎", T("فاتح", "Light")], ["auto", T("آلي", "Auto"), T("كإعداد الهاتف", "Same as the phone")]].forEach(function (t) {
-      var b = el("button", "chip", t[1]);
-      b.id = "theme-" + t[0]; b.dataset.action = "theme-" + t[0]; b.setAttribute("aria-label", t[2]);
-      look.appendChild(b);
-    });
-    tools.appendChild(look);
-    var home = el("div", "font-ctl"), homes = el("button", "chip my-country");
-    homes.id = "menu-country"; homes.dataset.action = "country-open";
-    home.appendChild(el("span", "font-name", T("بلدي", "My country"))); home.appendChild(homes);
-    tools.appendChild(home);
-    var lang = el("div", "font-ctl");
-    lang.appendChild(el("span", "font-name", "اللغة · Language"));
-    [["ar", "ع", "العربية"], ["en", "EN", "English"]].forEach(function (l) {
-      var b = el("button", "chip" + (Lang.en === (l[0] === "en") ? " on" : ""), l[1]);
-      b.dataset.action = "lang-" + l[0]; b.setAttribute("aria-label", l[2]);
-      lang.appendChild(b);
-    });
-    tools.appendChild(lang);
     box.appendChild(tools);
+  }
+
+  /* ---------- settings: one page for what is chosen once ---------- */
+  function buildSettings() {
+    var box = $("settings-list");
+    function group(name) { box.appendChild(el("h3", "", name)); }
+    function row(name) { var r = el("div", "set-row"); r.appendChild(el("span", "font-name", name)); return box.appendChild(r); }
+    function button(into, action, text, label) {
+      var b = el("button", "chip focusable", text);
+      b.dataset.action = b.id = action;
+      if (label) b.setAttribute("aria-label", label);
+      return into.appendChild(b);
+    }
+    group(T("العرض", "Display"));
+    var r = row(T("المظهر", "Look"));
+    button(r, "theme-dark", "☾", T("داكن", "Dark")); button(r, "theme-light", "☀︎", T("فاتح", "Light")); button(r, "theme-auto", T("آلي", "Auto"), T("كإعداد الهاتف", "Same as the phone"));
+    r = row(T("حجم الخط", "Text size"));
+    r.appendChild(el("span", "")).id = "font-pct";
+    button(r, "font-down", "A−", T("تصغير الخط", "Smaller text")); button(r, "font-up", "A+", T("تكبير الخط", "Bigger text"));
+    r = row(T("نظام الساعة", "Clock"));
+    ["12", "24"].forEach(function (n) { button(r, "clock-" + n, Lang.digits(n), n + T(" ساعة", "-hour clock")); });
+    if (document.fullscreenEnabled || appFullScreen) {
+      r = row(T("الشاشة", "Screen"));
+      button(r, "fullscreen", T("ملء الشاشة", "Full screen")).id = "btn-fullscreen";
+    }
+    group(T("اللغة والبلد", "Language and country"));
+    r = row("اللغة · Language");
+    button(r, "lang-ar", "العربية").classList.toggle("on", !Lang.en); button(r, "lang-en", "English").classList.toggle("on", Lang.en);
+    r = row(T("بلدي", "My country"));
+    button(r, "country-open", "").id = "menu-country";
+    group(T("الصلاة", "Prayer"));
+    r = row(T("مدينة الصلاة", "Prayer city"));
+    button(r, "prayer-toggle", "").id = "set-city";
+    r = row(T("الأذان", "Adhan"));
+    button(r, "prayer-times", T("الأذان والتذكير", "Adhan and reminder")).id = "set-adhan"; button(r, "adhan-voices", T("الصوت", "Voice")).id = "set-voice";
+    Array.prototype.forEach.call(document.querySelectorAll("#prayer-panel .prayer-opt"), function (o) { box.appendChild(o); }); // the pause at the adhan and the Hijri date
+  }
+  function paintSettings() {
+    var city = Prayer.currentCityId();
+    $("set-city").textContent = (city ? Prayer.cityName(city) : T("اختر مدينتك", "Choose your city")) + " ▾";
+    $("set-adhan").disabled = $("set-voice").disabled = !city;
+    $("hijri-shift").value = String(Store.get("hijri_shift", 0));
+  }
+  /* A panel opened from the settings leads back to them when it closes. */
+  var PANELS = ["country-panel", "prayer-panel", "prayer-times", "voice-panel"], fromSettings = false;
+  function showSettings(on) {
+    fromSettings = false;
+    if (on) {
+      PANELS.concat("alarm-panel", "add-panel").forEach(function (id) { if ($(id)) $(id).hidden = true; });
+      paintSettings();
+    }
+    $("settings-panel").hidden = !on;
+  }
+  function leftSettings() { fromSettings = !$("settings-panel").hidden; $("settings-panel").hidden = true; }
+  var voiceAlone = false; // opened from the settings and not from the prayer times
+  function closeVoices() {
+    $("voice-panel").hidden = true;
+    if (!voiceAlone) { $("prayer-times").hidden = false; renderPrayerTimes(); }
+  }
+  function backToSettings() {
+    if (fromSettings && PANELS.every(function (id) { return $(id).hidden; })) showSettings(true);
   }
 
   /* ---------- the listener's country ---------- */
@@ -163,7 +188,6 @@
     if (!list.firstChild) list.appendChild(el("p", "pt-note", T("لا يوجد بلد بهذا الاسم", "No country with this name")));
   }
   function openCountries() {
-    setMenu(false);
     $("prayer-times").hidden = $("voice-panel").hidden = $("alarm-panel").hidden = $("prayer-panel").hidden = true;
     $("country-search").value = "";
     $("country-panel").hidden = false;
@@ -182,7 +206,6 @@
 
   function paintTheme() {
     ["dark", "light", "auto"].forEach(function (t) { var b = $("theme-" + t); if (b) { b.classList.toggle("on", Theme.choice() === t); b.setAttribute("aria-pressed", String(Theme.choice() === t)); } });
-    $("btn-theme").textContent = Theme.isLight() ? T("داكن", "Dark") : T("فاتح", "Light");
   }
 
   /* ---------- parts of the app: radio, TV (js/tv.js), news and football ---------- */
@@ -955,6 +978,8 @@
 
   /* ---------- actions ---------- */
   function doAction(name, source) {
+    if (name === "settings") { setMenu(false); showSettings($("settings-panel").hidden); }
+    if (source && source.closest("#settings-panel") && /^(country-open|prayer-toggle|prayer-times|adhan-voices)$/.test(name)) leftSettings();
     if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast(T("اختر محطة أولاً", "Pick a station first")); }
     if (name === "menu") setMenu(!document.body.classList.contains("menu-open"));
     if (name === "menu-close") setMenu(false);
@@ -982,7 +1007,6 @@
     if (name === "country-open") openCountries();
     if (name === "country-close") $("country-panel").hidden = true;
     if (name === "country-choose") chooseCountry(source.dataset.cc);
-    if (name === "theme-switch") Theme.set(Theme.isLight() ? "dark" : "light");
     if (name === "lang-ar" || name === "lang-en" || name === "lang-switch") {
       var want = name === "lang-switch" ? T("en", "ar") : name.slice(5);
       if (want !== T("ar", "en")) Lang.set(want);
@@ -1038,8 +1062,10 @@
     }
     if (name === "adhan-turn") { var res = Adhan.turn(source.dataset.key); renderPrayerTimes(); adhanToast(res, source.dataset.key); }
     if (name === "adhan-all") { var all = Adhan.set("", Adhan.any() ? "" : "sound"); renderPrayerTimes(); adhanToast(all, ""); }
-    if (name === "adhan-voices") { $("prayer-times").hidden = true; $("voice-panel").hidden = false; renderVoices(); $("voice-list").querySelector(".voice-pick.on").focus(); }
-    if (name === "adhan-voices-close") { if (Adhan.playing()) Adhan.stop(); $("voice-panel").hidden = true; $("prayer-times").hidden = false; renderPrayerTimes(); }
+    if (name === "adhan-voices") {
+      voiceAlone = source.id === "set-voice";
+      $("prayer-times").hidden = true; $("voice-panel").hidden = false; renderVoices(); $("voice-list").querySelector(".voice-pick.on").focus(); }
+    if (name === "adhan-voices-close") { if (Adhan.playing()) Adhan.stop(); closeVoices(); }
     if (name === "adhan-choose") { Adhan.choose(source.dataset.kind, source.dataset.id); renderVoices(); }
     if (name === "adhan-hear") hearVoice(source.dataset.kind, source.dataset.id);
     if (name === "adhan-credits") {
@@ -1095,7 +1121,9 @@
     var b = e.target.closest("[data-action]");
     if (!e.target.closest("#country-panel, [data-action=country-open]")) $("country-panel").hidden = true;
     if (!e.target.closest("#prayer-times, #voice-panel, #prayer-next, #adhan-bar")) $("prayer-times").hidden = $("voice-panel").hidden = true; // tap outside closes it. Before the action, which may draw the list again
+    if (!e.target.closest("#settings-panel, [data-action=settings], " + PANELS.map(function (id) { return "#" + id; }).join())) { $("settings-panel").hidden = true; fromSettings = false; }
     if (b) { Nav.focus(b); doAction(b.dataset.action, b); }
+    backToSettings();
     if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
   });
   document.addEventListener("fullscreenchange", function () { document.body.classList.toggle("full-screen", !!document.fullscreenElement); });
@@ -1143,14 +1171,16 @@
     if (Adhan.playing()) { Adhan.stop(); showAdhanBar(null); return true; }
     if (Qibla.close()) return true;
     if (!$("country-panel").hidden) { $("country-panel").hidden = true; return true; }
-    if (!$("voice-panel").hidden) { $("voice-panel").hidden = true; $("prayer-times").hidden = false; renderPrayerTimes(); return true; }
-    var open = ["add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
+    if (!$("voice-panel").hidden) { closeVoices(); return true; }
+    var open = ["settings-panel", "add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
     open.forEach(function (id) { $(id).hidden = true; });
     return open.length > 0;
   }
   /* The Android back gesture. Returns false when the app should go to the background. */
   window.RafeeqBack = function () {
-    if (dismiss() || (window.TvScreen && TvScreen.back())) return true;
+    var closed = dismiss();
+    backToSettings();
+    if (closed || (window.TvScreen && TvScreen.back())) return true;
     if (window.TvScreen && TvScreen.active()) return false; // radio folders are hidden behind the TV screen
     if ($("top-search").value) { clearSearch(); return true; }
     if (state.parent) { backToFolder(); return true; }
@@ -1244,6 +1274,11 @@
   }
 
   /* ---------- prayer pause checkbox ---------- */
+  if (!isTvLayout) $("hijri-shift").addEventListener("change", function () {
+    Store.set("hijri_shift", +$("hijri-shift").value);
+    Adhan.sync(false);
+    updatePrayerDisplay();
+  });
   $("prayer-pause").addEventListener("change", function () {
     Store.set("prayer_pause", $("prayer-pause").checked);
   });
@@ -1263,6 +1298,7 @@
 
   /* ---------- start ---------- */
   renderCats();
+  if (!isTvLayout) buildSettings();
   paintCountry();
   $("country-search").addEventListener("input", listCountries);
   Theme.onChange(paintTheme);

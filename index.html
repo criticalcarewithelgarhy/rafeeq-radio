@@ -49,9 +49,7 @@
         <button id="prayer-next" class="prayer-next focusable" data-action="prayer-times" aria-haspopup="true" hidden></button>
         <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle" data-en="Alarm">منبه</button>
         <button class="chip focusable" id="btn-textsize" data-action="textsize" data-en="Bigger text">تكبير الخط</button>
-        <button class="chip focusable font-btn" data-action="font-down" aria-label="تصغير الخط" data-en-label="Smaller text">A−</button>
-        <button class="chip focusable font-btn" data-action="font-up" aria-label="تكبير الخط" data-en-label="Bigger text">A+</button>
-        <button class="chip focusable" id="btn-theme" data-action="theme-switch"></button>
+        <button class="chip focusable" id="btn-settings" data-action="settings" data-en="⚙︎ Settings">⚙︎ الإعدادات</button>
         <button class="chip focusable" id="btn-lang" data-action="lang-switch" lang="en" data-en="العربية">English</button>
         <button id="clock" class="clock focusable" data-action="clock-switch" title="١٢ / ٢٤ ساعة" data-en-title="12 / 24 hours">--:--</button>
       </div>
@@ -92,6 +90,10 @@
         <p class="pt-note" id="voice-note" data-en="▶ to listen, the name to choose. Recordings from Wikimedia Commons and the Internet Archive, shared by their owners.">▶ للاستماع، والاسم للاختيار. التسجيلات من ويكيميديا كومنز وأرشيف الإنترنت، أتاحها أصحابها للجميع.</p>
         <p class="pt-note"><button class="pt-credit focusable" data-action="adhan-credits" data-en="Sources and licences">المصادر والتراخيص</button></p>
         <p class="pt-note voice-credits" id="voice-credits" dir="ltr" hidden></p>
+      </div>
+      <div id="settings-panel" class="prayer-times" role="dialog" aria-labelledby="settings-title" hidden>
+        <div class="pt-head"><b id="settings-title" data-en="Settings">الإعدادات</b><button class="chip focusable" data-action="settings" data-en="Close">إغلاق</button></div>
+        <div id="settings-list"></div>
       </div>
       <div id="country-panel" class="prayer-times" role="dialog" aria-labelledby="country-title" hidden>
         <div class="pt-head"><b id="country-title" data-en="My country">بلدي</b><button class="chip focusable" data-action="country-close" data-en="Close">إغلاق</button></div>

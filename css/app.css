@@ -201,14 +201,14 @@ button { font: inherit; color: inherit; }
   grid-column: 1 / -1; padding: .9rem 1rem; font: inherit; font-size: 1.05rem; color: var(--gold-2); cursor: pointer;
   background: none; border: 1px dashed var(--line); border-radius: 1rem;
 }
-html.tv .top-search-wrap, html.tv .font-btn, html.tv #btn-theme, html:not(.tv) #btn-textsize { display: none; }
+html.tv .top-search-wrap, html.tv #btn-settings, html:not(.tv) #btn-textsize, html:not(.tv) #btn-lang { display: none; }
 .back-btn { flex: 0 0 auto; align-self: center; background: var(--card); border: 0; border-radius: .8rem; padding: .3rem 1rem; margin-left: .8rem; font-size: 1.3rem; cursor: pointer; }
 .act, .chip {
   background: var(--card); border: 2px solid transparent; border-radius: .9rem;
   padding: .7rem 1.2rem; font-size: 1.1rem; margin-right: .7rem; cursor: pointer; white-space: nowrap;
 }
 .chip { padding: .5rem 1rem; font-size: 1rem; }
-.act.on, .font-ctl .chip.on, .alarm-days .chip.on { color: var(--gold-2); border-color: rgba(230,182,92,.45); }
+.act.on, .set-row .chip.on, .alarm-days .chip.on { color: var(--gold-2); border-color: rgba(230,182,92,.45); }
 
 .legend { grid-area: legend; display: flex; justify-content: center; margin-top: .8rem; color: var(--ink-3); font-size: .95rem; }
 .legend span { display: flex; align-items: center; margin: 0 1rem; }
@@ -302,10 +302,7 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
   html:not(.tv) .menu-open .cats { display: flex; animation: menu-in .18s ease-out; }
   html:not(.tv) .cat { padding: .75rem .9rem; font-size: 1.1rem; }
   html:not(.tv) .menu-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-  html:not(.tv) .font-ctl { display: flex; align-items: center; width: 100%; }
-  html:not(.tv) .font-ctl .font-name { flex: 1; font-size: .95rem; color: var(--ink-2); }
   html:not(.tv) #font-pct { width: 3.4rem; text-align: center; font-size: .9rem; direction: ltr; }
-  html:not(.tv) .menu-tools .font-ctl .chip { flex: 0 0 auto; width: 48px; height: 44px; padding: 0; font-size: 1.05rem; direction: ltr; }
   html:not(.tv) .menu-tools .chip { flex: 1 1 40%; margin: 0; padding: .7rem .5rem; font-size: .95rem; }
 
   html:not(.tv) .content { flex: 1 1 auto; min-height: 0; }
@@ -632,8 +629,21 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 .pt-before select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .4rem .7rem; min-width: 0; }
 .my-country { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .content-head .my-country { margin-right: auto; max-width: 14rem; }
-html:not(.tv) .menu-tools .font-ctl .chip.my-country { flex: 0 1 11rem; width: auto; padding: 0 .8rem; font-size: .95rem; direction: inherit; }
-#country-panel { display: flex; flex-direction: column; max-height: 80vh; }
+/* Settings: a name and its choices on each line. */
+#settings-panel, #country-panel { max-height: 84vh; }
+#settings-panel { overflow-y: auto; padding-top: 0; }
+#settings-panel .pt-head { position: sticky; top: 0; z-index: 1; align-items: center; margin: 0 -1.2rem; padding: .8rem 1.2rem; background: var(--bg-2); }
+#settings-panel .pt-head .chip { margin: 0; }
+#settings-list h3 { margin: 1.1rem 0 .2rem; font-size: 1rem; color: var(--gold-2); }
+.set-row, #settings-list .prayer-opt { display: flex; align-items: center; min-height: 54px; margin: 0; padding: .3rem 0; border-bottom: 1px solid var(--line); font-size: 1rem; }
+.set-row .font-name { flex: 1; }
+.set-row .chip { flex: 0 0 auto; min-width: 48px; min-height: 44px; margin: 0 .4rem 0 0; padding: .3rem .8rem; font-size: .95rem; }
+.set-row .chip:disabled { opacity: .5; }
+#font-pct { color: var(--ink-2); }
+#settings-list .prayer-opt > span { flex: 1; }
+#settings-list .prayer-opt input { order: 1; width: 24px; height: 24px; }
+#settings-list select { font: inherit; min-height: 44px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .3rem .7rem; }
+#country-panel { display: flex; flex-direction: column; }
 #country-panel[hidden] { display: none; }
 #country-panel .pt-head { align-items: center; }
 #country-panel .pt-head .chip { margin: 0; }
