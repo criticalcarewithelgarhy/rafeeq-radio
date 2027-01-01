@@ -28,6 +28,12 @@
     /* 3 stations, 1 station. shown = the number as it should be written. */
     count: function (shown, ar, one, many) { return this.digits(shown) + " " + (en ? (String(shown) === "1" ? one : many || one + "s") : ar); },
     digits: function (n) { return en ? String(n) : String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); },
+    /* For searching: small letters, no marks, one form for letters that people type in different ways. */
+    plain: function (s) {
+      s = String(s).toLowerCase();
+      if (s.normalize) s = s.normalize("NFD"); // é is e and a mark, أ is ا and a mark
+      return s.replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    },
     /* Puts the English texts of index.html in place. */
     apply: function () {
       if (!en) return;

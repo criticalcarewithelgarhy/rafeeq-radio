@@ -125,8 +125,8 @@
       look.appendChild(b);
     });
     tools.appendChild(look);
-    var home = el("label", "font-ctl"), homes = el("select", "my-country");
-    homes.id = "menu-country";
+    var home = el("div", "font-ctl"), homes = el("button", "chip my-country");
+    homes.id = "menu-country"; homes.dataset.action = "country-open";
     home.appendChild(el("span", "font-name", T("بلدي", "My country"))); home.appendChild(homes);
     tools.appendChild(home);
     var lang = el("div", "font-ctl");
@@ -142,23 +142,41 @@
 
   /* ---------- the listener's country ---------- */
   function countryNames() { return T(window.RAFEEQ_COUNTRIES_AR, window.RAFEEQ_COUNTRIES_EN); }
-  function fillCountries() {
-    var names = countryNames(), auto = names[Prayer.autoCountry()], codes = Object.keys(names).sort(function (a, b) { return names[a].localeCompare(names[b], T("ar", "en")); });
-    ["my-country", "menu-country"].forEach(function (id) {
-      var sel = $(id);
-      if (!sel) return;
-      sel.textContent = "";
-      [["", T("تلقائي", "Automatic") + (auto ? " · " + auto : "")]].concat(codes.map(function (c) { return [c, names[c]]; })).forEach(function (c) {
-        var o = el("option", "", c[1]);
-        o.value = c[0]; sel.appendChild(o);
-      });
-      sel.value = Store.get("country", "");
-    });
+  function paintCountry() {
+    var name = countryNames()[Prayer.country()] || T("اختر بلدك", "Choose your country");
+    $("my-country").textContent = name + " ▾";
+    if ($("menu-country")) $("menu-country").textContent = name + " ▾";
   }
-  function chooseCountry(e) {
-    Store.set("country", e.target.value);
-    fillCountries();
-    if (state.cat === "mine" || state.cat === "arabic" || state.cat === "countries" || isFeed(state.cat)) openCat(state.cat, false);
+  /* Finds a country by its Arabic or its English name. */
+  function listCountries() {
+    var names = countryNames(), q = Lang.plain($("country-search").value.trim()), auto = names[Prayer.autoCountry()], chosen = Store.get("country", ""), list = $("country-list");
+    list.textContent = "";
+    function add(cc, text) {
+      var b = el("button", "country focusable" + (cc === chosen ? " on" : ""), (cc === chosen ? "✓ " : "") + text);
+      b.dataset.action = "country-choose"; b.dataset.cc = cc;
+      list.appendChild(b);
+    }
+    if (!q) add("", T("تلقائي", "Automatic") + (auto ? " · " + auto : ""));
+    Object.keys(names).filter(function (c) { return (window.RAFEEQ_ZONES[c] || c === "XK") && (!q || Lang.plain(window.RAFEEQ_COUNTRIES_AR[c] + " " + window.RAFEEQ_COUNTRIES_EN[c]).indexOf(q) >= 0); }) // the names also have codes of the past, such as SU and DD
+      .sort(function (a, b) { return q && (Lang.plain(names[b]).indexOf(q) === 0) - (Lang.plain(names[a]).indexOf(q) === 0) || names[a].localeCompare(names[b], T("ar", "en")); })
+      .forEach(function (c) { add(c, names[c]); });
+    if (!list.firstChild) list.appendChild(el("p", "pt-note", T("لا يوجد بلد بهذا الاسم", "No country with this name")));
+  }
+  function openCountries() {
+    setMenu(false);
+    $("prayer-times").hidden = $("voice-panel").hidden = $("alarm-panel").hidden = $("prayer-panel").hidden = true;
+    $("country-search").value = "";
+    $("country-panel").hidden = false;
+    listCountries();
+    $("country-list").scrollTop = 0;
+    Nav.focus(isTvLayout ? $("country-list").firstChild : $("country-search"));
+  }
+  function chooseCountry(cc) {
+    $("country-panel").hidden = true;
+    Store.set("country", cc);
+    paintCountry();
+    if (window.TvScreen && TvScreen.active()) TvScreen.countryChanged();
+    else if (state.cat === "mine" || state.cat === "arabic" || state.cat === "countries" || isFeed(state.cat)) openCat(state.cat, false);
     toast(T("بلدك: ", "Your country: ") + (countryNames()[Prayer.country()] || T("غير معروف", "unknown")));
   }
 
@@ -227,7 +245,7 @@
     $("list-title").textContent = meta.name;
     $("list-sub").textContent = meta.sub || "";
     $("my-country").hidden = id !== "mine";
-    if (id === "mine") { fillCountries(); if (Prayer.country()) $("list-title").textContent = T("محطات ", "Stations: ") + countryNames()[Prayer.country()]; }
+    if (id === "mine") { paintCountry(); if (Prayer.country()) $("list-title").textContent = T("محطات ", "Stations: ") + countryNames()[Prayer.country()]; }
     $("search-row").hidden = id !== "search" || !isTvLayout; // elsewhere the header has the search box
     $("grid").scrollTop = 0;
     var token = ++state.loadingToken;
@@ -629,7 +647,9 @@
      The header box does this as you type, and searches everything on Enter.
      The TV layout has no header box; its folders have a box of their own. */
   function tvScreenOn() { return !!(window.TvScreen && TvScreen.active()); }
+  function feedOpen() { return !!window.FeedView && isFeed(state.cat) && !tvScreenOn(); }
   function applyFilter() {
+    if (feedOpen()) { FeedView.filter($("top-search").value); return; }
     if (!state.ready || tvScreenOn() || (isTvLayout ? $("local-filter-row").hidden : !state.filter)) return;
     var grid = $("grid"), empty = $("empty"), text = $(isTvLayout ? "local-filter" : "top-search").value.trim(), q = text.toLowerCase();
     var tags = {}, visible = 0, all = grid.querySelector(".search-all");
@@ -651,7 +671,8 @@
   }
   /* name = the list the header box filters; empty when it only searches everything. */
   function setFilter(name) {
-    var box = $("top-search"), hint = name ? T("ابحث في ", "Search in ") + name : T("ابحث عن محطة", "Search stations");
+    var box = $("top-search"), hint = state.cat === "headlines" ? T("ابحث في الأخبار", "Search the news") : state.cat === "football" ? T("ابحث عن فريق", "Search teams")
+      : name ? T("ابحث في ", "Search in ") + name : T("ابحث عن محطة", "Search stations");
     state.filter = name;
     box.value = "";
     box.placeholder = hint + "…"; box.setAttribute("aria-label", hint);
@@ -958,6 +979,9 @@
       updateAlarmBadge(); updatePrayerDisplay();
     }
     if (name === "theme-dark" || name === "theme-light" || name === "theme-auto") Theme.set(name.slice(6));
+    if (name === "country-open") openCountries();
+    if (name === "country-close") $("country-panel").hidden = true;
+    if (name === "country-choose") chooseCountry(source.dataset.cc);
     if (name === "theme-switch") Theme.set(Theme.isLight() ? "dark" : "light");
     if (name === "lang-ar" || name === "lang-en" || name === "lang-switch") {
       var want = name === "lang-switch" ? T("en", "ar") : name.slice(5);
@@ -1069,6 +1093,7 @@
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
+    if (!e.target.closest("#country-panel, [data-action=country-open]")) $("country-panel").hidden = true;
     if (!e.target.closest("#prayer-times, #voice-panel, #prayer-next, #adhan-bar")) $("prayer-times").hidden = $("voice-panel").hidden = true; // tap outside closes it. Before the action, which may draw the list again
     if (b) { Nav.focus(b); doAction(b.dataset.action, b); }
     if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
@@ -1082,6 +1107,7 @@
   /* Header search box: works from any section. */
   function topSearch() {
     var box = $("top-search");
+    if (feedOpen()) { box.blur(); return; } // the list already follows what is typed
     if (!box.value.trim()) { toast(T("اكتب اسم المحطة أولاً", "Type a station name first")); return; }
     if (window.TvScreen && TvScreen.active()) { box.blur(); TvScreen.search(box.value); return; }
     $("search-input").value = box.value;
@@ -1116,6 +1142,7 @@
     if (document.body.classList.contains("menu-open")) { setMenu(false); return true; }
     if (Adhan.playing()) { Adhan.stop(); showAdhanBar(null); return true; }
     if (Qibla.close()) return true;
+    if (!$("country-panel").hidden) { $("country-panel").hidden = true; return true; }
     if (!$("voice-panel").hidden) { $("voice-panel").hidden = true; $("prayer-times").hidden = false; renderPrayerTimes(); return true; }
     var open = ["add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
     open.forEach(function (id) { $(id).hidden = true; });
@@ -1236,9 +1263,8 @@
 
   /* ---------- start ---------- */
   renderCats();
-  fillCountries();
-  $("my-country").addEventListener("change", chooseCountry);
-  $("menu-country").addEventListener("change", chooseCountry);
+  paintCountry();
+  $("country-search").addEventListener("input", listCountries);
   Theme.onChange(paintTheme);
   paintTheme();
   if (appFullScreen) setAppFullScreen(Store.get("fullscreen", false));

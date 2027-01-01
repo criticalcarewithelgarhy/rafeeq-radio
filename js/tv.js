@@ -121,14 +121,16 @@
   /* The channels of the listener's own country. */
   function openHome() {
     var cc = Prayer.country(), token;
-    function other(text) { say(text); tool(T("اختر دولة أخرى", "Choose another country"), function () { openTab("world"); }); }
-    if (!cc) { clear(); other(T("لا نعرف بلدك بعد.\nاختره من «محطات بلدي» في الراديو.", "We do not know your country yet.\nChoose it under “My country” in the radio.")); return; }
+    function other(text) { say(text); changer(); }
+    function changer() { var b = tool(T("تغيير البلد", "Change country")); b.dataset.action = "country-open"; }
+    if (!cc) { clear(); other(T("لا نعرف بلدك بعد.\nاختره من الزر بالأعلى.", "We do not know your country yet.\nChoose it with the button above.")); return; }
     head(T("قنوات ", "Channels: ") + countryName(cc));
     token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
     loadWorld("index").then(function (d) { return d.countries[cc] ? loadWorld(cc.toLowerCase()) : []; }).then(function (list) {
       if (token !== state.token) return;
       if (!list.length) { other(T("لا توجد قنوات مجانية من ", "No free channels from ") + countryName(cc) + T(" الآن.", " right now.")); return; }
       $("tv-sub").textContent = counted(list.length, "live");
+      changer();
       showLocal(list, "");
     }, retry(token, function () { openTab("home"); }));
   }
@@ -261,7 +263,7 @@
     $("tv-kinds").hidden = k.kinds;
     $("tv-grid").scrollTop = k.scroll;
   }
-  function tool(text, fn) { var b = el("button", "chip", text); b.addEventListener("click", fn); $("tv-tools").appendChild(b); }
+  function tool(text, fn) { var b = el("button", "chip", text); if (fn) b.addEventListener("click", fn); $("tv-tools").appendChild(b); return b; }
 
   function openTab(id) {
     if (id === "source") { openForm(true); return; }
@@ -507,6 +509,7 @@
   window.TvScreen = {
     active: function () { return state.on; },
     search: search,
+    countryChanged: function () { if (state.tab === "home" && !stack.length && !state.query) openTab("home"); },
     /* The Android back gesture. Returns false when there is nothing to go back from. */
     back: function () {
       if (!state.on) return false;

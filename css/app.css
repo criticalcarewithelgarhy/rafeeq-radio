@@ -627,9 +627,19 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 .qibla-tools { justify-content: center; margin-top: .8rem; }
 
 /* ---------- the listener's country, the reminder before a prayer ---------- */
-.my-country, .pt-before select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .4rem .7rem; min-width: 0; }
+.pt-before select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: .7rem; padding: .4rem .7rem; min-width: 0; }
+.my-country { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .content-head .my-country { margin-right: auto; max-width: 14rem; }
-.menu-tools .my-country { flex: 0 1 11rem; height: 44px; }
+html:not(.tv) .menu-tools .font-ctl .chip.my-country { flex: 0 1 11rem; width: auto; padding: 0 .8rem; font-size: .95rem; direction: inherit; }
+#country-panel { display: flex; flex-direction: column; max-height: 80vh; }
+#country-panel[hidden] { display: none; }
+#country-panel .pt-head { align-items: center; }
+#country-panel .pt-head .chip { margin: 0; }
+#country-search { flex: 0 0 auto; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: .9rem; padding: .7rem 1rem; margin: .7rem 0; width: 100%; }
+#country-list { overflow-y: auto; min-height: 12rem; }
+.country { display: block; width: 100%; padding: .75rem .8rem; font-size: 1.05rem; text-align: right; color: var(--ink); background: none; border: 2px solid transparent; border-bottom-color: var(--line); cursor: pointer; }
+.country.on { color: var(--gold-2); font-weight: 700; }
+.feed-league { font-size: 1.2rem; margin: 1.2rem 0 .5rem; }
 .pt-before { display: flex; align-items: center; justify-content: space-between; margin: .5rem 0 0; font-size: 1rem; color: var(--ink-2); }
 
 /* ---------- light screens: softer shadows ---------- */

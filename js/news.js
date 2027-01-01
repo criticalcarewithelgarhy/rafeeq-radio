@@ -102,18 +102,34 @@
     });
   }
 
+  /* ---------- search: every section, every league ---------- */
+  var query = "";
+  function finds(text) { var t = Lang.plain(text); return Lang.plain(query).split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); }
+  function results(list, n) {
+    if (!n) list.appendChild(message(T("لا توجد نتائج لـ «" + query + "».", "No results for “" + query + "”.")));
+    fill([list]); list.scrollTop = 0;
+  }
+
   /* ---------- headlines ---------- */
   function headlines(d) {
     var all = {};
     [d.sections, d.local || {}].forEach(function (g) { Object.keys(g).forEach(function (k) { g[k].forEach(function (i) { all[i.u] = 1; }); }); });
     RadioMode.count("headlines", Lang.count(Object.keys(all).length, "خبر", "story", "stories"));
-    var chosen = Store.get("news_tab", "top"), list = el("div", "feed-list");
+    var chosen = Store.get("news_tab", "top"), list = el("div", "feed-list"), seen = {};
+    if (query) {
+      title("", T("بحث: ", "Search: ") + query, "");
+      var found = [];
+      [d.local || {}, d.sections].forEach(function (g) { Object.keys(g).forEach(function (k) { found = found.concat(g[k].filter(function (i) { return finds(i.h + " " + i.s); })); }); });
+      found.sort(function (a, b) { return b.t - a.t; }).forEach(story);
+      results(list, found.length);
+      return;
+    }
     if (!d.sections[chosen]) chosen = "top";
     title(chosen, SECTIONS.filter(function (s) { return s[0] === chosen; })[0][1], T("آخر الأخبار", "Headlines"));
     list.appendChild(chosen === "sport" ? radioButton(T("▶ استمع إلى إذاعات الرياضة", "▶ Listen to sports radio"), "sport")
                                         : radioButton(T("▶ استمع إلى إذاعات الأخبار", "▶ Listen to news radio"), "news"));
     /* The visitor's own country comes first. */
-    var cc = chosen === "top" ? Prayer.country() : "", local = d.local && d.local[cc] || [], seen = {};
+    var cc = chosen === "top" ? Prayer.country() : "", local = d.local && d.local[cc] || [];
     if (local.length) {
       list.appendChild(el("div", "feed-day", T("أخبار " + (window.RAFEEQ_COUNTRIES_AR || {})[cc], "News: " + (window.RAFEEQ_COUNTRIES_EN || {})[cc])));
       local.forEach(story);
@@ -168,14 +184,14 @@
     if (!last) list.appendChild(message(T("لا توجد مباريات قريبة.", "No matches around this date.")));
     return target;
   }
-  function standings(league, name, logo) {
+  function standings(rows, name, logo) { // rows: [team with its numbers, place from 0]
     var t = el("table", "standings"), head = el("tr");
     function cell(row, tag, cls, text) { row.appendChild(el(tag, cls, text)); }
     [["", "#"], ["side", T("الفريق", "Team")], ["", T("لعب", "P")], ["wide", T("فاز", "W")], ["wide", T("تعادل", "D")], ["wide", T("خسر", "L")],
      ["", T("فارق", "GD")], ["pts", T("نقاط", "Pts")]].forEach(function (c) { cell(head, "th", c[0], c[1]); });
     t.appendChild(head);
-    league.table.forEach(function (r, i) {
-      var row = el("tr"), gd = r[5] - r[6];
+    rows.forEach(function (x) {
+      var r = x[0], i = x[1], row = el("tr"), gd = r[5] - r[6];
       cell(row, "td", "", Lang.digits(i + 1)); row.appendChild(side("td", "side", r[0], name, logo)); cell(row, "td", "", Lang.digits(r[1]));
       [2, 3, 4].forEach(function (k) { cell(row, "td", "wide", Lang.digits(r[k])); });
       cell(row, "td", "", (gd > 0 ? "+" : gd < 0 ? "−" : "") + Lang.digits(Math.abs(gd))); row.lastChild.dir = "ltr"; cell(row, "td", "pts", Lang.digits(r[7]));
@@ -190,9 +206,23 @@
     var league = d.leagues.filter(function (l) { return l.id === id; })[0] || d.leagues[0];
     function name(team) { return Lang.en ? team : d.ar[team] || team; }
     function logo(team) { var f = d.logo && d.logo[team]; return /^[\w-]+\.png$/.test(f || "") ? BASE + "logos/" + f : ""; }
+    if (query) {
+      title("", T("بحث: ", "Search: ") + query, "");
+      var n = 0, hit = function (team) { return finds(team + " " + (d.ar[team] || "")); };
+      d.leagues.forEach(function (l) {
+        var games = l.matches.filter(function (m) { return hit(m.h) || hit(m.a); }), rows = l.table.map(function (r, i) { return [r, i]; }).filter(function (r) { return hit(r[0][0]); });
+        if (!games.length && !rows.length) return;
+        n++;
+        list.appendChild(el("h2", "feed-league", T(l.ar, l.en)));
+        if (rows.length) list.appendChild(standings(rows, name, logo));
+        if (games.length) matches({ matches: games }, name, logo, list);
+      });
+      results(list, n);
+      return;
+    }
     title(league.id, T(league.ar, league.en), T("كرة القدم", "Football"));
     if (view === "table" && league.table.length) {
-      list.appendChild(standings(league, name, logo));
+      list.appendChild(standings(league.table.map(function (r, i) { return [r, i]; }), name, logo));
       list.appendChild(el("p", "feed-note", T("الترتيب محسوب من النتائج: النقاط ثم فارق الأهداف. قد يختلف قليلاً عن الترتيب الرسمي عند التساوي.", "Worked out from the results: points, then goal difference. Teams level on points may be ordered differently in the official table.")));
     } else {
       list.appendChild(radioButton(T("▶ استمع إلى إذاعات الرياضة", "▶ Listen to sports radio"), "sport"));
@@ -226,11 +256,21 @@
       part(homeFirst(LEAGUES, function (l) { return l[0]; }), "fb_league", "football");
     },
     show: function (what, open) {
-      kind = what; openCat = open;
+      kind = what; openCat = open; query = "";
       box.hidden = false;
       document.querySelector(".content").classList.add("feed-on");
+      this.redraw();
+    },
+    redraw: function () {
       if (kind === "football") draw("football.json", football);
       else draw(T("news-ar.json", "news-en.json"), headlines);
+    },
+    /* Shows what matches the text, or everything again when it is empty. */
+    filter: function (text) {
+      text = text.trim();
+      if (box.hidden || text === query) return;
+      query = text;
+      this.redraw();
     },
     hide: function () {
       token++;

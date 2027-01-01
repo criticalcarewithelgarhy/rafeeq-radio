@@ -37,14 +37,16 @@ def attr(info, name):
     return m[1].strip() if m else ""
 
 
-def channels(by_country, by_category, codes):
-    """One entry for each channel, with all its links and countries."""
+def channels(by_country, by_category, codes, homes):
+    """One entry for each channel, with all its links and countries, its own country first. iptv-org lists a channel
+    that is seen everywhere as "International", without its country: that comes from homes, {channel: code}."""
     cats, out = {}, {}
     for info, url in parse(by_category): cats.setdefault(url, attr(info, "group-title"))
     for info, url in parse(by_country):
         if cats.get(url) == "XXX": continue
         group = attr(info, "group-title")
-        code = INTERNATIONAL if group == "International" else codes.get(group)
+        home = homes.get(attr(info, "tvg-id").split("@")[0])
+        code = home or INTERNATIONAL if group == "International" else codes.get(group)
         if not code: continue
         name = info[info.rfind('",') + 2:] if '",' in info else info.rsplit(",", 1)[-1]
         name = re.sub(r"\s*(\(\d+[pi]\)|\[[^\]]*\])", "", name).strip()
@@ -52,7 +54,7 @@ def channels(by_country, by_category, codes):
         if not name: continue
         cat = cats.get(url, "")
         logo = attr(info, "tvg-logo")
-        c = out.setdefault(key, {"id": key, "name": name[:80], "logo": logo if logo.startswith("https://") else "", "cat": "" if cat in ("General", "Undefined") else cat, "cc": [], "urls": []})
+        c = out.setdefault(key, {"id": key, "name": name[:80], "logo": logo if logo.startswith("https://") else "", "cat": "" if cat in ("General", "Undefined") else cat, "cc": [home] if home else [], "urls": []})
         if code not in c["cc"]: c["cc"].append(code)
         if url not in c["urls"] and len(c["urls"]) < 4: c["urls"].append(url)
     return list(out.values())
@@ -107,7 +109,8 @@ def main(out, quick):
     folder.mkdir(parents=True, exist_ok=True)
     text = lambda path: fetch(LIST + path, 20_000_000, 60)[0].decode("utf-8", "replace")
     codes = {c["name"]: {"UK": "GB"}.get(c["code"], c["code"]) for c in json.loads(text("api/countries.json"))}
-    found = channels(text("iptv/index.country.m3u"), text("iptv/index.category.m3u"), codes)
+    homes = {c["id"]: {"UK": "GB"}.get(c["country"], c["country"]) for c in json.loads(text("api/channels.json"))}
+    found = channels(text("iptv/index.country.m3u"), text("iptv/index.category.m3u"), codes, homes)
     if len(found) < 1000: sys.exit(f"only {len(found)} channels: keeping the old lists")
     if quick:
         for c in found: c["health"] = "unknown"

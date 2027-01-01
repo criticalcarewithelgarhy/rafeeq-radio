@@ -81,11 +81,14 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
 /* Only before publishing: the light screens, to look at, and that every text stands out from what is under it. */
 if (/localhost/.test(base)) {
   const todo = [["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
-    ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"]], look = async ([name, w, h, what, more]) => {
+    ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"],
+    ["light-country", 500, 900, "country"], ["light-news-search", 500, 900, "#headlines", { q: "مصر" }], ["light-football-search", 500, 900, "#football", { q: "ال" }]], look = async ([name, w, h, what, more]) => {
     const p = await page(w, h, { ...cairo, theme: "light", adhan: { asr: "sound" }, ...more }, what[0] === "#" ? what : "");
     if (what && what[0] !== "#") await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
-      else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
-    await sleep(what === "globe" ? 9000 : 2500); await shot(p, name);
+      else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "country" ? "#menu-country" : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
+    await sleep(what === "globe" ? 9000 : 2500);
+    if (more && more.q) { await p.evaluate(q => { const b = document.getElementById("top-search"); b.value = q; b.dispatchEvent(new Event("input")); }, more.q); await sleep(500); }
+    await shot(p, name);
     const weak = await p.evaluate(() => {
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
       const under = e => { const all = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e), c = rgb(s.backgroundColor); if (s.backgroundImage !== "none" && e.tagName !== "BODY" || e.querySelector(":scope > canvas, :scope > img")) return null; if (c.length === 3 || c[3] > 0) { all.push(c); if (c.length === 3 || c[3] === 1) break; } }
