@@ -568,3 +568,10 @@ html.light .toast, html.light .prayer-times, html.light .adhan-bar { box-shadow:
 html.light .cats { box-shadow: 0 0 2rem rgba(60,45,15,.2); }
 html.light .st.focused { box-shadow: 0 0 0 .2rem rgba(143,97,13,.25), 0 .5rem 1.2rem rgba(60,45,15,.15); }
 html.light .brand-mark { box-shadow: none; }
+html.light .chip, html.light .act, html.light .menu-btn, html.light .st, html.light .now-art { border-color: var(--line); }
+html.light .chip.on, html.light .act.on { background: var(--card-hi); border-color: var(--gold); color: var(--gold-2); }
+html.light .now-art { background-color: var(--card-hi); }
+html.light .cat.active { background: var(--card-hi); }
+html.light .st .logo { color: #0d1220; } 
+html.light .focused { box-shadow: 0 0 0 .2rem rgba(143,97,13,.25); }
+html.light .st.focused, html.light .chip.focused, html.light .act.focused { border-color: var(--focus); }

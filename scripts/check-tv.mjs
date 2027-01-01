@@ -83,7 +83,7 @@ if (/localhost/.test(base)) {
   const todo = [["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
     ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"]], look = async ([name, w, h, what, more]) => {
     const p = await page(w, h, { ...cairo, theme: "light", adhan: { asr: "sound" }, ...more }, what[0] === "#" ? what : "");
-    if (what && what[0] !== "#") await p.waitForSelector('[data-cat=mine]'); await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
+    if (what && what[0] !== "#") await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
       else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
     await sleep(what === "globe" ? 9000 : 2500); await shot(p, name);
     const weak = await p.evaluate(() => {
