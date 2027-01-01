@@ -16,7 +16,7 @@ for n in re.findall(r"<node [^>]*>",sys.stdin.read()):
   if any(g("class").endswith(w[1:]) if w[0]=="%" else (w[1:] in (g("text"),g("content-desc"))) if w[0]=="=" else (w in g("text") or w in g("content-desc") or w in g("hint")) for w in want.split("|")):
     a=list(map(int,re.findall(r"\d+",g("bounds"))))
     if a[2]>a[0] and a[3]>a[1]: print((a[0]+a[2])//2,(a[1]+a[3])//2); break' "$1")
-    [ -n "$xy" ] && { adb shell input tap $xy; return 0; }
+    [ -n "$xy" ] && { adb shell input tap ${TAPX:-${xy% *}} ${xy#* }; return 0; }
     sleep 2
   done
   bad "could not find: $1"; return 1

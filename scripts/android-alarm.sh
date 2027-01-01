@@ -122,7 +122,7 @@ before_adhan() { # the same, past a reminder that comes first
 # A reminder before the prayer: the next one is a quarter of an hour early.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -n $MAIN >/dev/null; sleep 3
 sees 'text="Adhan voice' || { tap "Fajr|Dhuhr|Asr|Maghrib|Isha"; sleep 2; }
-adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "=None|%Spinner"; sleep 2; shot 56b-reminder; tap "=15 min"; sleep 3; shot 56c-reminder-set
+adb shell input swipe 500 1900 500 1300 400; sleep 1; TAPX=930 tap "Reminder before the prayer"; sleep 2; shot 56b-reminder; tap "=15 min"; sleep 3; shot 56c-reminder-set
 before && wait_log "reminder: [a-z]* in 15" 1 20 && ok "reminder before the prayer" || bad "no reminder"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 56d-reminder-note; sees "in 15 minutes" && ok "its notification" || bad "no notification for the reminder"; adb shell cmd statusbar collapse
 # A volume button stops it: once asleep with the screen locked, once in use.
