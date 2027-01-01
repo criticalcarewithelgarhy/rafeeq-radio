@@ -141,7 +141,7 @@
   }
   function paintSettings() {
     var city = Prayer.currentCityId();
-    $("set-city").textContent = (city ? Prayer.cityName(city) : T("اختر مدينتك", "Choose your city")) + " ▾";
+    $("set-city").textContent = (city ? Prayer.getDay(city).city : T("اختر مدينتك", "Choose your city")) + " ▾";
     $("set-adhan").disabled = $("set-voice").disabled = !city;
     $("hijri-shift").value = String(Store.get("hijri_shift", 0));
   }
@@ -1124,7 +1124,7 @@
     if (!e.target.closest("#settings-panel, [data-action=settings], " + PANELS.map(function (id) { return "#" + id; }).join())) { $("settings-panel").hidden = true; fromSettings = false; }
     if (b) { Nav.focus(b); doAction(b.dataset.action, b); }
     backToSettings();
-    if (e.target.closest(".cats button") && !e.target.closest(".font-ctl, #mode-switch")) setMenu(false); // these get pressed before choosing something else
+    if (e.target.closest(".cats button") && !e.target.closest("#mode-switch")) setMenu(false); // those get pressed before choosing something else
   });
   document.addEventListener("fullscreenchange", function () { document.body.classList.toggle("full-screen", !!document.fullscreenElement); });
   document.addEventListener("mouseover", function (e) {
