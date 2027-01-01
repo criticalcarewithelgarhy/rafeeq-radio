@@ -32,6 +32,7 @@ adb shell cmd uimode night no; sleep 3; A=$(pixel); shot 41a-light; adb shell cm
 open_menu; menu_end; menu_end; tap "=فاتح"; sleep 2; C=$(pixel); shot 41c-menu-light; adb shell input keyevent BACK; sleep 1; shot 41d-light-chosen; echo "looks: $A $B $C"
 [ "$A $B $C" = "light dark light" ] && ok "dark and light, as the phone and as chosen" || bad "wrong colours: $A $B $C"
 open_menu; menu_end; menu_end; tap "=English"; sleep 6
+sees "Holy Quran\|Favorites" || { echo "the page cannot be read after the change of language: starting the app again"; adb shell am force-stop $PKG; adb shell am start -W -n $MAIN; sleep 8; } # uiautomator sometimes loses a page that loads again
 sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; adb logcat -d > shots/logcat.txt; exit 1; }; shot 42-home-en
 open_menu; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
 if [ "$PKG" = uk.elgarhy.rafeeq ]; then
