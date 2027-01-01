@@ -19,6 +19,7 @@
   var TYPES = [["news", T("أخبار", "News"), "news"], ["religion", T("دينية", "Religion"), "religious"], ["movies", T("أفلام", "Movies"), "movies classic"], ["series", T("مسلسلات", "Series"), "series comedy"],
                ["kids", T("أطفال", "Kids"), "kids animation"], ["sports", T("رياضة", "Sports"), "sports"], ["docs", T("وثائقية وعلوم", "Documentary and science"), "documentary education science outdoor travel"],
                ["music", T("موسيقى", "Music"), "music"], ["variety", T("منوعات", "Variety"), "entertainment culture lifestyle family cooking auto relax public"], ["business", T("اقتصاد", "Business"), "business"], ["parliament", T("برلمان", "Parliament"), "legislative"]];
+  var TYPE_ICONS = { news: "📰", religion: "🕌", movies: "🎬", series: "📺", kids: "🧸", sports: "⚽", docs: "🌍", music: "🎵", variety: "✨", business: "📈", parliament: "🏛" };
   if (web) TABS.splice(0, 5); // no private source
   /* items: what is on screen. kind: the open shelf of "mine". token: marks the current screen, so late answers are dropped. */
   var state = { on: false, tab: "arabic", kind: "live", items: [], query: "", token: 0 };
@@ -156,7 +157,7 @@
       if (token !== state.token) return;
       var list = TYPES.filter(function (t) { return d.kinds && d.kinds[t[0]]; });
       say(list.length ? "" : T("لا توجد قنوات الآن.", "No channels right now."));
-      list.forEach(function (t) { $("tv-grid").appendChild(folderCard({ name: t[1], count: d.kinds[t[0]], kind: "live" }, function () { openType(t); })); });
+      list.forEach(function (t) { $("tv-grid").appendChild(folderCard({ name: t[1], ico: TYPE_ICONS[t[0]], count: d.kinds[t[0]], kind: "live" }, function () { openType(t); })); });
     }, retry(token, function () { openTab("kinds"); }));
   }
   function openType(t) {
@@ -244,7 +245,7 @@
   }
 
   function folderCard(f, open) {
-    var b = el("button", "st folder"), logo = el("span", "logo", "▦"), meta = el("span", "meta"), nm = el("div", "name", f.name);
+    var b = el("button", "st folder"), logo = el("span", "logo", f.ico || "▦"), meta = el("span", "meta"), nm = el("div", "name", f.name);
     nm.dir = "auto";
     logo.style.background = "var(--bg-2)"; logo.style.color = "var(--gold)";
     if (f.flag) {
