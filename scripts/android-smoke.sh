@@ -26,7 +26,7 @@ sleep 8; shot 02b-song-title
 adb shell input keyevent HOME; sleep 6; playing && ok "plays in background" || bad "stops in background"
 adb shell cmd statusbar expand-notifications; sleep 3; shot 03-notification; adb shell cmd statusbar collapse
 adb shell am start -n $MAIN; sleep 3
-open_menu; shot 04-menu; menu_end; tap "=12 ساعة"; sleep 1; shot 04b-clock12; adb shell input swipe 600 700 600 1900 300; sleep 1
+open_menu; shot 04-menu; adb shell input keyevent BACK; sleep 1; open_settings; tap "=12 ساعة"; sleep 1; shot 04b-clock12; adb shell input keyevent BACK; sleep 1; open_menu
 tap "القرآن الكريم"; sleep 6; adb shell input tap 300 224; sleep 1; adb shell input text "a"; sleep 2; shot 04c-search-typing # one search box: filters this list
 adb shell input text "zzzq"; sleep 2; shot 04d-search-none; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; shot 04e-search-closed
 open_menu
@@ -36,8 +36,8 @@ adb shell input tap 540 900; sleep 8; shot 07-globe-tap
 wait_playing && ok "globe tap plays" || bad "globe tap does not play"
 A=$(title); adb shell input keyevent KEYCODE_MEDIA_NEXT; sleep 6; B=$(title); echo "next: $A -> $B"
 [ -n "$B" ] && [ "$A" != "$B" ] && ok "next key" || bad "next key"
-open_menu; menu_end; tap "مدينة الصلاة"; sleep 2; shot 08-prayer-city
-tap "حسناً"; sleep 3; tap "الفجر|الشروق|الظهر|العصر|المغرب|العشاء"; sleep 2; shot 09-prayer-list; tap "=القبلة"; sleep 3; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "مكة" && ok "Qibla finder" || bad "no Qibla finder"; shot 09b-qibla
+open_settings; settings_end; tap "اختر مدينتك|القاهرة"; sleep 2; shot 08-prayer-city
+tap "=حسناً"; sleep 2; shot 08b-settings; adb shell input keyevent BACK; sleep 2; tap "الفجر|الشروق|الظهر|العصر|المغرب|العشاء"; sleep 2; shot 09-prayer-list; tap "=القبلة"; sleep 3; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "مكة" && ok "Qibla finder" || bad "no Qibla finder"; shot 09b-qibla
 adb shell input keyevent BACK; sleep 1; open_menu; tap "إضافة محطة"; sleep 3; shot 10-add-station; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 adb shell am start -n $MAIN >/dev/null; wait_playing
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; { adb shell pidof $PKG >/dev/null && ! playing; } && ok "pause key" || bad "pause key"
@@ -45,9 +45,9 @@ adb shell input keyevent KEYCODE_MEDIA_PLAY; wait_playing && ok "play key" || ba
 adb shell dumpsys media_session | grep -A40 "$PKG" > shots/session.txt
 # Full screen: the page gets taller, also after a restart, and goes back.
 tall() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys; b=[list(map(int,m)) for m in re.findall(r"class=\"android.webkit.WebView\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.stdin.read())]; print(max([y2-y1 for _,y1,_,y2 in b] or [0]))'; }
-H1=$(tall); open_menu; menu_end; tap "=ملء الشاشة"; sleep 3; H2=$(tall); shot 11-full-screen
+H1=$(tall); open_settings; tap "=ملء الشاشة"; sleep 2; adb shell input keyevent BACK; sleep 1; H2=$(tall); shot 11-full-screen
 adb shell am force-stop $PKG; adb shell am start -W -n $MAIN >/dev/null; sleep 10; H3=$(tall)
-open_menu; menu_end; tap "=ملء الشاشة"; sleep 3; H4=$(tall); echo "heights: $H1 $H2 $H3 $H4"
+open_settings; tap "=ملء الشاشة"; sleep 2; adb shell input keyevent BACK; sleep 1; H4=$(tall); echo "heights: $H1 $H2 $H3 $H4"
 [ "$H2" -gt "$H1" ] && [ "$H3" = "$H2" ] && [ "$H4" = "$H1" ] && ok "full screen on, kept after a restart, off" || bad "full screen"
 if [ "$PKG" != uk.elgarhy.rafeeq ]; then
   sees() { for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "$1" && return 0; sleep 2; done; return 1; }

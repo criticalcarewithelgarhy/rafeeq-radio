@@ -26,10 +26,13 @@ menu_end() { adb shell input swipe 600 1800 600 500 300; sleep 1; } # the settin
 open_menu() {
   for _ in 1 2 3 4; do
     tap "=القائمة|=Menu"; sleep 1
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'حجم الخط\|Text size' && return 0
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q 'الإعدادات\|Settings' && return 0
     echo "the menu did not open: once more"; sleep 1
   done
   bad "the menu does not open"; return 1
 }
 # The phone speaks English, so the app starts in English. Most checks look for Arabic.
-to_arabic() { open_menu; menu_end; menu_end; tap "=العربية"; sleep 6; }
+# The page of settings, from the end of the menu. settings_end shows its last lines.
+open_settings() { open_menu; menu_end; tap "الإعدادات|Settings"; sleep 1; }
+settings_end() { adb shell input swipe 300 1900 300 900 300; sleep 1; }
+to_arabic() { open_settings; tap "=العربية"; sleep 6; }

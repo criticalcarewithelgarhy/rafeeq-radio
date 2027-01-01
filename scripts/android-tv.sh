@@ -23,7 +23,7 @@ adb install -r "$APK" && ok "installs" || bad "install"
 adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10; to_arabic
-menu "=تلفزيون"; shot 19-menu; tap "=القنوات الرئيسية"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
+menu "=تلفزيون"; shot 19-menu; tap "=القنوات العربية"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
 menu "=مباشر"; shot 21-no-source
 tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1
 adb shell input text "https://10.0.2.2:8099"; adb shell input keyevent KEYCODE_TAB
@@ -45,7 +45,7 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.x
 adb shell input tap 337 224; sleep 1; adb shell input text "broken"; adb shell input keyevent KEYCODE_ENTER
 tap "=Broken News"; sees "غير متاحة" && ok "dead channel explained" || bad "dead channel not explained"; shot 28-dead
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2
-menu "=القنوات الرئيسية"; sleep 1; N=$(frames); tap "دويتشه"; wait_frames $((N+1)) && ok "free channel shows a picture" || bad "free channel shows nothing"; moves && ok "free channel keeps moving" || bad "free channel picture is frozen"; shot 29-free
+menu "=القنوات العربية"; sleep 1; N=$(frames); tap "دويتشه"; wait_frames $((N+1)) && ok "free channel shows a picture" || bad "free channel shows nothing"; moves && ok "free channel keeps moving" || bad "free channel picture is frozen"; shot 29-free
 adb shell input keyevent BACK; sleep 2
 menu "=أفلام"; sees "Drama Films" && ok "movie groups listed" || bad "movie groups missing"; shot 30-movies
 tap "Drama Films"; sleep 2; N=$(frames); tap "=Film One"; wait_frames $((N+1)) && ok "movie shows a picture" || bad "movie shows nothing"; shot 31-movie

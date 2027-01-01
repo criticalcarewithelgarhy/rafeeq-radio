@@ -24,14 +24,14 @@ adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10
 pixel() { adb exec-out screencap | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); w,h=struct.unpack("<2I",d[:8]); o=len(d)-w*h*4+(20*w+w//2)*4; print("light" if sum(d[o:o+3])>600 else "dark")'; } # the status bar takes the colour of the page
 shot 37-first; [ "$(pixel)" = light ] && ok "starts light on a light phone" || bad "a new listener does not get the look of the phone"
-open_menu; sees "Favorites" && ok "English on an English phone" || bad "does not follow the phone's language"; menu_end; menu_end; tap "=العربية"; sleep 6
+open_menu; sees "Favorites" && ok "English on an English phone" || bad "does not follow the phone's language"; adb shell input keyevent BACK; sleep 1; open_settings; shot 37b-settings-en; tap "=العربية"; sleep 6
 open_menu; shot 38-menu; menu_end; shot 39-menu-end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
 # Dark and light: as the phone is, and as chosen.
-open_menu; menu_end; menu_end; tap "=كإعداد الهاتف"; sleep 1; adb shell input keyevent BACK; sleep 1
+open_settings; tap "=كإعداد الهاتف"; sleep 1; adb shell input keyevent BACK; sleep 1
 adb shell cmd uimode night no; sleep 3; A=$(pixel); shot 41a-light; adb shell cmd uimode night yes; sleep 3; B=$(pixel); shot 41b-dark
-open_menu; menu_end; menu_end; tap "=فاتح"; sleep 2; C=$(pixel); shot 41c-menu-light; adb shell input keyevent BACK; sleep 1; shot 41d-light-chosen; echo "looks: $A $B $C"
+open_settings; tap "=فاتح"; sleep 2; C=$(pixel); shot 41c-menu-light; adb shell input keyevent BACK; sleep 1; shot 41d-light-chosen; echo "looks: $A $B $C"
 [ "$A $B $C" = "light dark light" ] && ok "dark and light, as the phone and as chosen" || bad "wrong colours: $A $B $C"
-open_menu; menu_end; menu_end; tap "=English"; sleep 6
+open_settings; tap "=English"; sleep 6
 sees "Holy Quran\|Favorites" || { echo "the page cannot be read after the change of language: starting the app again"; adb shell am force-stop $PKG; adb shell am start -W -n $MAIN; sleep 8; } # uiautomator sometimes loses a page that loads again
 sees "Holy Quran\|Favorites" && ok "switches to English" || { bad "does not switch to English"; shot 42-home-en; adb logcat -d > shots/logcat.txt; exit 1; }; shot 42-home-en
 open_menu; shot 43-menu-en; tap "World countries"; sleep 8; shot 44-countries-en
@@ -93,7 +93,7 @@ before() { # jumps to ten seconds before the next adhan
   adb shell "date \$(date -d @$(( n - 10 )) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
 }
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
-open_menu; menu_end; tap "=Prayer city"; sleep 2; shot 52-city; tap "=OK"; sleep 2
+open_settings; settings_end; tap "Choose your city"; sleep 2; shot 52-city; tap "=OK"; sleep 2; shot 52b-settings; adb shell input keyevent BACK; sleep 1
 tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan; sees "[0-9]* \(Rajab\|Shaban\|Ramadan\|Shawwal\|Dhul Qadah\|Dhul Hijjah\|Muharram\|Safar\|Rabi I\|Rabi II\|Jumada I\|Jumada II\) 14[0-9]* AH" && ok "Hijri date" || bad "wrong Hijri date"
 tap "=Adhan voice"; sleep 2; shot 53b-voices; tap "Makkah"; sleep 1; shot 53c-makkah; tap "=OK"; sleep 1
 adb logcat -d -s RafeeqAlarm:I | grep -q "adhan set for" && ok "adhan handed to the phone" || bad "adhan not handed to the phone"

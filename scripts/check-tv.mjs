@@ -35,7 +35,7 @@ async function play(tab, from, count, every, country) {
 }
 const cairo = { prayer_city: "cairo" };
 const WORLD = ["أمريكا", "تركيا", "فرنسا", "الهند"];
-const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main", 7, 7, 1), play("more", 0, 7, 4), play("more", 7, 7, 4), ...WORLD.map(n => play("main", 0, 5, 9, n)),
+const [a, b, c, d, ...w] = await Promise.all([play("arabic", 0, 7, 1), play("arabic", 7, 7, 1), play("arabic", 5, 7, 3), play("arabic", 12, 7, 3), ...WORLD.map(n => play("arabic", 0, 5, 9, n)),
   (async () => { const p = await page(500, 900, cairo, "#tv"); await p.evaluate(() => document.querySelector('#tv-cats [data-tab="world"]').click()); await sleep(3000); await shot(p, "tv-world"); await p.evaluate(() => document.querySelector("#tv-grid .st").click()); await sleep(3000); await shot(p, "tv-country"); })(),
   (async () => { const p = await page(500, 900, {}, "#tv"); await shot(p, "tv-phone"); await p.click("#btn-menu"); await sleep(500); await shot(p, "tv-menu"); })(),
   (async () => { const p = await page(1366, 768, { lang: "en" }, "#tv"); await shot(p, "tv-desktop-en"); })(),
@@ -80,12 +80,12 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
   (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
 /* Only before publishing: the light screens, to look at, and that every text stands out from what is under it. */
 if (/localhost/.test(base)) {
-  const todo = [["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
+  const todo = [["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-settings", 500, 900, "settings"], ["light-settings-desktop", 1366, 768, "settings"], ["light-tv-types", 500, 900, "#tv", { tv_tab: "kinds" }], ["light-tv-world", 500, 900, "#tv", { tv_tab: "world" }], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
     ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"],
     ["light-country", 500, 900, "country"], ["light-news-search", 500, 900, "#headlines", { q: "مصر" }], ["light-football-search", 500, 900, "#football", { q: "ال" }]], look = async ([name, w, h, what, more]) => {
     const p = await page(w, h, { ...cairo, theme: "light", adhan: { asr: "sound" }, ...more }, what[0] === "#" ? what : "");
     if (what && what[0] !== "#") await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
-      else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "country" ? "#menu-country" : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
+      else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "settings" ? "[data-action=settings]" : what === "country" ? "#menu-country" : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
     await sleep(what === "globe" ? 9000 : 2500);
     if (more && more.q) { await p.evaluate(q => { const b = document.getElementById("top-search"); b.value = q; b.dispatchEvent(new Event("input")); }, more.q); await sleep(500); }
     await shot(p, name);
@@ -109,7 +109,7 @@ if (/localhost/.test(base)) {
     const s = await p.evaluate(() => [Lang.en, Theme.isLight(), Prayer.country(), document.getElementById("list-title").textContent, document.querySelectorAll("#grid .st").length]); console.log("first visit:", JSON.stringify(s), s[0] && s[1] && s[2] === "GB" && s[4] > 20 ? "ok" : (failed = 1, "FAIL first visit")); });
   await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { const t = todo.shift(); await look(t).catch(e => { failed = 1; console.log("FAIL", t[0], String(e).slice(0, 200)); }); } }).concat(first()));
 }
-for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]], ...WORLD.map((n, i) => [n, w[i]])]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
+for (const [name, list] of [["arabic, first", [...a, ...b]], ["arabic, others", [...c, ...d]], ...WORLD.map((n, i) => [n, w[i]])]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
 if (![...a, ...b].filter(r => r[1]).length || !WORLD.some((n, i) => w[i].some(r => r[1]))) { failed = 1; console.log("FAIL no channel plays"); }
 await browser.close();
 process.exit(failed);
