@@ -460,6 +460,7 @@
   }
 
   window.Sources = {
+    arab: ARAB,
     categories: CATEGORIES, load: load, more: more, folder: folder, openFolderItem: openFolderItem, atPlace: atPlace,
     search: search, stats: stats, reportClick: reportClick, dedupe: dedupe, PAGE: PAGE,
     resolveById: resolveById, local: local

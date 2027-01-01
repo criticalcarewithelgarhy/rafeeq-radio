@@ -137,8 +137,8 @@
     }
     d.sections[chosen].forEach(story);
     function story(i) {
-      if (!/^https?:\/\//.test(i.u) || seen[i.u]) return;
-      seen[i.u] = 1;
+      if (!/^https?:\/\//.test(i.u) || seen[i.u] || seen[i.h]) return; // some publishers send a story twice
+      seen[i.u] = seen[i.h] = 1;
       var a = el("a", "feed-item focusable");
       a.href = i.u; a.target = "_blank"; a.rel = "noopener noreferrer";
       var h = el("b", "", i.h); h.dir = "auto";

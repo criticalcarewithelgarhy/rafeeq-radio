@@ -11,13 +11,17 @@
   var PAGE = 60, RECENT_MAX = 30;
   /* The side menu: [id, icon, name], or a heading. The first three are the user's own provider. */
   var TABS = [T("قنواتي", "My channels"), ["live", "◉", T("مباشر", "Live")], ["movie", "▶", T("أفلام", "Movies")], ["series", "▤", T("مسلسلات", "Series")], ["source", "⚙", T("مصدر القنوات", "Channel source")],
-              T("قنوات مجانية", "Free channels"), ["home", "⌂", T("قنوات بلدي", "My country")], ["main", "✦", T("القنوات الرئيسية", "Main channels")], ["more", T("ع", "A"), T("قنوات عربية أخرى", "More Arabic channels")], ["world", "◍", T("دول العالم", "World countries")],
+              T("قنوات مجانية", "Free channels"), ["home", "⌂", T("قنوات بلدي", "My country")], ["arabic", T("ع", "A"), T("القنوات العربية", "Arabic channels")], ["kinds", "▦", T("حسب النوع", "By type")], ["world", "◍", T("دول العالم", "World countries")],
               T("محفوظات", "Saved"), ["fav", "★", T("المفضلة", "Favorites")], ["recent", "↺", T("شاهدتها مؤخراً", "Recently watched")]];
   /* id, name, one and many (English), counted word (Arabic) */
   var KINDS = [["live", T("مباشر", "Live"), "channel", "channels", "قناة"], ["movie", T("أفلام", "Movies"), "movie", "movies", "فيلم"], ["series", T("مسلسلات", "Series"), "series", "series", "مسلسل"]];
+  /* Types of free channels: id, name, the categories of iptv-org in it. The world's lists, feeds/tv/kind-<id>.json, are made with the same ids by server/tvworld.py. */
+  var TYPES = [["news", T("أخبار", "News"), "news"], ["religion", T("دينية", "Religion"), "religious"], ["movies", T("أفلام", "Movies"), "movies classic"], ["series", T("مسلسلات", "Series"), "series comedy"],
+               ["kids", T("أطفال", "Kids"), "kids animation"], ["sports", T("رياضة", "Sports"), "sports"], ["docs", T("وثائقية وعلوم", "Documentary and science"), "documentary education science outdoor travel"],
+               ["music", T("موسيقى", "Music"), "music"], ["variety", T("منوعات", "Variety"), "entertainment culture lifestyle family cooking auto relax public"], ["business", T("اقتصاد", "Business"), "business"], ["parliament", T("برلمان", "Parliament"), "legislative"]];
   if (web) TABS.splice(0, 5); // no private source
   /* items: what is on screen. kind: the open shelf of "mine". token: marks the current screen, so late answers are dropped. */
-  var state = { on: false, tab: "main", kind: "live", items: [], query: "", token: 0 };
+  var state = { on: false, tab: "arabic", kind: "live", items: [], query: "", token: 0 };
   var stack = [], tokens = 0; // stack: the screens under this one, put back as they were
   var source = { has: false }, free = null, world = {}, WORLD = (web ? "" : "https://radio.elgarhy.uk/") + "feeds/tv/"; // made by server/tvworld.py
 
@@ -85,8 +89,8 @@
     });
   }
   function tidy(c) {
-    return { id: c.id, name: Lang.en ? c.name : c.name_ar || c.name, alt: Lang.en ? c.name_ar || "" : c.name, logo: c.logo || "", urls: c.urls || [], dead: c.health === "dead",
-             tags: c.category === "news" ? T("أخبار", "News") : c.category === "religious" ? T("قرآن ودين", "Quran and religion") : c.name_ar ? "" : c.category || "" };
+    return { id: c.id, cats: String(c.category || "").toLowerCase().split(";"), name: Lang.en ? c.name : c.name_ar || c.name, alt: Lang.en ? c.name_ar || "" : c.name, logo: c.logo || "", urls: c.urls || [], dead: c.health === "dead",
+             tags: c.category === "news" ? T("أخبار", "News") : c.category === "religious" ? T("قرآن ودين", "Quran and religion") : c.name_ar ? "" : String(c.category || "").split(";").filter(function (k) { return k !== "General" && k !== "Undefined"; }).map(function (k) { return T(CATS[k] || "", k); }).filter(Boolean).join(" · ") };
   }
 
   /* ---------- channels of every country ---------- */
@@ -95,7 +99,7 @@
     return fetch(WORLD + name + ".json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("http_" + r.status); return r.json(); }).then(function (d) {
       if (name === "index") RadioMode.count("tv", big(d.total) + " " + T("قناة مجانية", "free channels"));
       else d = d.map(function (c) {
-        return { id: c.id, name: c.name, alt: c.name, logo: c.logo, urls: c.urls, dead: c.health === "dead", tags: c.cc ? countryName(c.cc) : T(CATS[c.cat] || "", c.cat) };
+        return { id: c.id, name: c.name, alt: c.name, logo: c.logo, urls: c.urls, cc: c.cc, dead: c.health === "dead", tags: c.cc ? countryName(c.cc) : T(CATS[c.cat] || "", c.cat) };
       });
       return world[name] = d;
     }, function () { throw new Error(T("تعذّر تحميل القنوات الآن. تأكد من الإنترنت.", "Could not load the channels. Check your internet connection.")); });
@@ -110,7 +114,7 @@
     loadWorld("index").then(function (d) {
       if (token !== state.token) return;
       say("");
-      var list = Object.keys(d.countries).sort(function (a, b) { return (b === mine) - (a === mine) || d.countries[b] - d.countries[a]; });
+      var list = Object.keys(d.countries).sort(function (a, b) { return near(a, mine) - near(b, mine) || d.countries[b] - d.countries[a]; });
       $("tv-sub").textContent = Lang.count(list.length, "دولة", "country", "countries");
       list.forEach(function (cc) {
         var f = { name: countryName(cc), count: d.countries[cc], kind: "live", flag: cc === "INT" ? "" : "https://flagcdn.com/w160/" + cc.toLowerCase() + ".png" };
@@ -118,6 +122,56 @@
       });
     }, retry(token, function () { openTab("world"); }));
   }
+  /* The listener's own country first, then the Arab countries, then the others. */
+  function near(cc, mine) { return cc === mine ? 0 : Sources.arab.indexOf(cc) >= 0 ? 1 : 2; }
+
+  /* The two Arabic lists as one, with a button for each type that has a few channels. What does not work comes last. */
+  function openArabic() {
+    var token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
+    loadFree().then(function (f) {
+      if (token !== state.token) return;
+      var had = {}, all = f.main.concat(f.more).filter(function (c) { var k = Lang.plain(c.alt || c.name); if (had[k] || had[c.id]) return false; return had[k] = had[c.id] = true; });
+      all = all.filter(function (c) { return !c.dead; }).concat(all.filter(function (c) { return c.dead; }));
+      function of(type) { var cats = type[2].split(" "); return all.filter(function (c) { return c.cats.some(function (k) { return cats.indexOf(k) >= 0; }); }); }
+      var types = TYPES.filter(function (t) { return of(t).length > 2; });
+      function show(type) {
+        var list = type ? of(type) : all;
+        clear();
+        [null].concat(types).forEach(function (t) {
+          var b = tool(t ? t[1] : T("الكل", "All"), function () { show(t); });
+          b.classList.toggle("on", t === type); b.setAttribute("aria-pressed", String(t === type));
+        });
+        $("tv-tools").classList.add("row");
+        $("tv-sub").textContent = counted(list.length, "live");
+        showLocal(list, T("لا توجد قنوات الآن.", "No channels right now."));
+      }
+      show(null);
+    }, retry(token, function () { openTab("arabic"); }));
+  }
+
+  /* Channels of the whole world by type. */
+  function openTypes() {
+    var token = clear(T("جارِ التحميل…", "Loading…"));
+    loadWorld("index").then(function (d) {
+      if (token !== state.token) return;
+      var list = TYPES.filter(function (t) { return d.kinds && d.kinds[t[0]]; });
+      say(list.length ? "" : T("لا توجد قنوات الآن.", "No channels right now."));
+      list.forEach(function (t) { $("tv-grid").appendChild(folderCard({ name: t[1], count: d.kinds[t[0]], kind: "live" }, function () { openType(t); })); });
+    }, retry(token, function () { openTab("kinds"); }));
+  }
+  function openType(t) {
+    push();
+    head(t[1], "", true);
+    var token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
+    loadWorld("kind-" + t[0]).then(function (list) {
+      if (token !== state.token) return;
+      var mine = Prayer.country(), parts = [[], [], []];
+      list.forEach(function (c) { parts[near(c.cc, mine)].push(c); });
+      $("tv-sub").textContent = counted(list.length, "live");
+      showLocal(parts[0].concat(parts[1], parts[2]), "");
+    }, retry(token, function () { pop(); openType(t); }));
+  }
+
   /* The channels of the listener's own country. */
   function openHome() {
     var cc = Prayer.country(), token;
@@ -215,7 +269,7 @@
     var g = $("tv-grid");
     g.textContent = ""; g.scrollTop = 0;
     state.items = [];
-    $("tv-tools").textContent = "";
+    $("tv-tools").textContent = ""; $("tv-tools").classList.remove("row");
     $("tv-kinds").hidden = true;
     say(text);
     return state.token = ++tokens;
@@ -271,18 +325,14 @@
     Store.set("tv_tab", id);
     markTab(id);
     if (isKind(id)) { openMine(id, false); return; }
-    var name = TABS.filter(function (t) { return t[0] === id; })[0][2], token;
+    var name = TABS.filter(function (t) { return t[0] === id; })[0][2];
     head(name);
     if (id === "fav") { clear(); showLocal(favs(), T("لا توجد قنوات مفضلة بعد.\nاضغط ☆ على أي قناة لتظهر هنا.", "No favorite channels yet.\nTap ☆ on any channel to keep it here.")); return; }
     if (id === "recent") { clear(); showLocal(Store.get("tv_recent", []), T("القنوات التي تشاهدها ستظهر هنا.", "Channels you watch will appear here.")); return; }
     if (id === "world") { openWorld(); return; }
     if (id === "home") { openHome(); return; }
-    token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
-    loadFree().then(function (f) {
-      if (token !== state.token) return;
-      $("tv-sub").textContent = counted(f[id].length, "live");
-      showLocal(f[id], T("لا توجد قنوات الآن.", "No channels right now."));
-    }, function (e) { if (token === state.token) { say(e.message); tool(T("إعادة المحاولة", "Try again"), function () { openTab(id); }); } });
+    if (id === "arabic") { openArabic(); return; }
+    if (id === "kinds") { openTypes(); return; }
   }
 
   /* ---------- the user's own provider ---------- */
@@ -556,7 +606,7 @@
   }
 
   var hash = window.RafeeqLink || ""; // direct links: #tv opens this part, the others open theirs
-  var saved = Store.get("tv_tab", "main");
+  var saved = Store.get("tv_tab", "arabic");
   if (saved === "mine") saved = "live"; // the name in 3.0
   if (TABS.some(function (t) { return typeof t !== "string" && t[0] === saved; })) state.tab = saved;
   ask("status").then(function (s) { source = s; }, function () {}).then(function () { checkAccount(); if (Store.get("tv_mode", false) && !/^#(s=|headlines$|football$)/.test(hash) || hash === "#tv") setMode(true); });

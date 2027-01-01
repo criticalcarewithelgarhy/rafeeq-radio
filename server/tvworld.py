@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Collects free TV channels of the whole world from iptv-org into small files that the app reads (js/tv.js):
-tv/index.json ({t, total, countries: {code: channels}}), tv/<code>.json and tv/all.json for searching.
+tv/index.json ({t, total, countries: {code: channels}, kinds: {type: channels}}), tv/<code>.json, tv/kind-<type>.json
+without the dead ones, and tv/all.json for searching.
 Usage: server/tvworld.py <output folder> [--quick]      (--quick: does not test the channels)
 
 Once a day. A channel is {id, name, logo, cat, cc, urls, health}: "ok" answered from the server, "dead" did not,
@@ -12,6 +13,10 @@ LIST = "https://iptv-org.github.io/"
 AGENT = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140 Safari/537.36", "Origin": "https://rafeeq.elgarhy.uk"}
 INTERNATIONAL = "INT"
 THREADS, WAIT = 32, 7
+# The types of js/tv.js (TYPES) and the categories in each.
+KINDS = {"news": "News", "religion": "Religious", "movies": "Movies Classic", "series": "Series Comedy", "kids": "Kids Animation", "sports": "Sports",
+         "docs": "Documentary Education Science Outdoor Travel", "music": "Music", "variety": "Entertainment Culture Lifestyle Family Cooking Auto Relax Public",
+         "business": "Business", "parliament": "Legislative"}
 
 
 def fetch(url, size, wait=WAIT):
@@ -99,9 +104,13 @@ def publish(folder, found):
         for code in c["cc"]: by[code].append({k: v for k, v in c.items() if k != "cc"})
     for code, mine in by.items(): write(folder / f"{code.lower()}.json", mine)
     write(folder / "all.json", [{**c, "cc": c["cc"][0]} for c in found if c["health"] != "dead"])
-    write(folder / "index.json", {"t": int(time.time()), "total": len(found), "countries": {k: len(v) for k, v in sorted(by.items())}})
+    kinds = {}
+    for kind, cats in KINDS.items():
+        mine = [{**c, "cc": c["cc"][0]} for c in found if c["health"] != "dead" and c["cat"] in cats.split()]
+        if mine: write(folder / f"kind-{kind}.json", mine); kinds[kind] = len(mine)
+    write(folder / "index.json", {"t": int(time.time()), "total": len(found), "kinds": kinds, "countries": {k: len(v) for k, v in sorted(by.items())}})
     for old in folder.glob("*.json"):
-        if old.stem not in ("index", "all") and old.stem.upper() not in by: old.unlink()
+        if old.stem not in ("index", "all") and old.stem.upper() not in by and old.stem.removeprefix("kind-") not in kinds: old.unlink()
 
 
 def main(out, quick):

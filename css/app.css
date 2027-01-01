@@ -575,6 +575,8 @@ html:not(.tv) .tv-tools .chip { flex: 0 0 auto; min-height: 44px; margin: 0 0 0 
 .tv-tools .chip.on { border-color: var(--gold); color: var(--gold-2); }
 .tv-tools { display: flex; flex-wrap: wrap; flex: 0 0 auto; }
 .tv-tools:not(:empty) { margin-bottom: .7rem; }
+@media (max-width: 900px) { html:not(.tv) .tv-tools.row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } } /* one line to swipe */
+.tv-tools.row::-webkit-scrollbar { display: none; }
 .tv-view .empty { white-space: pre-line; }
 .tv-kinds { margin-bottom: .7rem; }
 .tv-kinds button { padding: 0 .4rem; }
