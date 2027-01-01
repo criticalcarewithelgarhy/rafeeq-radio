@@ -6,8 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -147,6 +149,7 @@ class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
     private var keys: MediaSession? = null
+    private var changed: BroadcastReceiver? = null
     private val lost = AudioManager.OnAudioFocusChangeListener { if (it < 0) stopSelf() } // a phone call, or the alarm
 
     override fun onBind(intent: Intent?) = null
@@ -159,7 +162,7 @@ class AdhanService : Service() {
         ServiceCompat.startForeground(this, Adhan.NOTE_ID, Adhan.note(this, prayer, true, trying != null), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
         playing = true
         takeFocus()
-        keys?.release(); keys = if (trying == null) volumeStops() else null // while choosing a voice they set the volume
+        buttonsOff(); keys = if (trying == null) volumeStops() else null // while choosing a voice they set the volume
         player?.release()
         player = runCatching {
             MediaPlayer().apply {
@@ -174,19 +177,39 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
-    /** A volume button, or the one of a headset, stops the adhan, as it silences a ringing call; also with the screen off. */
+    /**
+     * A volume button, or the one of a headset, stops the adhan, as it silences a ringing call; also with the
+     * screen off. Android 11 to 15 may keep the buttons from a session that sets its own volume. There they change
+     * the alarm volume, which is noticed and put back.
+     */
     private fun volumeStops() = runCatching {
+        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+        val before = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+        changed = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_ALARM || audio.getStreamVolume(AudioManager.STREAM_ALARM) == before) return
+                Log.i(Alarms.TAG, "adhan: volume button, alarm volume")
+                runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, before, 0) }
+                stopSelf()
+            }
+        }
+        ContextCompat.registerReceiver(this, changed, IntentFilter("android.media.VOLUME_CHANGED_ACTION"), ContextCompat.RECEIVER_NOT_EXPORTED)
         MediaSession(this, "adhan").apply {
-            setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 2, 1) {
-                override fun onAdjustVolume(direction: Int) { if (direction != 0) { Log.i(Alarms.TAG, "adhan: volume button"); stopSelf() } }
-            })
             setCallback(object : MediaSession.Callback() { // without a callback Android reports no volume button either
                 override fun onMediaButtonEvent(intent: Intent): Boolean { Log.i(Alarms.TAG, "adhan: headset button"); stopSelf(); return true }
+            })
+            if (Build.VERSION.SDK_INT in 30..35) setPlaybackToLocal(SOUND)
+            else setPlaybackToRemote(object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 2, 1) {
+                override fun onAdjustVolume(direction: Int) { if (direction != 0) { Log.i(Alarms.TAG, "adhan: volume button"); stopSelf() } }
             })
             setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
             isActive = true
         }
     }.onFailure { Log.w(Alarms.TAG, "no volume button: $it") }.getOrNull()
+    private fun buttonsOff() {
+        keys?.release(); keys = null
+        changed?.let { runCatching { unregisterReceiver(it) } }; changed = null
+    }
 
     @Suppress("DEPRECATION")
     private fun takeFocus() {
@@ -200,7 +223,7 @@ class AdhanService : Service() {
     override fun onDestroy() {
         playing = false
         runCatching { player?.release() }; player = null
-        keys?.release(); keys = null
+        buttonsOff()
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
         if (Build.VERSION.SDK_INT >= 26) focus?.let { audio.abandonAudioFocusRequest(it) } else audio.abandonAudioFocus(lost)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

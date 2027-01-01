@@ -112,11 +112,11 @@ sees "From your phone" && ok "own file taken" || bad "own file not taken"; tap "
 before && wait_log "adhan voice own" 1 20 && ok "adhan from the own file" || bad "own file not used"
 wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
 # A volume button stops it: once asleep with the screen locked, once in use.
-adb shell input keyevent HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 8
+adb shell locksettings set-pin 1234; adb shell input keyevent HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 8
 before && wait_log "adhan plays" 3 20; sleep 2; echo "$(adb shell dumpsys power | grep -m1 mWakefulness= | tr -d '\r') $(adb shell dumpsys window | grep -m1 -i "mCurrentFocus" | tr -d '\r')"; adb shell input keyevent KEYCODE_VOLUME_DOWN
 wait_log "adhan: volume button" 1 5 && wait_log "adhan stopped" 3 5 && ok "a volume button stops the adhan, screen off" || { bad "screen off: the volume button does not stop the adhan"; adb shell am stopservice $PKG/uk.elgarhy.rafeeq.radio.AdhanService >/dev/null; }
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 2
-n=$(logs "adhan: volume button"); before && wait_log "adhan plays" 4 20; sleep 2; adb shell input keyevent KEYCODE_VOLUME_UP
+adb shell locksettings clear --old 1234; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 2
+n=$(logs "adhan: volume button"); before && wait_log "adhan plays" 4 20; sleep 2; adb shell input keyevent KEYCODE_VOLUME_DOWN
 wait_log "adhan: volume button" $((n + 1)) 5 && ok "a volume button stops the adhan, screen on" || { bad "screen on: the volume button does not stop the adhan"; adb shell am stopservice $PKG/uk.elgarhy.rafeeq.radio.AdhanService >/dev/null; }
 # The same for an alarm: a sound from the phone's files, offline, picked in the form.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 3
@@ -126,7 +126,7 @@ sees 'text="myadhan.mp3' || { tap "=Show roots"; sleep 2; tap "=Downloads"; slee
 tap "=myadhan.mp3"; sleep 4; shot 58-alarm-own; tap "=Set alarm"; sleep 2
 tap "=Menu"; sleep 1; menu_end; tap "=Alarm"; sleep 2; shot 58b-alarm-list; sees myadhan && ok "alarm: own file taken" || bad "alarm: own file not taken"
 adb shell input keyevent HOME; sleep 1; adb shell am kill $PKG
-DAY=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 86400 )) +%Y' | tr -d '\r')
+DAY=$(adb shell 'date -d @$(( $(date +%s) + 61200 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 61200 )) +%Y' | tr -d '\r') # the next 7:00: 17 hours on is tomorrow from 7:00, and today before
 before_own=$(logs "ringing"); clock 0659 50
 wait_log "ringing" $((before_own + 1)) 20 && wait_log "own file plays" 1 15 && ok "alarm rings with the own file" || bad "alarm: own file not used"
 sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot 59-own-ringing; tap "=Stop"; sleep 2; adb shell cmd statusbar collapse
