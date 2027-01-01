@@ -39,31 +39,6 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
   (async () => { const p = await page(500, 900, cairo, "#tv"); await p.evaluate(() => document.querySelector('#tv-cats [data-tab="world"]').click()); await sleep(3000); await shot(p, "tv-world"); await p.evaluate(() => document.querySelector("#tv-grid .st").click()); await sleep(3000); await shot(p, "tv-country"); })(),
   (async () => { const p = await page(500, 900, {}, "#tv"); await shot(p, "tv-phone"); await p.click("#btn-menu"); await sleep(500); await shot(p, "tv-menu"); })(),
   (async () => { const p = await page(1366, 768, { lang: "en" }, "#tv"); await shot(p, "tv-desktop-en"); })(),
-  // light screens, to look at; and that every text stands out from what is under it
-  ...[["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
-    ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"]].map(async ([name, w, h, what, more]) => {
-    const p = await page(w, h, { ...cairo, theme: "light", adhan: { asr: "sound" }, ...more }, what[0] === "#" ? what : "");
-    if (what && what[0] !== "#") await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
-      else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
-    await sleep(what === "globe" ? 9000 : 2500); await shot(p, name);
-    const weak = await p.evaluate(() => {
-      const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
-      const under = e => { const all = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e), c = rgb(s.backgroundColor); if (s.backgroundImage !== "none" && e.tagName !== "BODY" || e.querySelector(":scope > canvas, :scope > img")) return null; if (c.length === 3 || c[3] > 0) { all.push(c); if (c.length === 3 || c[3] === 1) break; } }
-        let b = [246, 243, 236]; for (const c of all.reverse()) { const a = c.length === 3 ? 1 : c[3]; b = b.map((v, i) => v * (1 - a) + c[i] * a); } return b; };
-      const out = {};
-      for (const e of document.querySelectorAll("body *")) {
-        if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-        const r = e.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
-        const b = under(e), c = rgb(getComputedStyle(e).color); if (!b) continue;
-        const [x, y] = [lum(b), lum(c)].sort((a, b) => b - a), k = (x + .05) / (y + .05);
-        if (k < 3.5) out[e.className + "|" + e.textContent.trim().slice(0, 20)] = k.toFixed(1);
-      }
-      return out;
-    });
-    const light = await p.evaluate(() => Theme.isLight()); console.log(name, light ? "" : (failed = 1, "FAIL not light"), "weak text:", Object.keys(weak).length ? (failed = 1, "FAIL " + JSON.stringify(weak).slice(0, 700)) : "none");
-  }),
-  (async () => { const c = await browser.createBrowserContext(), p = await c.newPage(); await p.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]); await p.emulateTimezone("Europe/London"); await p.goto(base + "/"); await sleep(2500); await p.evaluate(() => document.querySelector("[data-cat=mine]").click()); await sleep(3000); await shot(p, "first-visit");
-    const s = await p.evaluate(() => [Lang.en, Theme.isLight(), Prayer.country(), document.getElementById("list-title").textContent, document.querySelectorAll("#grid .st").length]); console.log("first visit:", JSON.stringify(s), s[0] && s[1] && s[2] === "GB" && s[4] > 20 ? "ok" : (failed = 1, "FAIL first visit")); })(),
   ...[[360, "alarm-row-small", 1], [500, "alarm-row", 1], [360, "alarm-row-big", 1.22]].map(async ([w, name, scale]) => {
     const p = await page(w, 640, { ...cairo, scale, alarm: { time: "06:30", days: [], station: { id: "x", name: "X", urls: ["https://x/1"] } } });
     const box = () => p.evaluate(() => { const r = document.getElementById("prayer-next").getBoundingClientRect(), t = document.querySelector(".pn-time"); return { right: Math.round(r.right), top: Math.round(r.top), cut: t.scrollWidth > t.clientWidth + 1, wide: document.documentElement.scrollWidth > innerWidth }; });
@@ -103,6 +78,34 @@ const [a, b, c, d, ...w] = await Promise.all([play("main", 0, 7, 1), play("main"
   (async () => { const p = await page(1366, 768, { ...cairo, lang: "en" }); await p.click("#prayer-next"); await sleep(300); await p.click('[data-action="adhan-voices"]'); await sleep(300); await shot(p, "voices-desktop-en"); })(),
   (async () => { const p = await page(1366, 768, { ...cairo, lang: "en", adhan: { fajr: "sound" } }); await p.evaluate(() => document.querySelector("#prayer-next").click()); await sleep(300); await shot(p, "adhan-desktop-en"); })(),
   (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
+/* Only before publishing: the light screens, to look at, and that every text stands out from what is under it. */
+if (/localhost/.test(base)) {
+  const todo = [["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
+    ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"]], look = async ([name, w, h, what, more]) => {
+    const p = await page(w, h, { ...cairo, theme: "light", adhan: { asr: "sound" }, ...more }, what[0] === "#" ? what : "");
+    if (what && what[0] !== "#") await p.waitForSelector('[data-cat=mine]'); await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
+      else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
+    await sleep(what === "globe" ? 9000 : 2500); await shot(p, name);
+    const weak = await p.evaluate(() => {
+      const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+      const under = e => { const all = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e), c = rgb(s.backgroundColor); if (s.backgroundImage !== "none" && e.tagName !== "BODY" || e.querySelector(":scope > canvas, :scope > img")) return null; if (c.length === 3 || c[3] > 0) { all.push(c); if (c.length === 3 || c[3] === 1) break; } }
+        let b = [246, 243, 236]; for (const c of all.reverse()) { const a = c.length === 3 ? 1 : c[3]; b = b.map((v, i) => v * (1 - a) + c[i] * a); } return b; };
+      const out = {};
+      for (const e of document.querySelectorAll("body *")) {
+        if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        const r = e.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
+        const b = under(e), c = rgb(getComputedStyle(e).color); if (!b) continue;
+        const [x, y] = [lum(b), lum(c)].sort((a, b) => b - a), k = (x + .05) / (y + .05);
+        if (k < 3.5) out[e.className + "|" + e.textContent.trim().slice(0, 20)] = k.toFixed(1);
+      }
+      return out;
+    });
+    const light = await p.evaluate(() => Theme.isLight()); console.log(name, light ? "" : (failed = 1, "FAIL not light"), "weak text:", Object.keys(weak).length ? (failed = 1, "FAIL " + JSON.stringify(weak).slice(0, 700)) : "none");
+  };
+  const first = (async () => { const c = await browser.createBrowserContext(), p = await c.newPage(); await p.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]); await p.emulateTimezone("Europe/London"); await p.goto(base + "/"); await p.waitForSelector("[data-cat=mine]"); await sleep(1500); await p.evaluate(() => document.querySelector("[data-cat=mine]").click()); await sleep(3000); await shot(p, "first-visit");
+    const s = await p.evaluate(() => [Lang.en, Theme.isLight(), Prayer.country(), document.getElementById("list-title").textContent, document.querySelectorAll("#grid .st").length]); console.log("first visit:", JSON.stringify(s), s[0] && s[1] && s[2] === "GB" && s[4] > 20 ? "ok" : (failed = 1, "FAIL first visit")); });
+  await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await look(todo.shift()); }).concat(first()));
+}
 for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]], ...WORLD.map((n, i) => [n, w[i]])]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
 if (![...a, ...b].filter(r => r[1]).length || !WORLD.some((n, i) => w[i].some(r => r[1]))) { failed = 1; console.log("FAIL no channel plays"); }
 await browser.close();
