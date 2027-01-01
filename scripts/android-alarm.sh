@@ -22,11 +22,12 @@ done
 adb install -r "$APK" && ok "installs" || bad "install"
 adb logcat -c
 adb shell am start -W -n $MAIN; sleep 10
-
+pixel() { adb exec-out screencap | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); w,h=struct.unpack("<2I",d[:8]); o=len(d)-w*h*4+(20*w+w//2)*4; print("light" if sum(d[o:o+3])>600 else "dark")'; } # the status bar takes the colour of the page
+shot 37-first; [ "$(pixel)" = light ] && ok "starts light on a light phone" || bad "a new listener does not get the look of the phone"
 open_menu; sees "Favorites" && ok "English on an English phone" || bad "does not follow the phone's language"; menu_end; menu_end; tap "=العربية"; sleep 6
 open_menu; shot 38-menu; menu_end; shot 39-menu-end; tap "=المنبه"; sleep 2; shot 40-alarm-ar; adb shell input keyevent BACK; sleep 1
 # Dark and light: as the phone is, and as chosen.
-pixel() { adb exec-out screencap | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); w,h=struct.unpack("<2I",d[:8]); o=len(d)-w*h*4+(20*w+w//2)*4; print("light" if sum(d[o:o+3])>600 else "dark")'; } # the status bar takes the colour of the page
+open_menu; menu_end; menu_end; tap "=كإعداد الهاتف"; sleep 1; adb shell input keyevent BACK; sleep 1
 adb shell cmd uimode night no; sleep 3; A=$(pixel); shot 41a-light; adb shell cmd uimode night yes; sleep 3; B=$(pixel); shot 41b-dark
 open_menu; menu_end; menu_end; tap "=فاتح"; sleep 2; C=$(pixel); shot 41c-menu-light; adb shell input keyevent BACK; sleep 1; shot 41d-light-chosen; echo "looks: $A $B $C"
 [ "$A $B $C" = "light dark light" ] && ok "dark and light, as the phone and as chosen" || bad "wrong colours: $A $B $C"
@@ -115,18 +116,21 @@ tap "=Adhan voice"; sleep 2; adb shell input swipe 500 1900 500 1300 400; sleep 
 sees "From your phone" && ok "own file taken" || bad "own file not taken"; tap "=OK"; sleep 1
 before && wait_log "adhan voice own" 1 20 && ok "adhan from the own file" || bad "own file not used"
 wait_log "adhan finished" 1 140 && ok "adhan plays to its end" || bad "adhan does not end"
+before_adhan() { # the same, past a reminder that comes first
+  adb logcat -d -s RafeeqAlarm:I | grep "adhan set for" | tail -1 | grep -q reminder && { before; sleep 14; }; before
+}
 # A reminder before the prayer: the next one is a quarter of an hour early.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -n $MAIN >/dev/null; sleep 3
 sees 'text="Adhan voice' || { tap "Fajr|Dhuhr|Asr|Maghrib|Isha"; sleep 2; }
-adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "=None"; sleep 2; shot 56b-reminder; tap "=15 min"; sleep 3; shot 56c-reminder-set
+adb shell input swipe 500 1900 500 1300 400; sleep 1; tap "=None|%Spinner"; sleep 2; shot 56b-reminder; tap "=15 min"; sleep 3; shot 56c-reminder-set
 before && wait_log "reminder: [a-z]* in 15" 1 20 && ok "reminder before the prayer" || bad "no reminder"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 56d-reminder-note; sees "in 15 minutes" && ok "its notification" || bad "no notification for the reminder"; adb shell cmd statusbar collapse
 # A volume button stops it: once asleep with the screen locked, once in use.
 adb shell locksettings set-pin 1234; adb shell input keyevent HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 8
-before && wait_log "adhan plays" 3 20; sleep 2; echo "$(adb shell dumpsys power | grep -m1 mWakefulness= | tr -d '\r') $(adb shell dumpsys window | grep -m1 -i "mCurrentFocus" | tr -d '\r')"; adb shell input keyevent KEYCODE_VOLUME_DOWN
+before_adhan && wait_log "adhan plays" 3 20; sleep 2; echo "$(adb shell dumpsys power | grep -m1 mWakefulness= | tr -d '\r') $(adb shell dumpsys window | grep -m1 -i "mCurrentFocus" | tr -d '\r')"; adb shell input keyevent KEYCODE_VOLUME_DOWN
 wait_log "adhan: volume button" 1 5 && wait_log "adhan stopped" 3 5 && ok "a volume button stops the adhan, screen off" || { bad "screen off: the volume button does not stop the adhan"; adb shell am stopservice $PKG/uk.elgarhy.rafeeq.radio.AdhanService >/dev/null; }
 adb shell locksettings clear --old 1234; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 2
-n=$(logs "adhan: volume button"); before && wait_log "adhan plays" 4 20; sleep 2; adb shell input keyevent KEYCODE_VOLUME_DOWN
+n=$(logs "adhan: volume button"); before_adhan && wait_log "adhan plays" 4 20; sleep 2; adb shell input keyevent KEYCODE_VOLUME_DOWN
 wait_log "adhan: volume button" $((n + 1)) 5 && ok "a volume button stops the adhan, screen on" || { bad "screen on: the volume button does not stop the adhan"; adb shell am stopservice $PKG/uk.elgarhy.rafeeq.radio.AdhanService >/dev/null; }
 # The same for an alarm: a sound from the phone's files, offline, picked in the form.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 3
@@ -139,7 +143,7 @@ adb shell input keyevent HOME; sleep 1; adb shell am kill $PKG
 DAY=$(adb shell 'date -d @$(( $(date +%s) + 61200 )) +%m%d' | tr -d '\r'); YEAR=$(adb shell 'date -d @$(( $(date +%s) + 61200 )) +%Y' | tr -d '\r') # the next 7:00: 17 hours on is tomorrow from 7:00, and today before
 before_own=$(logs "ringing"); clock 0659 50
 wait_log "ringing" $((before_own + 1)) 20 && wait_log "own file plays" 1 15 && ok "alarm rings with the own file" || bad "alarm: own file not used"
-sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot 59-own-ringing; tap "=Stop"; sleep 2; adb shell cmd statusbar collapse
+sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot 59-own-ringing; sees "text=\"Stop\"" && ok "its stop button is in sight" || bad "no stop button"; tap "=Stop"; sleep 2; adb shell cmd statusbar collapse
 
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 

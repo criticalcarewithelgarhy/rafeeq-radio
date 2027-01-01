@@ -90,11 +90,12 @@ object Adhan {
     fun schedule(context: Context) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val call = PendingIntent.getBroadcast(context, 4, Intent(context, AlarmReceiver::class.java).setAction(CALL), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val at = next(context, System.currentTimeMillis())?.getLong(0)
+        val next = next(context, System.currentTimeMillis())
+        val at = next?.getLong(0)
         if (at == null) { manager.cancel(call); return }
         try { AlarmManagerCompat.setExactAndAllowWhileIdle(manager, AlarmManager.RTC_WAKEUP, at, call) }
         catch (e: SecurityException) { AlarmManagerCompat.setAndAllowWhileIdle(manager, AlarmManager.RTC_WAKEUP, at, call) } // exact alarms switched off in the phone's settings
-        Log.i(Alarms.TAG, "adhan set for ${(at - System.currentTimeMillis()) / 1000}s from now, at ${at / 1000}")
+        Log.i(Alarms.TAG, "adhan set for ${(at - System.currentTimeMillis()) / 1000}s from now, at ${at / 1000}${if (next.optInt(2) == 2) " (reminder)" else ""}")
     }
 
     fun due(context: Context) {
@@ -106,8 +107,12 @@ object Adhan {
             val busy = AlarmService.ringing != null || audio.mode != AudioManager.MODE_NORMAL // an alarm or a phone call
             val sound = call.optInt(2) == 1 && !busy && audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
             val name = call.getString(1)
-            if (call.optInt(2) == 2) { remind(context, name, call.optInt(3)); schedule(context); return }
-            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(SOON_ID)
+            if (call.optInt(2) == 2) {
+                val left = Math.round((call.getLong(0) - now) / 60_000.0).toInt() + call.optInt(3) // less when the phone was off or asleep
+                if (left > 0) remind(context, name, left) else Log.i(Alarms.TAG, "too late for a reminder")
+                schedule(context); return
+            }
+            clearNotes(context)
             Log.i(Alarms.TAG, "adhan $name ${if (sound) "with sound" else "as a notification"}")
             Lang.load(context)
             val started = sound && runCatching { ContextCompat.startForegroundService(context, Intent(context, AdhanService::class.java).putExtra("prayer", name)) }
@@ -121,6 +126,9 @@ object Adhan {
         "fajr" -> Lang.t("الفجر", "Fajr"); "duhr" -> Lang.t("الظهر", "Dhuhr"); "asr" -> Lang.t("العصر", "Asr"); "maghrib" -> Lang.t("المغرب", "Maghrib"); else -> Lang.t("العشاء", "Isha")
     }
 
+    /** Takes away the reminder and the note of the last prayer. An adhan that is playing keeps its own: the phone protects it. */
+    fun clearNotes(context: Context) = (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).run { cancel(SOON_ID); cancel(NOTE_ID) }
+
     /** "Asr in 10 minutes". It goes away by itself when the time has come. */
     private fun remind(context: Context, prayer: String, minutes: Int) {
         Lang.load(context)
@@ -131,7 +139,7 @@ object Adhan {
         manager.notify(SOON_ID, NotificationCompat.Builder(context, SOON).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(Lang.t("${nameOf(prayer)} بعد $minutes ${if (minutes > 10) "دقيقة" else "دقائق"}", "${nameOf(prayer)} in $minutes minutes")).setContentText(plan(context).optString("city"))
             .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(open).setAutoCancel(true).setTimeoutAfter(minutes * 60_000L).setDefaults(NotificationCompat.DEFAULT_ALL).build())
+            .setContentIntent(open).setAutoCancel(true).setGroup(SOON).setTimeoutAfter(minutes * 60_000L).setDefaults(NotificationCompat.DEFAULT_ALL).build())
     }
 
     /** With [sound] the adhan itself is heard, so the notification makes none. */

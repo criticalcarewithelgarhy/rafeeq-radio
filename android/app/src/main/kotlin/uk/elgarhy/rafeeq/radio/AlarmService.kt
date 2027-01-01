@@ -108,6 +108,7 @@ class AlarmService : Service() {
         urls = if (file?.exists() == true) listOf(Uri.fromFile(file).toString()) else if (list == null) emptyList() else List(list.length()) { list.getString(it) }
         link = 0
         Log.i(Alarms.TAG, "ringing")
+        Adhan.clearNotes(this) // the phone would fold them together and hide the stop button
         loud = 1f
         if (station.optBoolean("gentle")) { since = SystemClock.elapsedRealtime(); main.post(rise); loud = 0.05f; Log.i(Alarms.TAG, "starts quietly") }
         if (urls.isEmpty()) { ringBell(if (file == null) "no station" else "file is gone"); return }
