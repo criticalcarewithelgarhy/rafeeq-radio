@@ -2,7 +2,7 @@
    Usage: node scripts/check-tv.mjs <address> <folder for pictures>   (needs puppeteer-core) */
 import puppeteer from "puppeteer-core";
 const [base, out] = process.argv.slice(2), sleep = ms => new Promise(r => setTimeout(r, ms));
-const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader"] });
 let failed = 0;
 async function page(w, h, ls = {}, hash = "") {
   const c = await browser.createBrowserContext(), p = await c.newPage();
@@ -104,7 +104,7 @@ if (/localhost/.test(base)) {
   };
   const first = (async () => { const c = await browser.createBrowserContext(), p = await c.newPage(); await p.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]); await p.emulateTimezone("Europe/London"); await p.goto(base + "/"); await p.waitForSelector("[data-cat=mine]"); await sleep(1500); await p.evaluate(() => document.querySelector("[data-cat=mine]").click()); await sleep(3000); await shot(p, "first-visit");
     const s = await p.evaluate(() => [Lang.en, Theme.isLight(), Prayer.country(), document.getElementById("list-title").textContent, document.querySelectorAll("#grid .st").length]); console.log("first visit:", JSON.stringify(s), s[0] && s[1] && s[2] === "GB" && s[4] > 20 ? "ok" : (failed = 1, "FAIL first visit")); });
-  await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await look(todo.shift()); }).concat(first()));
+  await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { const t = todo.shift(); await look(t).catch(e => { failed = 1; console.log("FAIL", t[0], String(e).slice(0, 200)); }); } }).concat(first()));
 }
 for (const [name, list] of [["main", [...a, ...b]], ["more", [...c, ...d]], ...WORLD.map((n, i) => [n, w[i]])]) console.log(name, "plays", list.filter(r => r[1]).length, "of", list.length, "| not:", list.filter(r => !r[1]).map(r => r[0]).join(", "));
 if (![...a, ...b].filter(r => r[1]).length || !WORLD.some((n, i) => w[i].some(r => r[1]))) { failed = 1; console.log("FAIL no channel plays"); }
