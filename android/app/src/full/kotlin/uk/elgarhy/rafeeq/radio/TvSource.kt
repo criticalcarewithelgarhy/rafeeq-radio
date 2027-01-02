@@ -36,7 +36,7 @@ class TvError(message: String) : Exception(message)
  */
 object TvSource {
     const val USER_AGENT = "Rafeeq/3.0 (Android)"
-    private const val FREE = "https://tv.elgarhy.uk/api/"
+    private const val FREE = "https://rafeeq.elgarhy.uk/feeds/"
     private const val LIST_AGE = 3 * 3600_000L
     private const val KEY_ALIAS = "rafeeq.tv"
 
@@ -173,14 +173,14 @@ object TvSource {
         return JSONObject().put("seasons", out)
     }
 
-    /** The free channels, checked by the Rafeeq TV server. The last good copy is kept for when it is down. */
+    /** The free channels, checked every four hours by server/tvworld.py. The last good copy is kept for when it is down. */
     private fun free(context: Context, refresh: Boolean): JSONObject {
         val file = File(context.filesDir, "tv-free.json")
         if (!refresh && file.exists() && System.currentTimeMillis() - file.lastModified() < LIST_AGE)
             runCatching { return JSONObject(file.readText()) }
         try {
-            val main = get(FREE + "free/channels") { JSONArray(it.reader().readText()) }
-            val more = get(FREE + "iptv-org?lang=ara") { JSONObject(it.reader().readText()).getJSONArray("channels") }
+            val main = get(FREE + "tv-main.json") { JSONArray(it.reader().readText()) }
+            val more = get(FREE + "tv-arabic.json") { JSONObject(it.reader().readText()).getJSONArray("channels") }
             val out = JSONObject().put("main", main).put("more", more)
             val part = File(context.filesDir, "tv-free.part")
             part.writeText(out.toString()); part.renameTo(file)

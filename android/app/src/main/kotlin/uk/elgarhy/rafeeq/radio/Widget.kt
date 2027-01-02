@@ -16,6 +16,10 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.AlarmManagerCompat
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 /**
  * The next prayer on the home screen, and iftar or imsak in Ramadan. js/ramadan.js hands over the coming weeks:
@@ -54,7 +58,10 @@ class PrayerWidget : AppWidgetProvider() {
             val next = coming.firstOrNull()
             val fast = coming.firstOrNull { it.getString(1) == "imsak" || it.getString(1) == "maghrib" }?.takeIf { it.optInt(2) == 1 && it !== next }
             val day = if (next == null) emptyList() else all.filter { it.optInt(4, -1) == next.optInt(4, -2) && it.getString(1) != "imsak" }
-            val date = next?.let { saved?.optJSONArray("dates")?.optString(it.optInt(4, -1)) }.orEmpty()
+            // Both dates are those of today. After Isha the next prayer is already tomorrow's.
+            val today = all.firstOrNull { sameDay(it.getLong(0), now) } ?: next
+            val hijri = today?.let { saved?.optJSONArray("dates")?.optString(it.optInt(4, -1)) }.orEmpty()
+            fun date(wide: Boolean) = listOf(dayOf(now, wide), hijri).filter { it.isNotEmpty() }.joinToString(" · ")
             val light = Alarms.prefs(context).getBoolean("light", false)
             val ink = if (light) 0xFF1D2433.toInt() else 0xFFF3EEE2.toInt()
             val soft = if (light) 0xFF5F6472.toInt() else 0xFFA9B0C3.toInt()
@@ -74,7 +81,7 @@ class PrayerWidget : AppWidgetProvider() {
 
                 show(R.id.w_head, next != null && height >= 100)
                 v.setTextViewText(R.id.w_city, city)
-                v.setTextViewText(R.id.w_date, date); show(R.id.w_date, width >= 200)
+                v.setTextViewText(R.id.w_date, date(width >= 300)); show(R.id.w_date, width >= 200)
                 show(R.id.w_icon, width >= 200)
                 v.setImageViewResource(R.id.w_icon, when (next?.getString(1)) { "fajr" -> R.drawable.ic_rise; "duhr" -> R.drawable.ic_sun; "asr" -> R.drawable.ic_low; "maghrib" -> R.drawable.ic_set; else -> R.drawable.ic_moon })
                 v.setInt(R.id.w_icon, "setColorFilter", gold)
@@ -118,13 +125,23 @@ class PrayerWidget : AppWidgetProvider() {
             }
             Log.i(Alarms.TAG, "widget: ${next?.getString(1)} then ${fast?.getString(1)}, at ${(next?.getLong(0) ?: 0) / 1000}")
 
+            Log.i(Alarms.TAG, "widget date ${date(true)}")
+
             val clock = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             if (next == null) { clock.cancel(timer(context)); return }
+            val midnight = Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DATE, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+            val moment = minOf(next.getLong(0), midnight) + 500
             // A sleeping phone need not wake for this: nobody is looking.
-            try { AlarmManagerCompat.setExact(clock, AlarmManager.RTC, next.getLong(0) + 500, timer(context)) }
-            catch (e: SecurityException) { clock.set(AlarmManager.RTC, next.getLong(0) + 500, timer(context)) }
+            try { AlarmManagerCompat.setExact(clock, AlarmManager.RTC, moment, timer(context)) }
+            catch (e: SecurityException) { clock.set(AlarmManager.RTC, moment, timer(context)) }
         }
 
+        private fun sameDay(a: Long, b: Long): Boolean { val f = SimpleDateFormat("yyyyMMdd", Locale.US); return f.format(Date(a)) == f.format(Date(b)) }
+        /** "السبت ٢ يناير" or "Sat 2 Jan", without the weekday when there is little room. */
+        private fun dayOf(at: Long, wide: Boolean): String {
+            val text = if (Lang.english) SimpleDateFormat(if (wide) "EEE d MMM" else "d MMM", Locale.ENGLISH).format(Date(at)) else SimpleDateFormat(if (wide) "EEEE d MMMM" else "d MMMM", Locale("ar", "EG")).format(Date(at))
+            return if (Lang.english) text else text.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
+        }
         private fun nameOf(key: String, fast: Boolean) = if (key == "imsak") Lang.t("الإمساك", "Imsak") else if (fast) Lang.t("الإفطار", "Iftar") else Adhan.nameOf(key)
     }
 }

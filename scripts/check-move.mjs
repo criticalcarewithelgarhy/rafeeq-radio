@@ -5,7 +5,7 @@ const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome
 let failed = 0;
 const say = (ok, text) => { console.log("move:", ok ? "ok  " : "FAIL", text); if (!ok) failed = 1; };
 const p = await browser.newPage(), get = k => p.evaluate(k => JSON.parse(localStorage.getItem("rafeeq.radio." + k)), k);
-await p.goto(OLD + "manifest.json"); // same storage, no scripts
+await p.goto(OLD + "sw.js"); // same storage, no scripts
 await p.evaluate(() => {
   const s = { id: "my-test", name: "تجربة", urls: ["https://example.com/live"] };
   for (const [k, v] of Object.entries({ favorites: [s], alarm: { time: "05:10", days: [5], station: s }, prayer_city: "cairo", lang: "ar" })) localStorage.setItem("rafeeq.radio." + k, JSON.stringify(v));
@@ -19,5 +19,8 @@ await p.evaluate(() => localStorage.setItem("rafeeq.radio.favorites", "[]"));
 await p.goto(OLD + "#football", { waitUntil: "domcontentloaded" }).catch(() => {}); await sleep(5000);
 say(p.url() === NEW + "#football" && await p.evaluate(() => document.body.classList.contains("feed-mode")), "direct link: " + p.url());
 say((await get("favorites")).length === 0, "a second visit does not bring back what was removed");
+// Installed apps up to 3.13 read these at the old address, from a page of their own.
+await p.goto("http://localhost:8123/manifest.json");
+for (const f of ["news-ar.json", "football.json", "tv/index.json", "tv/eg.json"]) say(await p.evaluate(u => fetch(u).then(r => r.ok && r.json()).then(j => !!j, () => false), OLD + "feeds/" + f), "old apps get " + f);
 await browser.close();
 process.exit(failed);

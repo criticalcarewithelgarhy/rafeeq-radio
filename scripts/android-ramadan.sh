@@ -45,5 +45,8 @@ n=$(log | grep widget: | tail -1); jump "widget:"; sleep 25; m=$(log | grep widg
 # In Arabic and dark, in the afternoon: to look at.
 adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -n $MAIN >/dev/null; sleep 4; open_settings; tap "=Dark"; sleep 1; adb shell input keyevent BACK; sleep 1; to_arabic; adb shell input keyevent HOME; sleep 2
 adb shell date 021215002027.00 >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; sleep 4; shot 70-widget-ar-dark; log | grep "widget size" | sort | uniq -c
+log | grep "widget date" | tail -1 | grep -q "الجمعة ١٢ فبراير · ٥ رمضان ١٤٤٨" && ok "both dates of today" || bad "wrong dates: $(log | grep "widget date" | tail -1)"
+adb shell date 021223502027.00 >/dev/null; adb shell am start -n $MAIN >/dev/null; sleep 5; adb shell input keyevent HOME; sleep 2; log | grep "widget date" | tail -1 | grep -q "١٢ فبراير · ٥ رمضان" && ok "after Isha still the dates of today" || bad "the dates change too early"
+adb shell date 021223592027.50 >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; sleep 25; shot 71-widget-midnight; log | grep "widget date" | tail -1 | grep -q "السبت ١٣ فبراير · ٦ رمضان" && ok "the dates change at midnight" || bad "the dates stay after midnight: $(log | grep "widget date" | tail -1)"
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 exit $FAILED

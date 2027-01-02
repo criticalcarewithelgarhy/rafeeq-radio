@@ -6,9 +6,9 @@
   var CONNECT_MS = 15000, HIDE_MS = 4000;
 
   /* ---------- lists ---------- */
-  function get(path) { return fetch("/api/" + path).then(function (r) { if (!r.ok) throw new Error("http_" + r.status); return r.json(); }); }
+  function get(path) { return fetch("/feeds/" + path).then(function (r) { if (!r.ok) throw new Error("http_" + r.status); return r.json(); }); }
   function free() {
-    return Promise.all([get("free/channels"), get("iptv-org?lang=ara")]).then(function (r) { return { main: r[0], more: r[1].channels }; },
+    return Promise.all([get("tv-main.json"), get("tv-arabic.json")]).then(function (r) { return { main: r[0], more: r[1].channels }; },
       function () { throw new Error(T("تعذّر تحميل القنوات الآن. تأكد من الإنترنت.", "Could not load the channels. Check your internet connection.")); });
   }
 

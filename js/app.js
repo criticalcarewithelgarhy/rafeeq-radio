@@ -1184,7 +1184,7 @@
       var sh = Player.current();
       if (!sh) { toast(T("اختر محطة أولاً", "Pick a station first")); return; }
       if (sh.id.indexOf("my-") === 0) { toast(T("لا يمكن مشاركة محطة أضفتها بنفسك", "Stations you added yourself cannot be shared")); return; } // others cannot look it up
-      var site = window.RafeeqNative ? "https://radio.elgarhy.uk/" : location.origin + location.pathname;
+      var site = window.RafeeqNative ? "https://rafeeq.elgarhy.uk/" : location.origin + location.pathname;
       var shUrl = site + "#s=" + encodeURIComponent(sh.id);
       var shText = sh.name + (sh.tags ? " · " + sh.tags : "");
       if (window.RafeeqNative) RafeeqNative.share(sh.name, shText + "\n" + shUrl);

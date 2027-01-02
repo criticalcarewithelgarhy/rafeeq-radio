@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var BASE = (window.RafeeqNative ? "https://radio.elgarhy.uk/" : "") + "feeds/";
+  var BASE = (window.RafeeqNative ? "https://rafeeq.elgarhy.uk/" : "") + "feeds/";
   var SECTIONS = [["top", T("أهم الأخبار", "Top stories")], ["mideast", T("الشرق الأوسط", "Middle East")], ["business", T("اقتصاد", "Business")],
                   ["science", T("علوم وصحة وتقنية", "Science, health & tech")], ["sport", T("رياضة", "Sport")]];
   /* For the menu, which is there before the file is. The same list as in server/feeds.py. */

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>رفيق</title>
+<link rel="canonical" href="https://rafeeq.elgarhy.uk/">
+<script>
+/* All that is left of radio.elgarhy.uk: it sends visitors to rafeeq.elgarhy.uk. Browsers keep favorites, alarms and settings
+   per address, so this page hands them over in the part of the link after "#", which is never sent to a server. js/move.js takes them in. */
+(function () {
+  var P = "rafeeq.radio.", data = {};
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k.indexOf(P) === 0 && !/^cache/.test(k.slice(P.length))) data[k.slice(P.length)] = localStorage.getItem(k);
+    }
+  } catch (e) {}
+  location.replace("https://rafeeq.elgarhy.uk/" + location.search + "#move=" + encodeURIComponent(JSON.stringify({ link: location.hash, data: data })));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://rafeeq.elgarhy.uk/"></noscript>
+</head>
+<body style="background:#0d1220;color:#f3efe4;font:1.1rem sans-serif;text-align:center;padding-top:30vh">
+<p>انتقل رفيق إلى <a style="color:#f4d394" href="https://rafeeq.elgarhy.uk/">rafeeq.elgarhy.uk</a></p>
+</body>
+</html>

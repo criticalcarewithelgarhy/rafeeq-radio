@@ -15,7 +15,7 @@ jobs:
       - run: |
           python3 scripts/build-site.py site
           python3 scripts/shot-feeds.py site; python3 server/feeds.py site/feeds news
-          mkdir -p site/api/free; curl -sf https://tv.elgarhy.uk/api/free/channels -o site/api/free/channels; curl -sf 'https://tv.elgarhy.uk/api/iptv-org?lang=ara' -o site/api/iptv-org
+          for f in tv-main tv-arabic; do curl -sf "https://rafeeq.elgarhy.uk/feeds/$f.json" -o "site/feeds/$f.json"; done
           python3 server/tvworld.py site/feeds --quick
           (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &)
           sleep 2; mkdir shots

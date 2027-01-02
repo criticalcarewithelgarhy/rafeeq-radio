@@ -24,7 +24,7 @@
   /* items: what is on screen. kind: the open shelf of "mine". token: marks the current screen, so late answers are dropped. */
   var state = { on: false, tab: "arabic", kind: "live", items: [], query: "", token: 0 };
   var stack = [], tokens = 0; // stack: the screens under this one, put back as they were
-  var source = { has: false }, free = null, world = {}, WORLD = (web ? "" : "https://radio.elgarhy.uk/") + "feeds/tv/"; // made by server/tvworld.py
+  var source = { has: false }, free = null, world = {}, WORLD = (web ? "" : "https://rafeeq.elgarhy.uk/") + "feeds/tv/"; // made by server/tvworld.py
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);

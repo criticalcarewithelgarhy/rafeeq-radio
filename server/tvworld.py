@@ -3,10 +3,12 @@
 tv/index.json ({t, total, countries: {code: channels}, kinds: {type: channels}}), tv/<code>.json, tv/kind-<type>.json
 without the dead ones, and tv/all.json for searching.
 Usage: server/tvworld.py <output folder> [--quick]      (--quick: does not test the channels)
+       server/tvworld.py <output folder> --arabic       every four hours: only tv-main.json (the channels of server/tv-main.json)
+                                                        and tv-arabic.json (iptv-org's Arabic list), tested down to the video
 
 Once a day. A channel is {id, name, logo, cat, cc, urls, health}: "ok" answered from the server, "dead" did not,
 "unknown" may be closed only to the server's country. The ids are the same as in Rafeeq TV's Arabic list."""
-import collections, http.client, json, os, pathlib, random, re, sys, time, urllib.error, urllib.parse, urllib.request, zlib
+import collections, hashlib, http.client, json, os, pathlib, random, re, sys, time, urllib.error, urllib.parse, urllib.request, zlib
 from concurrent.futures import ThreadPoolExecutor
 
 LIST = "https://iptv-org.github.io/"
@@ -90,6 +92,50 @@ def health(c):
     return found
 
 
+def probe_video(url):
+    """Down to the video itself: some broadcasters give everyone the playlist and refuse the video."""
+    try:
+        for step in range(3):
+            data, base, cors = fetch(url, 300_000, 8)
+            if cors not in ("*", AGENT["Origin"]): return "dead"  # browsers refuse it
+            if b"#EXTM3U" not in data[:2000]: return "ok" if len(data) > 500 and b"<html" not in data[:500].lower() else "dead"
+            lines = [x.strip() for x in data.decode("utf-8", "replace").splitlines() if x.strip() and not x.startswith("#")]
+            if not lines: return "dead"
+            url = urllib.parse.urljoin(base, lines[0] if b"#EXT-X-STREAM-INF" in data else lines[-1])
+    except urllib.error.HTTPError as e: return "geo-blocked" if e.code in (403, 451) else "dead"
+    except (OSError, ValueError, zlib.error, http.client.HTTPException): pass
+    return "dead"
+
+
+def health_video(c):
+    found = "dead"
+    for u in c["urls"]:
+        h = probe_video(u)
+        if h == "ok": return h
+        if h == "geo-blocked": found = h
+    return found
+
+
+def arabic(out):
+    main = json.loads(pathlib.Path(__file__).with_name("tv-main.json").read_text())
+    more, seen = [], set()
+    for info, url in parse(fetch(LIST + "iptv/languages/ara.m3u", 20_000_000, 60)[0].decode("utf-8", "replace")):
+        key = "iptv_" + (attr(info, "tvg-id") or hashlib.sha1(url.encode()).hexdigest()[:12])  # favorites are saved by it
+        if key in seen: continue
+        seen.add(key)
+        name = attr(info, "tvg-name") or info.rsplit(",", 1)[-1].strip()
+        more.append({"id": key, "name": re.sub(r"\s*(\(\d+[pi]\)|\[[^\]]*\])", "", name).strip() or name, "logo": attr(info, "tvg-logo"), "category": attr(info, "group-title"), "urls": [url]})
+    if len(more) < 100: sys.exit(f"only {len(more)} Arabic channels: keeping the old lists")
+    with ThreadPoolExecutor(12) as pool:
+        for c, h in zip(main + more, pool.map(health_video, main + more)): c["health"] = h
+    good = sum(c["health"] == "ok" for c in main + more)
+    if good < len(more) // 5: sys.exit(f"only {good} answered: the network here is down")
+    more.sort(key=lambda c: {"ok": 0, "geo-blocked": 1}.get(c["health"], 2))
+    write(out / "tv-main.json", main)
+    write(out / "tv-arabic.json", {"enabled": True, "channels": more})
+    print(len(main), "+", len(more), "Arabic channels,", dict(collections.Counter(c["health"] for c in main + more)))
+
+
 def write(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
@@ -135,4 +181,5 @@ def main(out, quick):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2: sys.exit(__doc__)
-    main(pathlib.Path(sys.argv[1]), "--quick" in sys.argv)
+    if "--arabic" in sys.argv: arabic(pathlib.Path(sys.argv[1]))
+    else: main(pathlib.Path(sys.argv[1]), "--quick" in sys.argv)
