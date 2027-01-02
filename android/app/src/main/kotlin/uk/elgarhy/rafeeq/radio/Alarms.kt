@@ -27,6 +27,7 @@ object Lang {
 
 /**
  * The radio alarms: a list of { id, time "07:00", days [0 = Sunday … 6], station, gentle }. No days means once.
+ * One before Fajr also has { fajr: minutes, ramadan, times: [its coming moments] }, worked out by js/alarm.js.
  * The next one is handed to the phone's alarm clock, so it rings with the app closed and the phone asleep.
  * Kept in storage that is readable before the first unlock: phones often restart at night.
  */
@@ -35,6 +36,9 @@ object Alarms {
     const val RING = "uk.elgarhy.rafeeq.RING"
     private const val SNOOZE_MINUTES = 10
     private const val LATE_MS = 10 * 60_000L
+    private const val NEVER = 9_007_199_254_740_991L // the largest whole number the web screens can read
+
+    private fun once(alarm: JSONObject) = alarm.getJSONArray("days").length() == 0 && !alarm.optBoolean("ramadan")
 
     private fun early(context: Context) = if (Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context
     fun prefs(context: Context): SharedPreferences = early(context).getSharedPreferences("alarm", Context.MODE_PRIVATE)
@@ -64,12 +68,14 @@ object Alarms {
     }
     private fun save(context: Context, list: List<JSONObject>) = prefs(context).edit().putString("alarms", JSONArray(list).toString()).remove("alarm").commit()
 
-    /** Replaces the whole list. A snooze goes on, unless its alarm was taken off the list or none is left. */
-    fun set(context: Context, alarms: JSONArray) {
+    /** Replaces the whole list; [keep] = one that is due this moment still rings. A snooze goes on, unless its alarm was taken off the list or none is left. */
+    fun set(context: Context, alarms: JSONArray, keep: Boolean = false) {
         val now = System.currentTimeMillis(); val before = list(context)
         val list = List(alarms.length()) { alarms.getJSONObject(it) }.map { a ->
             val clean = JSONObject().put("id", a.getString("id")).put("time", a.getString("time")).put("days", a.optJSONArray("days") ?: JSONArray()).put("station", a.optJSONObject("station") ?: JSONObject()).put("gentle", a.optBoolean("gentle"))
-            clean.put("at", next(clean, now))
+            if (a.optInt("fajr") > 0) clean.put("fajr", a.getInt("fajr")).put("ramadan", a.optBoolean("ramadan")).put("times", a.optJSONArray("times") ?: JSONArray())
+            val due = before.firstOrNull { it.optString("id") == a.getString("id") }?.optLong("at")?.takeIf { keep && it <= now && now - it < LATE_MS }
+            clean.put("at", due ?: next(clean, now))
         }
         save(context, list)
         val removed = before.map { it.optString("id") } - list.map { it.optString("id") }.toSet()
@@ -84,6 +90,11 @@ object Alarms {
 
     /** The next moment after [from] when the alarm's clock time comes round on one of its days. */
     fun next(alarm: JSONObject, from: Long): Long {
+        val times = alarm.optJSONArray("times")
+        if (alarm.optInt("fajr") > 0 && times != null) {
+            (0 until times.length()).map { times.getLong(it) }.firstOrNull { it > from }?.let { return it }
+            if (alarm.optBoolean("ramadan")) return NEVER // until the app is opened and knows the next one
+        }
         val (h, m) = alarm.getString("time").split(":").map { it.toInt() }
         val days = alarm.getJSONArray("days").let { d -> List(d.length()) { d.getInt(it) } }
         val c = Calendar.getInstance()
@@ -105,7 +116,7 @@ object Alarms {
         fun justMissed(at: Long) = at <= now && now - at < LATE_MS
         save(context, list(context).mapNotNull { a ->
             if (justMissed(a.optLong("at"))) a
-            else if (a.getJSONArray("days").length() == 0 && a.optLong("at") <= now) null
+            else if (once(a) && a.optLong("at") <= now) null
             else a.put("at", next(a, now))
         })
         read(context, "snooze")?.optLong("at")?.let { if (it <= now && !justMissed(it)) write(context, "snooze", null) }
@@ -120,7 +131,7 @@ object Alarms {
         save(context, list(context).mapNotNull { a ->
             if (a.optLong("at") > now) return@mapNotNull a
             station = (a.optJSONObject("station") ?: JSONObject()).put("alarmId", a.optString("id")).put("gentle", a.optBoolean("gentle"))
-            if (a.getJSONArray("days").length() == 0) null else a.put("at", next(a, now))
+            if (once(a)) null else a.put("at", next(a, now))
         })
         schedule(context)
         return station
@@ -129,7 +140,7 @@ object Alarms {
     private fun schedule(context: Context) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val ring = PendingIntent.getBroadcast(context, 1, Intent(context, AlarmReceiver::class.java).setAction(RING), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val at = (list(context).map { it.optLong("at") } + listOfNotNull(read(context, "snooze")?.optLong("at"))).minOrNull()
+        val at = (list(context).map { it.optLong("at") } + listOfNotNull(read(context, "snooze")?.optLong("at"))).filter { it < NEVER }.minOrNull()
         if (at == null) { manager.cancel(ring); Log.i(TAG, "none set"); return }
         val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try { manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, open), ring) }
@@ -145,7 +156,7 @@ object Alarms {
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Adhan.CALL) { Adhan.due(context); return }
-        if (intent.action != Alarms.RING) { Alarms.refresh(context); Adhan.schedule(context); return }
+        if (intent.action != Alarms.RING) { Alarms.refresh(context); Adhan.schedule(context); PrayerWidget.update(context); return }
         val station = Alarms.due(context) ?: return
         context.stopService(Intent(context, AdhanService::class.java))
         ContextCompat.startForegroundService(context, Intent(context, AlarmService::class.java).setAction(Alarms.RING).putExtra("station", station.toString()))

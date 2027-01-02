@@ -138,13 +138,31 @@
     r = row(T("الأذان", "Adhan"));
     button(r, "prayer-times", T("الأذان والتذكير", "Adhan and reminder")).id = "set-adhan"; button(r, "adhan-voices", T("الصوت", "Voice")).id = "set-voice";
     Array.prototype.forEach.call(document.querySelectorAll("#prayer-panel .prayer-opt"), function (o) { box.appendChild(o); }); // the pause at the adhan and the Hijri date
+    if (Ramadan.canWidget) button(row(T("على شاشة الهاتف", "On the home screen")), "widget-add", T("إضافة مواقيت الصلاة", "Add prayer times"));
+    group(T("رمضان", "Ramadan"));
+    function choose(into, id, label, options, value, fn) {
+      var s = el("select", "focusable");
+      s.id = id; s.setAttribute("aria-label", label);
+      options.forEach(function (o) { var e = el("option", "", o[1]); e.value = o[0]; s.appendChild(e); });
+      s.value = String(value);
+      s.addEventListener("change", function () { fn(s.value); updateAlarmBadge(); updatePrayerDisplay(); });
+      into.appendChild(s);
+    }
+    var name = T("عدّاد الإفطار والإمساك", "Iftar and imsak countdown");
+    choose(row(name), "ramadan-mode", name, [["auto", T("في رمضان", "In Ramadan")], ["on", T("كل يوم (صيام آخر)", "Every day (other fasts)")], ["off", T("بدون", "Off")]], Ramadan.mode(), function (v) { Ramadan.setMode(v); });
+    name = T("الإمساك قبل الفجر", "Imsak before Fajr");
+    choose(row(name), "imsak-before", name, Ramadan.IMSAK.map(function (n) { return [n, n ? duration(n) : T("مع الفجر", "At Fajr")]; }), Ramadan.imsak(), function (v) { Ramadan.setImsak(+v); });
+    button(row(T("منبه السحور", "Suhoor alarm")), "suhoor", "");
   }
   function paintSettings() {
     var city = Prayer.currentCityId();
     $("set-city").textContent = (city ? Prayer.getDay(city).city : T("اختر مدينتك", "Choose your city")) + " ▾";
     $("set-adhan").disabled = $("set-voice").disabled = !city;
     $("hijri-shift").value = String(Store.get("hijri_shift", 0));
+    var early = suhoor();
+    $("suhoor").textContent = early ? T("قبل الفجر بـ ", "Before Fajr: ") + duration(early.fajr) : T("ضبط", "Set");
   }
+  function suhoor() { return Alarm.list().filter(function (a) { return a.fajr; })[0]; }
   /* A panel opened from the settings leads back to them when it closes. */
   var PANELS = ["country-panel", "prayer-panel", "prayer-times", "voice-panel"], fromSettings = false;
   function showSettings(on) {
@@ -735,13 +753,19 @@
 
   /* ---------- alarm ---------- */
   var alarmsShown = "";
+  /* One before Fajr rings at another time every day. */
+  function alarmTime(a) {
+    var d = a.fajr && Alarm.next(a);
+    return d ? ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) : a.time;
+  }
   function updateAlarmBadge() {
-    var list = Alarm.list(), key = JSON.stringify(list.map(function (a) { return [a.id, a.time]; })) + ScreenUI.formatTime("15:00");
+    var list = Alarm.list().filter(function (a) { var t = a.fajr && Alarm.next(a); return !a.fajr || t && t - Date.now() < 86400000; }); // one for Ramadan is not in the way all year
+    var key = JSON.stringify(list.map(function (a) { return [a.id, alarmTime(a)]; })) + ScreenUI.formatTime("15:00");
     if (key === alarmsShown) return; // keeps the remote's focus where it is
     alarmsShown = key;
     Array.prototype.forEach.call(document.querySelectorAll(".badge-alarm, .alarm-more"), function (b) { b.parentNode.removeChild(b); });
     list.forEach(function (a) {
-      var b = el("button", "badge badge-alarm focusable", "⏰ " + ScreenUI.formatTime(a.time));
+      var b = el("button", "badge badge-alarm focusable", "⏰ " + ScreenUI.formatTime(alarmTime(a)));
       b.dataset.action = "alarm-edit"; b.dataset.id = a.id; b.title = T("تعديل المنبه", "Edit alarm");
       $("btn-prayer").parentNode.insertBefore(b, $("btn-prayer"));
     });
@@ -767,6 +791,7 @@
     return !days.length ? T("مرة واحدة", "Once") : days.length === 7 ? T("كل يوم", "Every day")
       : T("كل ", "Every ") + [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return days.indexOf(d) >= 0; }).map(function (d) { return DAYS[d]; }).join(T(" و", ", "));
   }
+  var RAMADAN_ONLY = T("كل ليلة في رمضان", "Every night of Ramadan");
   /* From the menu: the alarms there are, or the form when there are none. */
   function openAlarms() {
     var list = Alarm.list(), box = $("alarm-list");
@@ -776,9 +801,11 @@
     list.forEach(function (a) {
       var b = el("button", "alarm-row focusable");
       b.dataset.action = "alarm-edit"; b.dataset.id = a.id;
-      b.appendChild(el("b", "", ScreenUI.formatTime(a.time)));
-      var info = el("div"), short = a.days.length > 2 && a.days.length < 7;
-      info.appendChild(el("span", "", short ? [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return a.days.indexOf(d) >= 0; }).map(function (d) { return DAY_SHORT[d]; }).join(" \u00B7 ") : daysText(a.days)));
+      b.appendChild(el("b", "", ScreenUI.formatTime(alarmTime(a))));
+      var info = el("div");
+      if (a.fajr) info.appendChild(el("span", "", T("قبل الفجر بـ ", "Before Fajr: ") + duration(a.fajr)));
+      var short = a.days.length > 2 && a.days.length < 7;
+      info.appendChild(el("span", "", short ? [6, 0, 1, 2, 3, 4, 5].filter(function (d) { return a.days.indexOf(d) >= 0; }).map(function (d) { return DAY_SHORT[d]; }).join(" \u00B7 ") : a.ramadan ? RAMADAN_ONLY : daysText(a.days)));
       if (a.station && a.station.name) info.appendChild(el("span", "", Sources.local(a.station).name));
       b.appendChild(info);
       box.appendChild(b);
@@ -802,6 +829,9 @@
     showAlarmTime();
     alarmDays = set ? set.days.slice() : [];
     $("alarm-gentle").checked = !!(set && set.gentle);
+    $("alarm-kind").value = set && set.fajr ? "fajr" : "";
+    $("alarm-before").value = String(set && set.fajr || 45);
+    $("alarm-ramadan").checked = set && set.fajr ? !!set.ramadan : true;
     $("alarm-off").hidden = !set;
     $("alarm-add").hidden = !set || Alarm.list().length >= Alarm.MAX;
     $("alarm-save").textContent = set ? T("حفظ التعديل", "Save changes") : T("ضبط المنبه", "Set alarm");
@@ -824,17 +854,37 @@
       var on = alarmDays.indexOf(+b.dataset.day) >= 0;
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     });
-    $("alarm-repeat").textContent = n ? daysText(alarmDays) : T("مرة واحدة · اختر أياماً للتكرار", "Once · pick days to repeat");
+    var fajr = $("alarm-kind").value === "fajr", ramadan = fajr && $("alarm-ramadan").checked;
+    $("alarm-before").hidden = $("alarm-ramadan-row").hidden = !fajr;
+    document.querySelector("#alarm-panel .time-box").hidden = fajr;
+    box.hidden = ramadan;
+    var first = fajr && Ramadan.beforeFajr(Prayer.currentCityId(), +$("alarm-before").value, ramadan, alarmDays)[0];
+    $("alarm-repeat").textContent = (ramadan ? RAMADAN_ONLY : n ? daysText(alarmDays) : T("مرة واحدة · اختر أياماً للتكرار", "Once · pick days to repeat"))
+      + (first ? T(" · أول مرة: ", " · first: ") + firstText(first) : "");
+  }
+  /* "الاثنين ٨ فبراير ٤:٢٥ ص" */
+  function firstText(at) {
+    var d = new Date(at), day = "";
+    try { day = d.toLocaleDateString(T("ar-EG", "en-GB"), { weekday: "long", day: "numeric", month: "long" }) + " "; } catch (e) {}
+    return day + ScreenUI.formatTime(("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2));
   }
   function saveAlarm() {
     var time = $("alarm-time").value, alarm = { id: alarmId, time: time, days: alarmDays.slice(), station: alarmStations[+$("alarm-station").value], gentle: $("alarm-gentle").checked };
-    if (!time) { toast(T("اختر وقت المنبه أولاً", "Choose the alarm time first")); return; }
+    if ($("alarm-kind").value === "fajr") {
+      if (!Prayer.currentCityId()) { toast(T("اختر مدينة الصلاة أولاً، فالمنبه يتبع الفجر فيها", "Choose your prayer city first: this alarm follows its Fajr")); return; }
+      alarm.fajr = +$("alarm-before").value; alarm.ramadan = $("alarm-ramadan").checked; alarm.time = "04:00"; // the time is worked out from Fajr
+      if (alarm.ramadan) {
+        alarm.days = [];
+        if (Ramadan.mode() === "off") { Ramadan.setMode("auto"); if ($("ramadan-mode")) $("ramadan-mode").value = "auto"; }
+      }
+      if (!Ramadan.beforeFajr(Prayer.currentCityId(), alarm.fajr, alarm.ramadan, alarm.days).length) { toast(T("لا يعرف هذا الجهاز التاريخ الهجري. اختر الأيام بدلاً من رمضان.", "This device does not know the Hijri calendar. Pick days instead of Ramadan.")); return; }
+    } else if (!time) { toast(T("اختر وقت المنبه أولاً", "Choose the alarm time first")); return; }
     var res = Alarm.set(alarm);
     $("alarm-panel").hidden = true;
     updateAlarmBadge();
     toast(res.exact === false ? T("ضُبط المنبه. اسمح لرفيق بالمنبهات حتى يرن في موعده تماماً.", "Alarm set. Allow alarms for Rafeeq so it rings exactly on time.")
       : res.silent ? T("ضُبط المنبه، لكن صوت المنبه في هاتفك مغلق. ارفعه.", "Alarm set, but your phone’s alarm volume is off. Turn it up.")
-      : "⏰ " + ScreenUI.formatTime(time) + " · " + T("بعد ", "in ") + duration(Math.max(1, Math.ceil((Alarm.next(alarm) - Date.now()) / 60000))));
+      : alarm.fajr ? "⏰ " + firstText(Alarm.next(alarm)) : "⏰ " + ScreenUI.formatTime(time) + " · " + T("بعد ", "in ") + duration(Math.max(1, Math.ceil((Alarm.next(alarm) - Date.now()) / 60000))));
   }
 
   /* ---------- prayer ---------- */
@@ -850,18 +900,21 @@
     if (!cityId) {
       btn.textContent = T("اختر مدينة للصلاة", "Choose a prayer city");
       btn.hidden = false;
-      next.hidden = true;
+      next.hidden = $("fast-next").hidden = true;
       return;
     }
     btn.hidden = true;
-    var info = Prayer.getNext(cityId);
+    var info = Prayer.getNext(cityId), fast = Ramadan.next(cityId), iftar = fast && fast.key === "maghrib";
+    var same = iftar && info && info.key === "maghrib"; // one line says both
     if (!info) { next.hidden = true; return; }
     /* Format: "دبي · العصر ١٥:٣٢ · ٤٥ د". The city is there so that a wrong one is noticed. */
     var timeAr = ScreenUI.formatTime(info.time);
     next.textContent = "";
     next.appendChild(el("span", "pn-city", Prayer.getCityName(cityId))); // gives way first when the line is full
-    next.appendChild(el("span", "pn-time", " \u00B7 " + info.name + " " + timeAr + " \u00B7 " + duration(info.minutes)));
+    next.appendChild(el("span", "pn-time", " \u00B7 " + (same ? T("الإفطار", "Iftar") : info.name) + " " + timeAr + " \u00B7 " + duration(info.minutes)));
     next.hidden = false;
+    $("fast-next").hidden = !fast || same;
+    if (fast) $("fast-next").textContent = (iftar ? T("🌙 الإفطار ", "🌙 Iftar ") : T("🌙 الإمساك ", "🌙 Imsak ")) + ScreenUI.formatTime(fast.time) + " \u00B7 " + duration(fast.minutes);
     if (!$("prayer-times").hidden) renderPrayerTimes(); // keep the open list current
 
   }
@@ -930,6 +983,14 @@
     var held = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.key : "";
     box.textContent = "";
     day.items.forEach(function (p) {
+      var d = day.date, early = p.key === "fajr" ? Ramadan.imsakFor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (p.tomorrow ? 1 : 0)), p.time) : "";
+      if (early) {
+        var im = el("div", "pt-row pt-imsak");
+        im.appendChild(el("span", "pt-name", T("الإمساك", "Imsak") + (p.tomorrow ? T(" (غداً)", " (tomorrow)") : "")));
+        im.appendChild(el("span", "pt-time", ScreenUI.formatTime(early)));
+        im.appendChild(el("span", "chip pt-adhan"));
+        box.appendChild(im);
+      }
       var row = el("div", "pt-row" + (p.next ? " next" : ""));
       row.appendChild(el("span", "pt-name", p.name));
       if (p.next) {
@@ -1001,6 +1062,7 @@
     if (name === "font-up") Store.set("scale", ScreenUI.stepTextScale(1));
     if (name === "clock-12" || name === "clock-24" || name === "clock-switch") {
       ScreenUI.setClock12(name === "clock-switch" ? !ScreenUI.is12h() : name === "clock-12");
+      Ramadan.sync(); // the widget shows times too
       updateAlarmBadge(); updatePrayerDisplay();
     }
     if (name === "theme-dark" || name === "theme-light" || name === "theme-auto") Theme.set(name.slice(6));
@@ -1081,6 +1143,12 @@
     }
     if (name === "alarm-pick") Alarm.pick();
     if (name === "alarm-set") saveAlarm();
+    if (name === "widget-add") Ramadan.addWidget();
+    if (name === "suhoor") {
+      var early = suhoor();
+      showSettings(false); openAlarm(early ? early.id : "");
+      $("alarm-kind").value = "fajr"; showAlarmDays(); $("alarm-panel").hidden = false;
+    }
     if (name === "alarm-cancel") {
       Alarm.cancel(alarmId);
       $("alarm-panel").hidden = true;
@@ -1120,7 +1188,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-action]");
     if (!e.target.closest("#country-panel, [data-action=country-open]")) $("country-panel").hidden = true;
-    if (!e.target.closest("#prayer-times, #voice-panel, #prayer-next, #adhan-bar")) $("prayer-times").hidden = $("voice-panel").hidden = true; // tap outside closes it. Before the action, which may draw the list again
+    if (!e.target.closest("#prayer-times, #voice-panel, .prayer-next, #adhan-bar")) $("prayer-times").hidden = $("voice-panel").hidden = true; // tap outside closes it. Before the action, which may draw the list again
     if (!e.target.closest("#settings-panel, [data-action=settings], " + PANELS.map(function (id) { return "#" + id; }).join())) { $("settings-panel").hidden = true; fromSettings = false; }
     if (b) { Nav.focus(b); doAction(b.dataset.action, b); }
     backToSettings();
@@ -1309,6 +1377,8 @@
 
   $("alarm-time").addEventListener("input", showAlarmTime);
   $("alarm-time").addEventListener("change", showAlarmTime);
+  [15, 30, 45, 60, 75, 90, 120].forEach(function (n) { var o = el("option", "", T("بـ ", "") + duration(n) + T("", " before Fajr")); o.value = n; $("alarm-before").appendChild(o); });
+  ["alarm-kind", "alarm-before", "alarm-ramadan"].forEach(function (id) { $(id).addEventListener("change", showAlarmDays); });
   $("alarm-pick").hidden = !Alarm.canPick;
   $("alarm-note").hidden = Alarm.native;
   $("alarm-note").textContent = isTvLayout ? T("يعمل المنبه فقط والتلفزيون مفتوح على هذا التطبيق.", "The alarm only works while the TV is on and showing this app.")

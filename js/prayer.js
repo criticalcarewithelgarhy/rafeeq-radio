@@ -214,7 +214,7 @@
     return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
   }
 
-  var HIJRI = [T("المحرم", "Muharram"), T("صفر", "Safar"), T("ربيع الأول", "Rabi I"), T("ربيع الآخر", "Rabi II"), T("جمادى الأولى", "Jumada I"), T("جمادى الآخرة", "Jumada II"),
+  var hijriFormat = null, HIJRI = [T("المحرم", "Muharram"), T("صفر", "Safar"), T("ربيع الأول", "Rabi I"), T("ربيع الآخر", "Rabi II"), T("جمادى الأولى", "Jumada I"), T("جمادى الآخرة", "Jumada II"),
     T("رجب", "Rajab"), T("شعبان", "Shaban"), T("رمضان", "Ramadan"), T("شوال", "Shawwal"), T("ذو القعدة", "Dhul Qadah"), T("ذو الحجة", "Dhul Hijjah")];
 
   window.Prayer = {
@@ -234,7 +234,7 @@
       var d = nowIn(city), times = timesFor(city, d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + day));
       return ["fajr", "duhr", "asr", "maghrib", "isha"].filter(function (k) { return times[k] !== "--:--"; }).map(function (k) {
         var utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + hhmmToMinutes(times[k]) * 60000;
-        return { key: k, at: utc - zoneOffset(city, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)) * 3600000 };
+        return { key: k, time: times[k], at: utc - zoneOffset(city, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)) * 3600000 };
       });
     },
 
@@ -246,13 +246,23 @@
 
     /* "١٠ رجب ١٤٤٨ هـ", by the Umm al-Qura calendar; shift = days for countries that began the month earlier or later. */
     hijri: function (date, shift) {
+      var p = this.hijriParts(date, shift);
+      return p ? Lang.digits(p.day) + " " + HIJRI[p.month - 1] + " " + Lang.digits(p.year) + T(" هـ", " AH") : "";
+    },
+    /* { day, month: 1…12, year }, or null where the browser does not know this calendar. */
+    hijriParts: function (date, shift) {
       try {
-        var f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric" }), p = {};
-        if (f.resolvedOptions().calendar.indexOf("islamic") !== 0) return "";
+        var f = hijriFormat = hijriFormat || new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric" }), p = {};
+        if (f.resolvedOptions().calendar.indexOf("islamic") !== 0) return null;
         f.formatToParts(new Date(date.getFullYear(), date.getMonth(), date.getDate() + (shift || 0), 12)).forEach(function (x) { p[x.type] = parseInt(x.value, 10); });
         // Only numbers from the browser: Android's has no names for these months and writes "July 1448 BC".
-        return p.day && HIJRI[p.month - 1] && p.year ? Lang.digits(p.day) + " " + HIJRI[p.month - 1] + " " + Lang.digits(p.year) + T(" هـ", " AH") : "";
-      } catch (e) { return ""; }
+        return p.day && HIJRI[p.month - 1] && p.year ? p : null;
+      } catch (e) { return null; }
+    },
+    /* The date in that city, so many days from today. */
+    dateOf: function (cityId, day) {
+      var d = nowIn(findCity(cityId));
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + day);
     },
 
     getNext: function (cityId) {
@@ -287,7 +297,7 @@
       return { city: cityName(city), date: today, items: ["fajr", "sunrise", "duhr", "asr", "maghrib", "isha"].map(function (k) {
         var isNext = k === next.key;
         return { key: k, name: NAMES[k] + (isNext && late ? T(" (غداً)", " (tomorrow)") : ""), time: isNext ? next.time : times[k],
-                 next: isNext, minutes: isNext ? next.minutes : null };
+                 next: isNext, tomorrow: isNext && late, minutes: isNext ? next.minutes : null };
       }) };
     },
 

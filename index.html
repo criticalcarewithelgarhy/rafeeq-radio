@@ -47,6 +47,7 @@
         <!-- one badge for each alarm comes here -->
         <button class="chip focusable" id="btn-prayer" data-action="prayer-toggle" hidden data-en="Prayer">الصلاة</button>
         <button id="prayer-next" class="prayer-next focusable" data-action="prayer-times" aria-haspopup="true" hidden></button>
+        <button id="fast-next" class="prayer-next fast-next focusable" data-action="prayer-times" hidden></button>
         <button class="chip focusable" id="btn-alarm" data-action="alarm-toggle" data-en="Alarm">منبه</button>
         <button class="chip focusable" id="btn-textsize" data-action="textsize" data-en="Bigger text">تكبير الخط</button>
         <button class="chip focusable" id="btn-settings" data-action="settings" data-en="⚙︎ Settings">⚙︎ الإعدادات</button>
@@ -55,6 +56,10 @@
       </div>
       <div id="alarm-panel" class="alarm-panel" hidden>
         <div id="alarm-list" class="alarm-list"></div>
+        <select id="alarm-kind" class="focusable" aria-label="نوع المنبه" data-en-label="Kind of alarm">
+          <option value="" data-en="At a fixed time">في وقت محدد</option><option value="fajr" data-en="Before Fajr (suhoor)">قبل الفجر (السحور)</option>
+        </select>
+        <select id="alarm-before" class="focusable" aria-label="قبل الفجر بـ" data-en-label="Time before Fajr"></select>
         <label class="time-box">
           <input type="time" id="alarm-time" class="focusable" aria-label="وقت المنبه" data-en-label="Alarm time">
           <span id="alarm-time-text" aria-hidden="true"></span>
@@ -62,6 +67,7 @@
         <select id="alarm-station" class="focusable" aria-label="محطة المنبه" data-en-label="Alarm station"></select>
         <button class="chip focusable" id="alarm-pick" data-action="alarm-pick" data-en="+ Sound from your phone’s files" hidden>+ صوت من ملفات هاتفك</button>
         <div id="alarm-days" class="alarm-days" role="group" aria-label="التكرار" data-en-label="Repeat"></div>
+        <label id="alarm-ramadan-row" class="prayer-opt"><input type="checkbox" id="alarm-ramadan" class="focusable"> <span data-en="Every night of Ramadan only">كل ليلة في رمضان فقط</span></label>
         <p id="alarm-repeat" class="alarm-line" role="status"></p>
         <label id="alarm-gentle-row" class="prayer-opt"><input type="checkbox" id="alarm-gentle" class="focusable"> <span data-en="Starts quietly and gets louder">يبدأ هادئاً ثم يعلو</span></label>
         <p id="alarm-note" class="alarm-line muted" hidden></p>
@@ -271,6 +277,7 @@
   <script src="js/prayer.js"></script>
   <script src="js/qibla.js"></script>
   <script src="js/alarm.js"></script>
+  <script src="js/ramadan.js"></script>
   <script src="js/adhan.js"></script>
   <script src="js/nowplaying.js"></script>
   <script src="js/screen.js"></script>

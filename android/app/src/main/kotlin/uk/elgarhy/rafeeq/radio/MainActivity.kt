@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -247,6 +248,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun darkPhone() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         @JavascriptInterface fun setLook(light: Boolean) {
             Alarms.prefs(applicationContext).edit().putBoolean("light", light).apply()
+            PrayerWidget.update(applicationContext)
             runOnUiThread { if (!isDestroyed) applyLook() }
         }
         @JavascriptInterface fun setLang(lang: String) = Lang.set(applicationContext, lang)
@@ -257,6 +259,11 @@ class MainActivity : ComponentActivity() {
             Alarms.set(applicationContext, list)
             return ready(more, true)
         }
+        /** The same alarms with new times before Fajr: nothing to ask. */
+        @JavascriptInterface fun refreshAlarms(alarms: String) = Alarms.set(applicationContext, JSONArray(alarms), true)
+        @JavascriptInterface fun setTimes(times: String) = PrayerWidget.set(applicationContext, times)
+        @JavascriptInterface fun canAddWidget() = Build.VERSION.SDK_INT >= 26 && AppWidgetManager.getInstance(this@MainActivity)?.isRequestPinAppWidgetSupported == true
+        @JavascriptInterface fun addWidget() = runOnUiThread { if (Build.VERSION.SDK_INT >= 26) AppWidgetManager.getInstance(this@MainActivity)?.requestPinAppWidget(PrayerWidget.name(this@MainActivity), null, null) }
         /** The times of the coming weeks, see [Adhan]. [ask]: the listener has just turned it on. */
         @JavascriptInterface fun setAdhan(plan: String, ask: Boolean): String {
             Adhan.set(applicationContext, JSONObject(plan))

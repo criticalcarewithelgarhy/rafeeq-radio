@@ -109,6 +109,7 @@
 
     /* Hands the times to the phone: at every start and after every change. ask = may open permission pages. */
     sync: function (ask) {
+      Ramadan.sync(); // the same occasions
       if (!native) return {};
       try { return JSON.parse(native.setAdhan(JSON.stringify({ city: Prayer.getCityName(Prayer.currentCityId()), calls: plan(DAYS), voice: { day: file("day", voice("day")), fajr: file("fajr", voice("fajr")) } }), !!ask)) || {}; } catch (e) { return {}; }
     },

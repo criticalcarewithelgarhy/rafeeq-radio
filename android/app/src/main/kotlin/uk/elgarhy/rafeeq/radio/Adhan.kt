@@ -122,7 +122,7 @@ object Adhan {
         schedule(context)
     }
 
-    private fun nameOf(prayer: String) = when (prayer) {
+    fun nameOf(prayer: String) = when (prayer) {
         "fajr" -> Lang.t("الفجر", "Fajr"); "duhr" -> Lang.t("الظهر", "Dhuhr"); "asr" -> Lang.t("العصر", "Asr"); "maghrib" -> Lang.t("المغرب", "Maghrib"); else -> Lang.t("العشاء", "Isha")
     }
 
