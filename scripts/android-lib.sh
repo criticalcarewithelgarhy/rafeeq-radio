@@ -21,6 +21,14 @@ for n in re.findall(r"<node [^>]*>",sys.stdin.read()):
   done
   bad "could not find: $1"; return 1
 }
+# The emulator's own home screen sometimes freezes while starting, and its message covers the app. Only that one is put away: a frozen Rafeeq must fail.
+launcher_dialog() {
+  for _ in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml | grep -q "Launcher isn.\{1,6\}t responding" || return 0
+    echo "the home screen of the emulator froze: closing its message"; tap "=Close app"; sleep 3
+  done
+}
 menu_end() { adb shell input swipe 600 1800 600 500 300; sleep 1; } # the settings at the end of the open side menu are below the screen
 # Opens the side menu. A slow emulator can lose a tap, so it looks whether the menu came.
 open_menu() {

@@ -21,7 +21,7 @@ done
 [ "$now" = "${DAY}06" ] || bad "could not set the clock"
 adb install -r "$APK" && ok "installs" || bad "install"
 adb logcat -c
-adb shell am start -W -n $MAIN; sleep 10
+adb shell am start -W -n $MAIN; sleep 10; launcher_dialog
 pixel() { adb exec-out screencap | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); w,h=struct.unpack("<2I",d[:8]); o=len(d)-w*h*4+(20*w+w//2)*4; print("light" if sum(d[o:o+3])>600 else "dark")'; } # the status bar takes the colour of the page
 shot 37-first; [ "$(pixel)" = light ] && ok "starts light on a light phone" || bad "a new listener does not get the look of the phone"
 open_menu; sees "Favorites" && ok "English on an English phone" || bad "does not follow the phone's language"; adb shell input keyevent BACK; sleep 1; open_settings; shot 37b-settings-en; tap "=العربية"; sleep 6

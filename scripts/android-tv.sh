@@ -22,7 +22,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed # its "View
 adb install -r "$APK" && ok "installs" || bad "install"
 adb shell wm density 480 # 360dp wide, like most Samsung phones
 adb logcat -c
-adb shell am start -W -n $MAIN; sleep 10; to_arabic
+adb shell am start -W -n $MAIN; sleep 10; launcher_dialog; to_arabic
 menu "=تلفزيون"; shot 19-menu; tap "=القنوات العربية"; sees "الجزيرة" && ok "free channels listed" || bad "free channels missing"; sleep 3; shot 20-free
 menu "=مباشر"; shot 21-no-source
 tap "إضافة مصدر"; sleep 1; sees "عنوان الخادم" || { bad "source form does not open"; shot 21b; adb logcat -d > shots/logcat.txt; exit 1; }; tap "=عنوان الخادم"; sleep 1

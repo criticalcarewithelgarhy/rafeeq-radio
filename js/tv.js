@@ -323,9 +323,12 @@
       showPart(text ? state.all.filter(function (c) { return fits(c.name + " " + (c.alt || "") + " " + (c.tags || "")); }) : state.all, none || state.empty);
     } else if (state.find) { // a folder of the provider: only the phone has the whole of it
       var token = state.token, page = state.find(text);
+      state.found = null;
       page(0).then(function (r) {
         if (token !== state.token || state.text !== text) return;
         start(); say(r.items.length ? "" : none); append(r.items, r.total, page); finish();
+        state.found = text;
+        if (state.wide === text) enteredFolder(text);
       }, function (e) { if (token === state.token) say(e.message); });
       return;
     } else {
@@ -340,6 +343,13 @@
       b.dataset.action = "search-all";
       g.appendChild(b);
     }
+  }
+  /* The search key in a folder of the provider: its answer comes later. */
+  function enteredFolder(text) {
+    state.wide = text;
+    if (text !== state.text) filterHere(text);
+    else if (state.found === text) { state.wide = null; if (text && !state.items.length) search(text); }
+    paintWhere();
   }
   function hereName() { for (var i = stack.length - 1; i >= 0 && state.query; i--) if (!stack[i].query) return stack[i].title; return $("tv-title").textContent; }
   function paintWhere() { if (state.on) RadioSearch.scope($("top-search").value.trim() && hereName(), !!state.query); }
@@ -371,6 +381,7 @@
     head(k.title, k.sub, !k.back);
     $("tv-kinds").hidden = k.kinds;
     $("tv-grid").scrollTop = k.scroll;
+    if (k.stale) { state.text = null; filterHere(""); }
   }
   function tool(text, fn) { var b = el("button", "chip", text); if (fn) b.addEventListener("click", fn); $("tv-tools").appendChild(b); return b; }
 
@@ -541,8 +552,10 @@
   function search(text) {
     var words = Lang.plain(text.trim()).split(/\s+/), q = text.trim(), found = {}, picked = false, failed = "";
     leaveQuery();
-    if (state.text) filterHere("");
+    var stale = state.find && state.text; // a folder of the provider shows only what was found: it is read again on the way back
+    if (stale) state.text = ""; else if (state.text) filterHere("");
     push(); state.query = q;
+    if (stale) stack[stack.length - 1].stale = true;
     markTab("");
     head(T("بحث: ", "Search: ") + q, "", true);
     var token = clear(T("جارِ البحث…", "Searching…"));
@@ -626,7 +639,7 @@
     /* While typing: results come by themselves, and an empty box brings the list back. */
     typed: function (text) {
       clearTimeout(typing);
-      text = text.trim();
+      text = text.trim(); state.wide = null;
       if (state.query && !text) leaveQuery();
       else if (state.query) typing = setTimeout(function () { if (state.on && state.query && text.length > 1 && text !== state.query) search(text); }, 500);
       else if (state.find) typing = setTimeout(function () { if (state.on && !state.query) filterHere(text); }, 300);
@@ -634,7 +647,7 @@
       paintWhere();
     },
     /* The search key: what is not in this list is looked for everywhere. */
-    entered: function (text) { clearTimeout(typing); if (!state.query) filterHere(text.trim()); if (!state.query && state.find) { paintWhere(); return; } if (state.query ? state.query !== text.trim() : !state.items.length && !$("tv-empty").hidden) search(text); },
+    entered: function (text) { clearTimeout(typing); if (!state.query && state.find) { enteredFolder(text.trim()); return; } if (!state.query) filterHere(text.trim()); if (state.query ? state.query !== text.trim() : !state.items.length && !$("tv-empty").hidden) search(text); },
     here: function (text) { leaveQuery(); filterHere(text.trim()); paintWhere(); },
     countryChanged: function () { if (state.tab === "home" && !stack.length && !state.query) openTab("home"); },
     /* The Android back gesture. Returns false when there is nothing to go back from. */
@@ -642,8 +655,8 @@
       if (!state.on) return false;
       if (!web && !$("tv-form").hidden) { openForm(false); return true; }
       if (state.query && stack.length && !stack[stack.length - 1].query) { RadioSearch.clear(); leaveQuery(); paintWhere(); return true; }
-      if (stack.length) { RadioSearch.clear(); pop(); if (state.query) $("top-search").value = state.query; paintWhere(); return true; }
       if (state.text) { RadioSearch.clear(); filterHere(""); paintWhere(); return true; }
+      if (stack.length) { RadioSearch.clear(); pop(); if (state.query) $("top-search").value = state.query; paintWhere(); return true; }
       return false;
     }
   };

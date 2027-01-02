@@ -19,7 +19,7 @@ XML
 adb shell mkdir -p /data/data/$PKG/shared_prefs; adb push /tmp/p.xml /data/data/$PKG/shared_prefs/FlutterSharedPreferences.xml >/dev/null
 adb shell "chown -R $U:$U /data/data/$PKG/shared_prefs; restorecon -R /data/data/$PKG"
 adb logcat -c
-adb shell am start -W -n $MAIN; sleep 12; shot 01-start
+adb shell am start -W -n $MAIN; sleep 12; launcher_dialog; shot 01-start
 tap "Old Favorite" && ok "version 1 favorite carried over"
 wait_playing && ok "http station plays" || bad "http station does not play"; shot 02-playing
 sleep 8; shot 02b-song-title
