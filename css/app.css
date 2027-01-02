@@ -658,7 +658,7 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 #settings-panel .pt-head, #alarm-panel .pt-head { position: sticky; top: 0; z-index: 1; align-items: center; margin: 0 -1.2rem; padding: .8rem 1.2rem; background: var(--bg-2); }
 #settings-panel .pt-head .chip, #alarm-panel .pt-head .chip { margin: 0; }
 #alarm-panel { padding-top: 0; }
-#alarm-panel .pt-head { flex: 0 0 calc(100% + 2.4rem); box-sizing: border-box; display: flex; }
+#alarm-panel .pt-head { border-radius: inherit; flex: 0 0 calc(100% + 2.4rem); box-sizing: border-box; display: flex; }
 #settings-list h3 { margin: 1.1rem 0 .2rem; font-size: 1rem; color: var(--gold-2); }
 .set-row, #settings-list .prayer-opt { display: flex; align-items: center; min-height: 54px; margin: 0; padding: .3rem 0; border-bottom: 1px solid var(--line); font-size: 1rem; }
 .set-row .font-name { flex: 1; }
