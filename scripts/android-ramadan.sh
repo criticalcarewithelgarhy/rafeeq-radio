@@ -42,5 +42,8 @@ print(n)'; }
 G=$(gold); echo "gold: $G"; [ "${G:-0}" -gt 100 ] && ok "widget shows the next prayer" || bad "the widget is empty"
 n=$(log | grep widget: | tail -1); jump "widget:"; sleep 25; m=$(log | grep widget: | tail -1); shot 69-widget-next; echo "$n -> $m"
 [ "${n##*at }" != "${m##*at }" ] && ok "the widget moves on at the prayer" || bad "the widget stays on the old prayer"
+# In Arabic and dark, in the afternoon: to look at.
+adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -n $MAIN >/dev/null; sleep 4; open_settings; tap "=Dark"; sleep 1; adb shell input keyevent BACK; sleep 1; to_arabic; adb shell input keyevent HOME; sleep 2
+adb shell date 021215002027.00 >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; sleep 4; shot 70-widget-ar-dark; log | grep "widget size" | sort | uniq -c
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
 exit $FAILED

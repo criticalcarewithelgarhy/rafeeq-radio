@@ -137,10 +137,10 @@ object TvSource {
         val cat = args.optString("cat")
         val named = l.cats.mapTo(HashSet()) { it.first }
         val hits = when {
-            words.isNotEmpty() -> l.channels.filter { c -> words.all { c.search.contains(it) } }
+            !args.has("cat") -> l.channels
             cat.isEmpty() -> l.channels.filter { it.cat !in named }
             else -> l.channels.filter { it.cat == cat }
-        }
+        }.filter { c -> words.all { c.search.contains(it) } }
         val offset = args.optInt("offset"); val limit = args.optInt("limit", 60)
         val out = JSONArray()
         hits.drop(offset).take(limit).forEach { out.put(JSONObject().put("id", it.id).put("name", it.name).put("logo", it.logo).put("vod", kind != "live")) }

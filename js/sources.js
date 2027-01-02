@@ -286,6 +286,11 @@
     return rbPage(list.query, offset);
   }
 
+  /* The stations of a list with this text in the name, also those that are not loaded yet. */
+  function within(list, text) {
+    return rbPage(list.query.split("|").map(function (q) { return (q ? q + "&" : "") + "name=" + encodeURIComponent(text); }).join("|"), 0);
+  }
+
   /* ---------- folders: countries and genres ---------- */
   function cachedFolder(key, fetcher) {
     var c = Store.cached(key, FOLDER_CACHE_MS);
@@ -461,7 +466,7 @@
 
   window.Sources = {
     arab: ARAB,
-    categories: CATEGORIES, load: load, more: more, folder: folder, openFolderItem: openFolderItem, atPlace: atPlace,
+    categories: CATEGORIES, load: load, more: more, within: within, folder: folder, openFolderItem: openFolderItem, atPlace: atPlace,
     search: search, stats: stats, reportClick: reportClick, dedupe: dedupe, PAGE: PAGE,
     resolveById: resolveById, local: local
   };

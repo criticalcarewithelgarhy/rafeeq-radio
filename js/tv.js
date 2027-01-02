@@ -118,9 +118,10 @@
       var list = Object.keys(d.countries).sort(function (a, b) { return near(a, mine) - near(b, mine) || d.countries[b] - d.countries[a]; });
       $("tv-sub").textContent = Lang.count(list.length, "دولة", "country", "countries");
       list.forEach(function (cc) {
-        var f = { name: countryName(cc), count: d.countries[cc], kind: "live", flag: cc === "INT" ? "" : "https://flagcdn.com/w160/" + cc.toLowerCase() + ".png" };
+        var f = { name: countryName(cc), alt: (T(window.RAFEEQ_COUNTRIES_EN, window.RAFEEQ_COUNTRIES_AR) || {})[cc] || "", count: d.countries[cc], kind: "live", flag: cc === "INT" ? "" : "https://flagcdn.com/w160/" + cc.toLowerCase() + ".png" };
         $("tv-grid").appendChild(folderCard(f, function () { openCountry(cc); }));
       });
+      refilter();
     }, retry(token, function () { openTab("world"); }));
   }
   /* The listener's own country first, then the Arab countries, then the others. */
@@ -158,10 +159,11 @@
       var list = TYPES.filter(function (t) { return d.kinds && d.kinds[t[0]]; });
       say(list.length ? "" : T("لا توجد قنوات الآن.", "No channels right now."));
       list.forEach(function (t) { $("tv-grid").appendChild(folderCard({ name: t[1], ico: TYPE_ICONS[t[0]], count: d.kinds[t[0]], kind: "live" }, function () { openType(t); })); });
+      refilter();
     }, retry(token, function () { openTab("kinds"); }));
   }
   function openType(t) {
-    push();
+    enter();
     head(t[1], "", true);
     var token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
     loadWorld("kind-" + t[0]).then(function (list) {
@@ -190,7 +192,7 @@
     }, retry(token, function () { openTab("home"); }));
   }
   function openCountry(cc) {
-    push();
+    enter();
     head(countryName(cc), "", true);
     var token = clear(T("جارِ تحميل القنوات…", "Loading channels…"));
     loadWorld(cc.toLowerCase()).then(function (list) {
@@ -246,7 +248,7 @@
 
   function folderCard(f, open) {
     var b = el("button", "st folder"), logo = el("span", "logo", f.ico || "▦"), meta = el("span", "meta"), nm = el("div", "name", f.name);
-    nm.dir = "auto";
+    nm.dir = "auto"; if (f.alt) b.dataset.find = f.alt;
     logo.style.background = "var(--bg-2)"; logo.style.color = "var(--gold)";
     if (f.flag) {
       var img = new Image();
@@ -265,11 +267,12 @@
 
   function head(title, sub, back) {
     $("tv-title").textContent = title; $("tv-sub").textContent = sub || ""; $("tv-back").hidden = !back;
+    if (state.on && !state.query) RadioSearch.hint(title);
   }
   function clear(text) {
     var g = $("tv-grid");
     g.textContent = ""; g.scrollTop = 0;
-    state.items = [];
+    state.items = []; state.all = state.find = null; state.text = "";
     $("tv-tools").textContent = ""; $("tv-tools").classList.remove("row");
     $("tv-kinds").hidden = true;
     say(text);
@@ -294,14 +297,64 @@
     });
     g.appendChild(b);
   }
+  /* A list that is all here. */
   function showLocal(list, empty) {
+    state.all = list; state.empty = empty; state.text = "";
+    showPart(list, empty);
+    refilter();
+  }
+  function showPart(list, empty) {
     function page(at) { return Promise.resolve({ items: list.slice(at, at + PAGE), total: list.length }); }
     say(list.length ? "" : empty);
     append(list.slice(0, PAGE), list.length, page);
   }
+  /* ---------- search in the list on the screen ---------- */
+  function refilter() { var t = $("top-search").value.trim(); if (state.on && !state.query && t && t !== state.text) filterHere(t); }
+  function filterHere(text) {
+    var g = $("tv-grid"), words = Lang.plain(text).split(/\s+/).filter(Boolean), old = g.querySelector(".search-all");
+    function fits(t) { t = Lang.plain(t); return words.every(function (w) { return t.indexOf(w) >= 0; }); }
+    if (old) g.removeChild(old);
+    if (text === state.text) { finish(); return; }
+    state.text = text;
+    var none = text ? T("لا توجد نتائج لـ «" + text + "» في هذه القائمة", "Nothing in this list matches “" + text + "”") : "";
+    function start() { g.textContent = ""; g.scrollTop = 0; state.items = []; }
+    if (state.all) {
+      start();
+      showPart(text ? state.all.filter(function (c) { return fits(c.name + " " + (c.alt || "") + " " + (c.tags || "")); }) : state.all, none || state.empty);
+    } else if (state.find) { // a folder of the provider: only the phone has the whole of it
+      var token = state.token, page = state.find(text);
+      page(0).then(function (r) {
+        if (token !== state.token || state.text !== text) return;
+        start(); say(r.items.length ? "" : none); append(r.items, r.total, page); finish();
+      }, function (e) { if (token === state.token) say(e.message); });
+      return;
+    } else {
+      var seen = 0, cards = g.querySelectorAll(".st");
+      Array.prototype.forEach.call(cards, function (c) { var ok = fits(c.querySelector(".name").textContent + " " + (c.dataset.find || "")); c.style.display = ok ? "" : "none"; if (ok) seen++; });
+      if (cards.length) say(seen ? "" : none);
+    }
+    finish();
+    function finish() {
+      if (!text || !state.on) return;
+      var b = el("button", "search-all", T("ابحث عن «" + text + "» في كل القنوات", "Search all channels for “" + text + "”"));
+      b.dataset.action = "search-all";
+      g.appendChild(b);
+    }
+  }
+  function hereName() { for (var i = stack.length - 1; i >= 0 && state.query; i--) if (!stack[i].query) return stack[i].title; return $("tv-title").textContent; }
+  function paintWhere() { if (state.on) RadioSearch.scope($("top-search").value.trim() && hereName(), !!state.query); }
+  /* Back from the search of everything to the list where it began. */
+  function leaveQuery() { while (state.query && stack.length) pop(); markTab(state.tab); }
+  /* Before a folder opens, the list under it shows everything again. */
+  function enter() {
+    if (state.text) { RadioSearch.clear(); filterHere(""); }
+    push();
+    setTimeout(paintWhere, 0);
+  }
+
   /* Opening a group or a series keeps the screen below, so back returns to the same place. */
   function push() {
-    var keep = { items: state.items, token: state.token, query: state.query, kind: state.kind, scroll: $("tv-grid").scrollTop, title: $("tv-title").textContent,
+    var keep = { all: state.all, find: state.find, empty0: state.empty, items: state.items, token: state.token, query: state.query, kind: state.kind, scroll: $("tv-grid").scrollTop, title: $("tv-title").textContent,
                  sub: $("tv-sub").textContent, back: $("tv-back").hidden, kinds: $("tv-kinds").hidden, empty: $("tv-empty").textContent, nodes: {} };
     ["tv-grid", "tv-tools"].forEach(function (id) {
       var f = keep.nodes[id] = document.createDocumentFragment(), box = $(id);
@@ -313,6 +366,7 @@
     var k = stack.pop();
     clear(k.empty);
     ["tv-grid", "tv-tools"].forEach(function (id) { $(id).appendChild(k.nodes[id]); });
+    state.all = k.all; state.find = k.find; state.empty = k.empty0;
     state.items = k.items; state.token = k.token; state.query = k.query; state.kind = k.kind;
     head(k.title, k.sub, !k.back);
     $("tv-kinds").hidden = k.kinds;
@@ -323,7 +377,8 @@
   function openTab(id) {
     if (id === "source") { openForm(true); return; }
     clearTimeout(typing);
-    if (state.query) $("top-search").value = "";
+    if (state.on) { RadioSearch.clear(); RadioSearch.scope(""); }
+    state.text = "";
     state.tab = id; stack = []; state.query = "";
     Store.set("tv_tab", id);
     markTab(id);
@@ -364,6 +419,7 @@
       say("");
       $("tv-sub").textContent = counted(r.total, kind);
       r.items.forEach(function (f) { $("tv-grid").appendChild(folderCard(f)); });
+      refilter();
     }, function (e) {
       if (token !== state.token) return;
       say(e.message);
@@ -372,19 +428,21 @@
   }
   function openFolder(f) {
     var kind = state.kind;
-    push();
+    enter();
     head(f.name, counted(f.count, kind), true);
     var token = clear(T("جارِ التحميل…", "Loading…"));
-    function page(at) { return ask("channels", { kind: kind, cat: f.id, offset: at, limit: PAGE }); }
+    state.find = function (q) { return function (at) { var a = { kind: kind, cat: f.id, offset: at, limit: PAGE }; if (q) a.q = q; return ask("channels", a); }; };
+    var page = state.find("");
     page(0).then(function (r) {
       if (token !== state.token) return;
       say(r.items.length ? "" : T("هذا القسم فارغ.", "This section is empty."));
       append(r.items, r.total, page);
+      refilter();
     }, function (e) { if (token === state.token) say(e.message); });
   }
 
   function openSeries(c) {
-    push();
+    enter();
     head(c.name, "", true);
     var token = clear(T("جارِ تحميل الحلقات…", "Loading episodes…"));
     ask("episodes", { id: c.id }).then(function (r) {
@@ -482,7 +540,9 @@
   var typing = 0;
   function search(text) {
     var words = Lang.plain(text.trim()).split(/\s+/), q = text.trim(), found = {}, picked = false, failed = "";
-    stack = []; state.query = q;
+    leaveQuery();
+    if (state.text) filterHere("");
+    push(); state.query = q;
     markTab("");
     head(T("بحث: ", "Search: ") + q, "", true);
     var token = clear(T("جارِ البحث…", "Searching…"));
@@ -554,7 +614,7 @@
     $("tv-view").hidden = $("tv-cats").hidden = !tv;
     RadioMode.paint();
     RadioSearch.reset();
-    if (tv) { $("top-search").placeholder = T("ابحث في كل القنوات…", "Search all channels…"); $("top-search").setAttribute("aria-label", T("ابحث في كل القنوات", "Search all channels")); }
+    if (tv) RadioSearch.hint($("tv-title").textContent || TABS.filter(function (t) { return t[0] === state.tab; }).map(function (t) { return t[2]; })[0] || T("القنوات", "channels"));
     Store.set("tv_mode", tv);
     if (tv) loadWorld("index").catch(function () {}); // for the count under the name
     if (tv && !$("tv-grid").children.length) openTab(state.tab);
@@ -562,20 +622,28 @@
 
   window.TvScreen = {
     active: function () { return state.on; },
-    search: function (text) { clearTimeout(typing); search(text); },
+    search: function (text) { clearTimeout(typing); if (text.trim()) search(text); paintWhere(); },
     /* While typing: results come by themselves, and an empty box brings the list back. */
     typed: function (text) {
       clearTimeout(typing);
-      if (text.trim().length > 1) typing = setTimeout(function () { if (state.on && text.trim() !== state.query) search(text); }, 500);
-      else if (state.query && !text.trim()) openTab(state.tab);
+      text = text.trim();
+      if (state.query && !text) leaveQuery();
+      else if (state.query) typing = setTimeout(function () { if (state.on && state.query && text.length > 1 && text !== state.query) search(text); }, 500);
+      else if (state.find) typing = setTimeout(function () { if (state.on && !state.query) filterHere(text); }, 300);
+      else filterHere(text);
+      paintWhere();
     },
+    /* The search key: what is not in this list is looked for everywhere. */
+    entered: function (text) { clearTimeout(typing); if (!state.query) filterHere(text.trim()); if (!state.query && state.find) { paintWhere(); return; } if (state.query ? state.query !== text.trim() : !state.items.length && !$("tv-empty").hidden) search(text); },
+    here: function (text) { leaveQuery(); filterHere(text.trim()); paintWhere(); },
     countryChanged: function () { if (state.tab === "home" && !stack.length && !state.query) openTab("home"); },
     /* The Android back gesture. Returns false when there is nothing to go back from. */
     back: function () {
       if (!state.on) return false;
       if (!web && !$("tv-form").hidden) { openForm(false); return true; }
-      if (stack.length) { pop(); return true; }
-      if (state.query) { openTab(state.tab); return true; }
+      if (state.query && stack.length && !stack[stack.length - 1].query) { RadioSearch.clear(); leaveQuery(); paintWhere(); return true; }
+      if (stack.length) { RadioSearch.clear(); pop(); if (state.query) $("top-search").value = state.query; paintWhere(); return true; }
+      if (state.text) { RadioSearch.clear(); filterHere(""); paintWhere(); return true; }
       return false;
     }
   };

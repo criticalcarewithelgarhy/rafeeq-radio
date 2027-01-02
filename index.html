@@ -42,6 +42,9 @@
         <input id="top-search" class="top-search focusable" type="search" dir="auto" enterkeyhint="search" placeholder="ابحث عن محطة…" data-en-placeholder="Search stations…" aria-label="ابحث عن محطة" data-en-label="Search stations" autocomplete="off">
         <button id="top-clear" class="search-clear" data-action="top-clear" aria-label="إلغاء البحث" data-en-label="Close search" hidden>✕</button>
       </div>
+      <div id="search-scope" class="search-scope" role="group" aria-label="مكان البحث" data-en-label="Where to search" hidden>
+        <button id="scope-here" class="chip" data-action="scope-here"></button><button id="scope-all" class="chip" data-action="scope-all"></button>
+      </div>
       <div class="top-tools">
         <span id="sleep-badge" class="badge" hidden></span>
         <!-- one badge for each alarm comes here -->
@@ -54,7 +57,8 @@
         <button class="chip focusable" id="btn-lang" data-action="lang-switch" lang="en" data-en="العربية">English</button>
         <button id="clock" class="clock focusable" data-action="clock-switch" title="١٢ / ٢٤ ساعة" data-en-title="12 / 24 hours">--:--</button>
       </div>
-      <div id="alarm-panel" class="alarm-panel" hidden>
+      <div id="alarm-panel" class="alarm-panel" role="dialog" aria-labelledby="alarm-title" hidden>
+        <div class="pt-head"><b id="alarm-title" data-en="Alarm">المنبه</b><button class="chip focusable" data-action="alarm-close" data-en="Close">إغلاق</button></div>
         <div id="alarm-list" class="alarm-list"></div>
         <select id="alarm-kind" class="focusable" aria-label="نوع المنبه" data-en-label="Kind of alarm">
           <option value="" data-en="At a fixed time">في وقت محدد</option><option value="fajr" data-en="Before Fajr (suhoor)">قبل الفجر (السحور)</option>

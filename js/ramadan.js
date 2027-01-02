@@ -61,11 +61,12 @@
       var id = Prayer.currentCityId();
       Alarm.refresh();
       if (!native || !native.setTimes) return;
-      var list = [];
-      for (var i = 0; id && i < WIDGET_DAYS; i++) events(id, i).forEach(function (e) {
-        list.push([e.at, e.key, e.fast ? 1 : 0, ScreenUI.formatTime(e.time)]);
-      });
-      native.setTimes(JSON.stringify({ city: id ? Prayer.getCityName(id) : "", list: list }));
+      var list = [], dates = [];
+      for (var i = 0; id && i < WIDGET_DAYS; i++) {
+        dates.push(Prayer.hijri(Prayer.dateOf(id, i), Store.get("hijri_shift", 0)));
+        events(id, i).forEach(function (e) { list.push([e.at, e.key, e.fast ? 1 : 0, ScreenUI.formatTime(e.time), i]); });
+      }
+      native.setTimes(JSON.stringify({ city: id ? Prayer.getCityName(id) : "", list: list, dates: dates }));
     },
 
     canWidget: !!(native && native.canAddWidget && native.canAddWidget()),

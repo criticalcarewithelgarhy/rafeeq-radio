@@ -164,11 +164,11 @@
   }
   function suhoor() { return Alarm.list().filter(function (a) { return a.fajr; })[0]; }
   /* A panel opened from the settings leads back to them when it closes. */
-  var PANELS = ["country-panel", "prayer-panel", "prayer-times", "voice-panel"], fromSettings = false;
+  var PANELS = ["country-panel", "prayer-panel", "prayer-times", "voice-panel", "alarm-panel"], fromSettings = false;
   function showSettings(on) {
     fromSettings = false;
     if (on) {
-      PANELS.concat("alarm-panel", "add-panel").forEach(function (id) { if ($(id)) $(id).hidden = true; });
+      PANELS.concat("add-panel").forEach(function (id) { if ($(id)) $(id).hidden = true; });
       paintSettings();
     }
     $("settings-panel").hidden = !on;
@@ -276,6 +276,7 @@
     state.cat = id;
     paintMode();
     setParent(null);
+    state.item = null;
     showLocalFilter(false);
     var meta = catMeta(id);
     if (id !== "search") setFilter(id === "globe" || isFeed(id) ? "" : meta.name); // search keeps its text
@@ -442,6 +443,7 @@
     var meta = catMeta(state.cat);
     setParent({ cat: state.cat, items: state.folderItems, focusId: it.id, scroll: $("grid").scrollTop });
     state.view = "stations";
+    state.item = it;
     $("list-title").textContent = it.label;
     setFilter(it.label);
     $("list-sub").textContent = meta.name + " · " + folderCount(it) + T(" · رجوع للعودة", " · Back to return");
@@ -462,6 +464,7 @@
     showLocalFilter(false);
     var p = state.parent;
     setParent(null);
+    state.item = null;
     state.view = "folder";
     state.loadingToken++;
     var meta = catMeta(p.cat);
@@ -692,14 +695,21 @@
   function tvScreenOn() { return !!(window.TvScreen && TvScreen.active()); }
   function feedOpen() { return !!window.FeedView && isFeed(state.cat) && !tvScreenOn(); }
   function applyFilter() {
-    if (feedOpen()) { FeedView.filter($("top-search").value); return; }
+    clearTimeout(typing);
+    if (feedOpen()) { paintScope(""); FeedView.filter($("top-search").value); return; }
     if (tvScreenOn()) { TvScreen.typed($("top-search").value); return; }
+    if (!isTvLayout) {
+      var typed = $("top-search").value.trim(), everywhere = state.cat === "search";
+      paintScope(typed && (everywhere ? state.before.name : state.filter), everywhere);
+      if (everywhere && typed.length > 1 && typed !== state.searchText.trim()) typing = setTimeout(function () { $("search-input").value = typed; runSearch(true); }, 600);
+      if (!everywhere && typed.length > 1 && state.ready && state.full && state.listDesc) typing = setTimeout(function () { searchDeeper(typed); }, 500);
+    }
     if (!state.ready || (isTvLayout ? $("local-filter-row").hidden : !state.filter)) return;
-    var grid = $("grid"), empty = $("empty"), text = $(isTvLayout ? "local-filter" : "top-search").value.trim(), q = text.toLowerCase();
+    var grid = $("grid"), empty = $("empty"), text = $(isTvLayout ? "local-filter" : "top-search").value.trim(), q = Lang.plain(text);
     var tags = {}, visible = 0, all = grid.querySelector(".search-all");
     state.list.forEach(function (s) { tags[s.id] = s.tags; });
     Array.prototype.forEach.call(grid.querySelectorAll(".st:not(.more)"), function (c) {
-      var match = !q || (c.querySelector(".name").textContent + " " + (tags[c.dataset.id] || "")).toLowerCase().indexOf(q) >= 0;
+      var match = !q || Lang.plain(c.querySelector(".name").textContent + " " + (tags[c.dataset.id] || "")).indexOf(q) >= 0;
       c.style.display = match ? "" : "none";
       if (match) visible++;
     });
@@ -712,6 +722,44 @@
       all.dataset.action = "search-all";
       grid.appendChild(all);
     }
+  }
+  var typing = 0;
+  /* A long list is only loaded in part: the directory knows the rest. */
+  function searchDeeper(text) {
+    var token = state.loadingToken;
+    Sources.within(state.listDesc, text).then(function (res) {
+      if (token !== state.loadingToken || $("top-search").value.trim() !== text) return;
+      var all = Sources.dedupe(state.list.concat(res.stations));
+      if (all.length === state.list.length) return;
+      var y = $("grid").scrollTop;
+      renderList(all, state.emptyText);
+      clearTimeout(typing);
+      $("grid").scrollTop = y;
+    }, function () {});
+  }
+  /* The choice under the box. here = the name of the list on the screen; without one there is nothing to choose. */
+  function paintScope(here, everywhere) {
+    $("search-scope").hidden = !here || isTvLayout;
+    if (!here) return;
+    $("scope-here").textContent = here;
+    $("scope-all").textContent = tvScreenOn() ? T("كل القنوات", "All channels") : T("كل المحطات", "All stations");
+    [["scope-here", !everywhere], ["scope-all", !!everywhere]].forEach(function (p) { $(p[0]).classList.toggle("on", p[1]); $(p[0]).setAttribute("aria-pressed", String(p[1])); });
+  }
+  /* From the search of everything back to where it began; text = what to look for there. */
+  function leaveSearch(text) {
+    var b = state.before;
+    openCat(b.cat, false);
+    if (b.item) { state.folderItems = b.items; openFolderItem(b.item); }
+    if (!text) return;
+    $("top-search").value = text; setSearching(true); applyFilter();
+  }
+  function searchEverywhere(quiet) {
+    var text = $("top-search").value;
+    if (state.cat !== "search") state.before = { cat: state.cat, name: state.filter, item: state.item, items: state.folderItems };
+    openCat("search", false);
+    $("top-search").value = $("search-input").value = text; setSearching(true);
+    runSearch(quiet);
+    applyFilter();
   }
   /* name = the list the header box filters; empty when it only searches everything. */
   function setFilter(name) {
@@ -730,12 +778,17 @@
   /* Empties the header box. From search results it goes back to the section before them. */
   function clearSearch() {
     $("top-search").blur();
-    if (!tvScreenOn() && state.cat === "search") { openCat(state.before, false); return; }
+    if (!tvScreenOn() && state.cat === "search") { leaveSearch(""); return; }
     $("top-search").value = "";
     setSearching(false);
     applyFilter();
   }
-  window.RadioSearch = { reset: function () { setFilter(state.filter); } };
+  window.RadioSearch = {
+    reset: function () { setFilter(state.filter); },
+    scope: paintScope,
+    clear: function () { $("top-search").value = ""; if (document.activeElement !== $("top-search")) setSearching(false); },
+    hint: function (name) { var hint = T("ابحث في ", "Search in ") + name; $("top-search").placeholder = hint + "…"; $("top-search").setAttribute("aria-label", hint); }
+  };
 
   function showLocalFilter(show) {
     $("local-filter-row").hidden = !show || !isTvLayout;
@@ -822,12 +875,8 @@
   function openAlarm(id) {
     alarmId = id;
     $("alarm-panel").classList.remove("listing");
-    var set = id ? Alarm.get(id) : null, sel = $("alarm-station"), last = Sources.local(Store.lastStation()), seen = {};
-    alarmStations = (set && set.station ? [Sources.local(set.station)] : []).concat(Sources.local(window.RAFEEQ_SEED[0]), last || [], Store.favorites().map(Sources.local), Store.recent().slice(0, 10).map(Sources.local), Alarm.sounds())
-      .filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
-    sel.textContent = "";
-    alarmStations.forEach(alarmOption);
-    sel.value = "0";
+    var set = id ? Alarm.get(id) : null;
+    alarmSaved = set && set.station ? Sources.local(set.station) : null;
     $("alarm-time").value = set ? set.time : "07:00";
     showAlarmTime();
     alarmDays = set ? set.days.slice() : [];
@@ -835,10 +884,28 @@
     $("alarm-kind").value = set && set.fajr ? "fajr" : "";
     $("alarm-before").value = String(set && set.fajr || 45);
     $("alarm-ramadan").checked = set && set.fajr ? !!set.ramadan : true;
+    $("alarm-station").textContent = "";
+    fillAlarmStations();
     $("alarm-off").hidden = !set;
     $("alarm-add").hidden = !set || Alarm.list().length >= Alarm.MAX;
     $("alarm-save").textContent = set ? T("حفظ التعديل", "Save changes") : T("ضبط المنبه", "Set alarm");
     showAlarmDays();
+  }
+  /* What it can ring with. Before Fajr: the Quran, or a sound from the phone. */
+  var alarmSaved = null, reciters = null;
+  function fillAlarmStations() {
+    var sel = $("alarm-station"), before = alarmStations[+sel.value], chosen = sel.options.length && before ? before.id : alarmSaved && alarmSaved.id, fajr = $("alarm-kind").value === "fajr", seen = {}, last = Sources.local(Store.lastStation());
+    var saved = alarmSaved && (!fajr || alarmSaved.file || alarmSaved.cat === "quran" || /^mq-/.test(alarmSaved.id)) ? [alarmSaved] : [];
+    alarmStations = saved.concat(fajr ? window.RAFEEQ_SEED.filter(function (s) { return s.cat === "quran"; }).map(Sources.local).concat(reciters || [])
+      : [Sources.local(window.RAFEEQ_SEED[0])].concat(last || [], Store.favorites().map(Sources.local), Store.recent().slice(0, 10).map(Sources.local)), Alarm.sounds())
+      .filter(function (s) { if (seen[s.id]) return false; seen[s.id] = 1; return true; });
+    sel.textContent = "";
+    alarmStations.forEach(alarmOption);
+    sel.value = String(Math.max(0, alarmStations.map(function (s) { return s.id; }).indexOf(chosen)));
+    if (fajr && !reciters) Sources.load("quran").then(function (res) {
+      reciters = res.stations.map(Sources.local);
+      if ($("alarm-kind").value === "fajr") fillAlarmStations();
+    }, function () {});
   }
   function alarmOption(s, n) {
     var o = document.createElement("option");
@@ -1043,7 +1110,7 @@
   /* ---------- actions ---------- */
   function doAction(name, source) {
     if (name === "settings") { setMenu(false); showSettings($("settings-panel").hidden); settingsTop(); }
-    if (source && source.closest("#settings-panel") && /^(country-open|prayer-toggle|prayer-times|adhan-voices)$/.test(name)) leftSettings();
+    if (source && source.closest("#settings-panel") && /^(country-open|prayer-toggle|prayer-times|adhan-voices|suhoor)$/.test(name)) leftSettings();
     if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast(T("اختر محطة أولاً", "Pick a station first")); }
     if (name === "menu") setMenu(!document.body.classList.contains("menu-open"));
     if (name === "menu-close") setMenu(false);
@@ -1082,7 +1149,11 @@
       $("search-clear").hidden = true;
       $("search-input").focus();
     }
-    if (name === "search-all") topSearch();
+    if (name === "search-all" || name === "scope-all") {
+      $("top-search").blur();
+      if (tvScreenOn()) TvScreen.search($("top-search").value); else if (state.cat !== "search") searchEverywhere(true);
+    }
+    if (name === "scope-here") { if (tvScreenOn()) TvScreen.here($("top-search").value); else if (state.cat === "search") leaveSearch($("top-search").value); }
     if (name === "top-clear") clearSearch();
     if (name === "local-filter-clear") {
       $("local-filter").value = "";
@@ -1145,12 +1216,13 @@
       showAlarmDays();
     }
     if (name === "alarm-pick") Alarm.pick();
+    if (name === "alarm-close") $("alarm-panel").hidden = true;
     if (name === "alarm-set") saveAlarm();
     if (name === "widget-add") Ramadan.addWidget();
     if (name === "suhoor") {
       var early = suhoor();
-      showSettings(false); openAlarm(early ? early.id : "");
-      $("alarm-kind").value = "fajr"; showAlarmDays(); $("alarm-panel").hidden = false;
+      openAlarm(early ? early.id : "");
+      $("alarm-kind").value = "fajr"; fillAlarmStations(); showAlarmDays(); $("alarm-panel").hidden = false;
     }
     if (name === "alarm-cancel") {
       Alarm.cancel(alarmId);
@@ -1208,15 +1280,15 @@
     var box = $("top-search");
     if (feedOpen()) { box.blur(); return; } // the list already follows what is typed
     if (!box.value.trim()) { toast(T("اكتب اسم المحطة أولاً", "Type a station name first")); return; }
-    if (window.TvScreen && TvScreen.active()) { box.blur(); TvScreen.search(box.value); return; }
-    $("search-input").value = box.value;
     box.blur(); // hides the phone keyboard
-    if (state.cat !== "search") state.before = state.cat;
-    openCat("search", false);
-    runSearch();
+    if (tvScreenOn()) { TvScreen.entered(box.value); return; }
+    // Found here already: nothing more to do. Otherwise everywhere.
+    applyFilter(); clearTimeout(typing);
+    if (state.cat !== "search" && state.filter && Array.prototype.some.call($("grid").querySelectorAll(".st:not(.more)"), function (c) { return c.style.display !== "none"; })) return;
+    searchEverywhere(false);
   }
 
-  function runSearch() {
+  function runSearch(quiet) {
     var text = $("search-input").value;
     state.searchText = text;
     if (!text.trim()) { toast(T("اكتب اسم المحطة أولاً", "Type a station name first")); return; }
@@ -1227,7 +1299,7 @@
       setPaging(res);
       renderList(res.stations, T("لا توجد نتائج لـ «" + text + "». جرّب اسماً آخر أو بالإنجليزية.", "No results for “" + text + "”. Try another name."));
       $("list-sub").textContent = Lang.count(res.stations.length + (res.full ? "+" : ""), "نتيجة", "result");
-      var first = $("grid").querySelector(".st"); if (first) Nav.focus(first);
+      var first = $("grid").querySelector(".st"); if (first && !quiet) Nav.focus(first);
     }, function () {
       renderList([], T("البحث غير متاح الآن. تأكد من الإنترنت.", "Search is unavailable. Check your internet connection."));
     });
@@ -1382,6 +1454,7 @@
   $("alarm-time").addEventListener("change", showAlarmTime);
   [15, 30, 45, 60, 75, 90, 120].forEach(function (n) { var o = el("option", "", T("بـ ", "") + duration(n) + T("", " before Fajr")); o.value = n; $("alarm-before").appendChild(o); });
   ["alarm-kind", "alarm-before", "alarm-ramadan"].forEach(function (id) { $(id).addEventListener("change", showAlarmDays); });
+  $("alarm-kind").addEventListener("change", fillAlarmStations);
   $("alarm-pick").hidden = !Alarm.canPick;
   $("alarm-note").hidden = Alarm.native;
   $("alarm-note").textContent = isTvLayout ? T("يعمل المنبه فقط والتلفزيون مفتوح على هذا التطبيق.", "The alarm only works while the TV is on and showing this app.")
