@@ -178,6 +178,12 @@ button { font: inherit; color: inherit; }
 .search-scope .chip { flex: 0 1 auto; min-width: 0; min-height: 40px; margin: 0 .5rem 0 0; overflow: hidden; text-overflow: ellipsis; }
 .search-scope #scope-all { flex-shrink: 0; }
 .search-scope .chip.on { color: var(--gold-2); border-color: rgba(230,182,92,.45); }
+.install-card { flex: 0 0 100%; display: flex; align-items: center; box-sizing: border-box; margin-top: .6rem; padding: .3rem .9rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--card); font-size: .95rem; }
+.install-card span { flex: 1; min-width: 0; }
+.install-card .chip { flex: 0 0 auto; min-height: 40px; margin: 0; }
+.install-no { flex: 0 0 auto; width: 44px; height: 44px; margin-left: .2rem; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+.install-steps { margin: .6rem 0; padding: 0 0 0 1.4rem; line-height: 1.9; }
+.set-row a { color: var(--gold-2); flex: 1; padding: .7rem 0; text-decoration: none; }
 .search-all {
   grid-column: 1 / -1; padding: .9rem 1rem; font: inherit; font-size: 1.05rem; color: var(--gold-2); cursor: pointer;
   background: none; border: 1px dashed var(--line); border-radius: 1rem;
@@ -228,6 +234,7 @@ html:not(.tv) .legend { display: none; }
   html:not(.tv) .top-tools { display: contents; }
   html:not(.tv) .top-tools::before { content: ""; order: 1; flex: 0 0 100%; }
   html:not(.tv) .search-scope { order: 1; }
+  html:not(.tv) .install-card { order: 3; }
   html:not(.tv) .top-tools > * { order: 2; margin: .8rem .8rem 0 0; }
   html:not(.tv) #btn-settings, html:not(.tv) #clock { order: 0; margin: 0 0 0 1rem; }
   html:not(.tv) .top-tools > .prayer-next, html:not(.tv) #btn-prayer { order: 1; }

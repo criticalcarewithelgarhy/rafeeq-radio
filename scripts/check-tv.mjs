@@ -40,6 +40,18 @@ const [a, b, c, d, ...w] = await Promise.all([play("arabic", 0, 7, 1), play("ara
   (async () => { const p = await page(500, 900, cairo, "#tv"); await p.evaluate(() => document.querySelector('#tv-cats [data-tab="world"]').click()); await sleep(3000); await shot(p, "tv-world"); await p.evaluate(() => document.querySelector("#tv-grid .st").click()); await sleep(3000); await shot(p, "tv-country"); })(),
   (async () => { const p = await page(500, 900, {}, "#tv"); await shot(p, "tv-phone"); await p.click("#btn-menu"); await sleep(500); await shot(p, "tv-menu"); })(),
   (async () => { const p = await page(1366, 768, { lang: "en" }, "#tv"); await shot(p, "tv-desktop-en"); })(),
+  (async () => { // can it be installed, and the invitation to do so
+    const p = await page(500, 900, { ...cairo, visits: 3 }), cdp = await p.createCDPSession(), { installabilityErrors: e } = await cdp.send("Page.getInstallabilityErrors");
+    const real = e.filter(x => x.errorId !== "in-incognito"); console.log("installable:", JSON.stringify(e), real.length ? (failed = 1, "FAIL") : "ok");
+    await p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => {}; e.userChoice = new Promise(() => {}); dispatchEvent(e); }); await sleep(300); await shot(p, "install-card");
+    await p.setViewport({ width: 1366, height: 768 }); await sleep(300); await shot(p, "install-card-desktop"); await p.setViewport({ width: 500, height: 900 });
+    await p.evaluate(() => { document.getElementById("install-panel").hidden = false; }); await sleep(300); await shot(p, "install-steps");
+    await p.evaluate(() => { document.getElementById("install-panel").hidden = true; document.getElementById("btn-settings").click(); const l = document.getElementById("settings-list"), s = document.getElementById("settings-panel"); s.scrollTop = s.scrollHeight; l.scrollTop = l.scrollHeight; }); await sleep(300); await shot(p, "settings-about");
+  })(),
+  ...["about", "sources", "privacy"].map(async n => {
+    const p = await page(500, 900, {}, n + ".html"), t = await p.evaluate(() => [document.querySelectorAll("h1").length, document.documentElement.scrollWidth <= innerWidth, /\[\[/.test(document.body.textContent)]);
+    console.log("page", n, JSON.stringify(t), t[0] === 2 && t[1] && !t[2] ? "ok" : (failed = 1, "FAIL")); await shot(p, "page-" + n);
+  }),
   ...[[360, "alarm-row-small", 1], [500, "alarm-row", 1], [360, "alarm-row-big", 1.22]].map(async ([w, name, scale]) => {
     const p = await page(w, 640, { ...cairo, scale, alarm: { time: "06:30", days: [], station: { id: "x", name: "X", urls: ["https://x/1"] } } });
     const box = () => p.evaluate(() => { const r = document.getElementById("prayer-next").getBoundingClientRect(), t = document.querySelector(".pn-time"); return { right: Math.round(r.right), top: Math.round(r.top), cut: t.scrollWidth > t.clientWidth + 1, wide: document.documentElement.scrollWidth > innerWidth }; });

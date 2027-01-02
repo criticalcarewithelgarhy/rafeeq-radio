@@ -3,7 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>رفيق</title>
+  <title>رفيق · راديو وقرآن ومواقيت الصلاة</title>
+  <meta name="description" content="رفيق: راديو القرآن الكريم وآلاف المحطات العربية والعالمية، وقنوات مجانية وأخبار وكرة قدم، ومواقيت الصلاة والأذان والقبلة. مجاني وبدون حساب.">
+  <link rel="canonical" href="https://rafeeq.elgarhy.uk/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="رفيق">
+  <meta property="og:title" content="رفيق · راديو وقرآن ومواقيت الصلاة">
+  <meta property="og:description" content="رفيق: راديو القرآن الكريم وآلاف المحطات العربية والعالمية، وقنوات مجانية وأخبار وكرة قدم، ومواقيت الصلاة والأذان والقبلة. مجاني وبدون حساب.">
+  <meta property="og:url" content="https://rafeeq.elgarhy.uk/">
+  <meta property="og:image" content="https://rafeeq.elgarhy.uk/assets/icon.png">
   <script src="js/move.js"></script>
   <script src="js/i18n.js"></script>
   <script>
@@ -56,6 +64,19 @@
         <button class="chip focusable" id="btn-settings" data-action="settings" data-en="⚙︎ Settings">⚙︎ الإعدادات</button>
         <button class="chip focusable" id="btn-lang" data-action="lang-switch" lang="en" data-en="العربية">English</button>
         <button id="clock" class="clock focusable" data-action="clock-switch" title="١٢ / ٢٤ ساعة" data-en-title="12 / 24 hours">--:--</button>
+      </div>
+      <div id="install-card" class="install-card" hidden>
+        <span data-en="Keep Rafeeq on your home screen">ضع رفيق على شاشتك الرئيسية</span>
+        <button class="chip focusable" data-action="install" data-en="Install">تثبيت</button><button class="install-no" data-action="install-no" aria-label="لا، شكراً" data-en-label="No, thanks">✕</button>
+      </div>
+      <div id="install-panel" class="prayer-times" role="dialog" aria-labelledby="install-title" hidden>
+        <div class="pt-head"><b id="install-title" data-en="Rafeeq on your iPhone">رفيق على الآيفون</b><button class="chip focusable" data-action="install-close" data-en="Close">إغلاق</button></div>
+        <ol class="install-steps">
+          <li data-en="Tap the browser’s Share button (a square with an arrow pointing up).">اضغط زر المشاركة في المتصفح (مربع يخرج منه سهم لأعلى).</li>
+          <li data-en="Scroll down and choose “Add to Home Screen”.">انزل في القائمة واختر «إضافة إلى الشاشة الرئيسية».</li>
+          <li data-en="Tap “Add”. Rafeeq then opens from its own icon.">اضغط «إضافة»، وسيفتح رفيق بعدها من أيقونته.</li>
+        </ol>
+        <p class="pt-note" data-en="If you do not see it, open this page in Safari.">إذا لم تجد هذا الاختيار فافتح الصفحة في متصفح Safari.</p>
       </div>
       <div id="alarm-panel" class="alarm-panel" role="dialog" aria-labelledby="alarm-title" hidden>
         <div class="pt-head"><b id="alarm-title" data-en="Alarm">المنبه</b><button class="chip focusable" data-action="alarm-close" data-en="Close">إغلاق</button></div>
@@ -287,6 +308,7 @@
   <script src="js/screen.js"></script>
   <script src="js/globe.js"></script>
   <script src="js/news.js"></script>
+  <script src="js/install.js"></script>
   <script src="js/app.js"></script>
   <script src="js/tv-web.js"></script>
   <script src="js/tv.js"></script>

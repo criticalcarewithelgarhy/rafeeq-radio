@@ -153,6 +153,16 @@
     name = T("الإمساك قبل الفجر", "Imsak before Fajr");
     choose(row(name), "imsak-before", name, Ramadan.IMSAK.map(function (n) { return [n, n ? duration(n) : T("مع الفجر", "At Fajr")]; }), Ramadan.imsak(), function (v) { Ramadan.setImsak(+v); });
     button(row(T("منبه السحور", "Suhoor alarm")), "suhoor", "");
+    group(T("عن رفيق", "About Rafeeq"));
+    r = row(T("رفيق على الشاشة الرئيسية", "Rafeeq on the home screen")); r.id = "set-install";
+    button(r, "install", T("تثبيت", "Install"));
+    [["about", T("ما هو رفيق", "What Rafeeq is")], ["sources", T("المصادر والتراخيص", "Sources and licences")], ["privacy", T("الخصوصية", "Privacy")]].forEach(function (p) {
+      var a = el("a", "focusable", p[1]);
+      a.href = (window.RafeeqNative ? "https://rafeeq.elgarhy.uk/" : "") + p[0] + ".html" + (Lang.en ? "#en" : "");
+      a.target = "_blank"; a.rel = "noopener"; // the radio goes on playing here
+      row("").replaceChild(a, box.lastChild.firstChild);
+    });
+    paintInstall();
   }
   function paintSettings() {
     var city = Prayer.currentCityId();
@@ -162,9 +172,18 @@
     var early = suhoor();
     $("suhoor").textContent = early ? T("قبل الفجر بـ ", "Before Fajr: ") + duration(early.fajr) : T("ضبط", "Set");
   }
+  /* ---------- on the home screen (js/install.js) ---------- */
+  var visits = Store.get("visits", 0) + 1;
+  Store.set("visits", visits);
+  function paintInstall() {
+    var way = Install.way();
+    if ($("set-install")) $("set-install").hidden = !way;
+    $("install-card").hidden = !way || visits < 2 || !!Store.get("install_no", false);
+  }
+  Install.changed(paintInstall);
   function suhoor() { return Alarm.list().filter(function (a) { return a.fajr; })[0]; }
   /* A panel opened from the settings leads back to them when it closes. */
-  var PANELS = ["country-panel", "prayer-panel", "prayer-times", "voice-panel", "alarm-panel"], fromSettings = false;
+  var PANELS = ["country-panel", "prayer-panel", "prayer-times", "voice-panel", "alarm-panel", "install-panel"], fromSettings = false;
   function showSettings(on) {
     fromSettings = false;
     if (on) {
@@ -1219,6 +1238,12 @@
     if (name === "alarm-close") $("alarm-panel").hidden = true;
     if (name === "alarm-set") saveAlarm();
     if (name === "widget-add") Ramadan.addWidget();
+    if (name === "install") {
+      if (Install.way() === "ask") Install.ask().then(function (yes) { if (!yes) { Store.set("install_no", true); paintInstall(); } });
+      else if (Install.way()) { if (source && source.closest("#settings-panel")) leftSettings(); $("install-panel").hidden = false; }
+    }
+    if (name === "install-no") { Store.set("install_no", true); paintInstall(); }
+    if (name === "install-close") $("install-panel").hidden = true;
     if (name === "suhoor") {
       var early = suhoor();
       openAlarm(early ? early.id : "");
@@ -1315,7 +1340,7 @@
     if (Qibla.close()) return true;
     if (!$("country-panel").hidden) { $("country-panel").hidden = true; return true; }
     if (!$("voice-panel").hidden) { closeVoices(); return true; }
-    var open = ["settings-panel", "add-panel", "prayer-times", "prayer-panel", "alarm-panel"].filter(function (id) { return !$(id).hidden; });
+    var open = ["settings-panel", "add-panel", "prayer-times", "prayer-panel", "alarm-panel", "install-panel"].filter(function (id) { return !$(id).hidden; });
     open.forEach(function (id) { $(id).hidden = true; });
     return open.length > 0;
   }

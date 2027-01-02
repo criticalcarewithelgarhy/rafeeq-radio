@@ -3,7 +3,7 @@ name: Website screenshots
 on:
   push:
     branches: [feat/tv-in-app]
-    paths: [index.html, sw.js, 'css/**', 'js/**', scripts/build-site.py, scripts/shot-feeds.py, scripts/check-tv.mjs, scripts/check-move.mjs, 'data/**', 'server/**', .github/workflows/site-shots.yml]
+    paths: ['*.html', manifest.json, sw.js, 'css/**', 'js/**', scripts/build-site.py, scripts/shot-feeds.py, scripts/check-tv.mjs, scripts/check-move.mjs, 'data/**', 'server/**', .github/workflows/site-shots.yml]
 permissions:
   contents: read
 jobs:

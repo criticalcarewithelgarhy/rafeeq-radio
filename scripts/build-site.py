@@ -30,7 +30,8 @@ if app:  # Google Play has extra rules for apps with news
     html = cut(html, r"^ *<script src=\"js/news\.js\"></script>\n", "news.js")
 else:
     html = cut(html, r"^ *<script src=\"js/player-native\.js\"></script>\n", "player-native.js")
-    html = html.replace("راديو وقرآن", "راديو وتلفزيون وأخبار").replace("Radio and Quran", "Radio, TV and news")
+    for name in ("about.html", "sources.html", "privacy.html"): shutil.copy2(root / name, out / name)
+    html = html.replace('>راديو وقرآن<', ">راديو وتلفزيون وأخبار<").replace("Radio and Quran", "Radio, TV and news")
 if 'id="tv-form' in html or app and re.search(r'id="(mode|feed|tv)-|js/(news|tv|tv-web|move)\.js', html): sys.exit("parts left in index.html that do not belong there")
 if app:
     (out / "index.html").write_text(html)
