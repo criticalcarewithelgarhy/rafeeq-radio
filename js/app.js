@@ -173,6 +173,8 @@
     }
     $("settings-panel").hidden = !on;
   }
+  /* From the menu it starts at the top; some browsers remember where it was. */
+  function settingsTop() { $("settings-panel").scrollTop = $("settings-list").scrollTop = 0; }
   function leftSettings() { fromSettings = !$("settings-panel").hidden; $("settings-panel").hidden = true; }
   var voiceAlone = false; // opened from the settings and not from the prayer times
   function closeVoices() {
@@ -1040,7 +1042,7 @@
 
   /* ---------- actions ---------- */
   function doAction(name, source) {
-    if (name === "settings") { setMenu(false); showSettings($("settings-panel").hidden); }
+    if (name === "settings") { setMenu(false); showSettings($("settings-panel").hidden); settingsTop(); }
     if (source && source.closest("#settings-panel") && /^(country-open|prayer-toggle|prayer-times|adhan-voices)$/.test(name)) leftSettings();
     if (name === "toggle") { autoQueue = []; if (Player.current()) Player.toggle(); else toast(T("اختر محطة أولاً", "Pick a station first")); }
     if (name === "menu") setMenu(!document.body.classList.contains("menu-open"));

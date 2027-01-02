@@ -9,7 +9,8 @@
      Rafeeq before keeps what they had, also those of version 1 of the Android app. */
   try {
     en = localStorage.getItem(KEY) === '"en"';
-    first = !Object.keys(localStorage).some(function (k) { return k.indexOf("rafeeq.radio.") === 0; }) && !(window.RafeeqNative && RafeeqNative.oldData && RafeeqNative.oldData());
+    first = !Object.keys(localStorage).some(function (k) { return k.indexOf("rafeeq.radio.") === 0; }) && (!(window.RafeeqNative && RafeeqNative.oldData) || RafeeqNative.oldData() === "");
+    // Android may close the first screen while it loads and open it again. The app then gives no answer at all: the next load decides.
     if (first) {
       en = !/^ar\b/i.test((navigator.languages || [])[0] || navigator.language || "ar");
       localStorage.setItem(KEY, en ? '"en"' : '"ar"');

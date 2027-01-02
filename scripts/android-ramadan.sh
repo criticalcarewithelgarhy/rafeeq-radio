@@ -31,7 +31,15 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shel
 open_settings; settings_end; settings_end; tap "=Add prayer times"; sleep 4; shot 67-widget-ask; tap "Add automatically|Add to home screen|Add to Home screen|=Add|=ADD"; sleep 4
 adb shell input keyevent HOME; sleep 3; shot 68-widget; log | grep widget: | tail -3
 wait_log "widget: [a-z]* then" 1 5 && ok "widget placed" || bad "no widget"
-sees "Fajr\|Imsak\|Iftar\|Dhuhr" && ok "widget shows the next prayer" || bad "the widget is empty"
+# uiautomator cannot read a screen on which a timer runs, so this looks for the golden digits at the top left.
+gold() { adb exec-out screencap | python3 -c '
+import sys,struct
+d=sys.stdin.buffer.read(); w,h=struct.unpack("<2I",d[:8]); o=len(d)-w*h*4; n=0
+for y in range(h//20,h//3,2):
+  for x in range(w//20,w*7//10,2):
+    r,g,b=d[o+(y*w+x)*4:o+(y*w+x)*4+3]; n+=(abs(r-0x8a)+abs(g-0x5a)+abs(b-0x0b)<40) or (abs(r-0xe6)+abs(g-0xb6)+abs(b-0x5c)<40)
+print(n)'; }
+G=$(gold); echo "gold: $G"; [ "${G:-0}" -gt 100 ] && ok "widget shows the next prayer" || bad "the widget is empty"
 n=$(log | grep widget: | tail -1); jump "widget:"; sleep 25; m=$(log | grep widget: | tail -1); shot 69-widget-next; echo "$n -> $m"
 [ "${n##*at }" != "${m##*at }" ] && ok "the widget moves on at the prayer" || bad "the widget stays on the old prayer"
 adb logcat -d > shots/logcat.txt; grep -E "FATAL EXCEPTION|chromium.*(Uncaught|SyntaxError)" shots/logcat.txt | grep -v "UiAutomation" && bad "crash or script error" || ok "no crashes or script errors"
