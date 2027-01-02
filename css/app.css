@@ -251,6 +251,17 @@ html:not(.tv) .legend { display: none; } /* remote colour keys mean nothing off 
 @media (min-width: 901px) {
   html:not(.tv) { font-size: calc(clamp(12px, 100vw / 120, 16px) * var(--scale)); }
   html:not(.tv) #app { height: 100%; }
+  /* The first line is for the name, the search and the buttons; prayer times and alarms have the next one. */
+  html:not(.tv) .top { flex-wrap: wrap; justify-content: flex-start; }
+  html:not(.tv) .top-search-wrap { max-width: none; margin-left: 0; }
+  html:not(.tv) .top-tools { display: contents; }
+  html:not(.tv) .top-tools::before { content: ""; order: 1; flex: 0 0 100%; }
+  html:not(.tv) .top-tools > * { order: 2; margin: .8rem 0 0 .8rem; }
+  html:not(.tv) #btn-settings, html:not(.tv) #clock { order: 0; margin: 0 1rem 0 0; }
+  html:not(.tv) .top-tools > .prayer-next, html:not(.tv) #btn-prayer { order: 1; }
+  html:not(.tv) .badge-alarm + .badge-alarm { display: block; } /* room for all of them */
+  html:not(.tv) .alarm-more { display: none; }
+  html:not(.tv) #prayer-times, html:not(.tv) #voice-panel, html:not(.tv) #alarm-panel { left: auto; right: 2.4rem; top: 9.4rem; max-height: calc(100vh - 10.5rem); overflow-y: auto; } /* under their line */
   html:not(.tv) .cats { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   html:not(.tv) .grid { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
 }
@@ -642,7 +653,7 @@ html:not(.tv) .tv-view .st.poster .logo { width: 6.4rem; height: 9.2rem; }
 .set-row .font-name { flex: 1; }
 .set-row .chip { flex: 0 0 auto; min-width: 48px; min-height: 44px; margin: 0 .4rem 0 0; padding: .3rem .8rem; font-size: .95rem; }
 .set-row .chip:disabled { opacity: .5; }
-.set-row select { flex: 0 1 auto; min-width: 0; max-width: 55%; min-height: 44px; margin-right: .6rem; padding: .3rem .6rem; border: 2px solid var(--line); border-radius: .8rem; background: var(--bg); color: var(--ink); font: inherit; font-size: .95rem; }
+.set-row select { max-width: 60%; min-width: 0; }
 #font-pct { color: var(--ink-2); }
 #font-down, #font-up { direction: ltr; }
 #settings-list .prayer-opt > span { flex: 1; }

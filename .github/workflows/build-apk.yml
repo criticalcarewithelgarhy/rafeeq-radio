@@ -74,11 +74,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [smoke, tv, alarm]
+        side: [smoke, tv, alarm, ramadan]
         edition: [full]
         include:
           - { side: smoke, edition: store }
           - { side: alarm, edition: store }
+          - { side: ramadan, edition: store }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

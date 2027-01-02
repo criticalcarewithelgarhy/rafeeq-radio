@@ -9,6 +9,7 @@ async function page(w, h, ls = {}, hash = "") {
   await p.setViewport({ width: w, height: h, hasTouch: w < 900 });
   p.on("pageerror", e => { failed = 1; console.log("FAIL script error:", e.message); });
   ls = { lang: "ar", ...ls };
+  if (ls.now) await p.evaluateOnNewDocument(now => { const R = Date, off = now - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + off); } static now() { return R.now() + off; } }; }, Date.parse(ls.now));
   await p.evaluateOnNewDocument(ls => { for (const k in ls) if (localStorage.getItem("rafeeq.radio." + k) === null) localStorage.setItem("rafeeq.radio." + k, JSON.stringify(ls[k])); }, ls);
   await p.goto(base + "/" + hash, { waitUntil: "domcontentloaded" });
   await sleep(4000);
@@ -80,14 +81,18 @@ const [a, b, c, d, ...w] = await Promise.all([play("arabic", 0, 7, 1), play("ara
   (async () => { const p = await page(500, 900, cairo, "#headlines"); await shot(p, "news-cairo"); await p.click("#prayer-next"); await sleep(400); await shot(p, "prayer-list"); await p.click('#prayer-times [data-action="qibla"]'); await sleep(2500); await shot(p, "qibla"); })()]);
 /* Only before publishing: the light screens, to look at, and that every text stands out from what is under it. */
 if (/localhost/.test(base)) {
+  const alarms = [{ id: "s", time: "04:20", days: [], fajr: 45, ramadan: true, station: { id: "q", name: "Q", urls: [] } }, { id: "b", time: "07:30", days: [0, 1, 2, 3, 4], station: { id: "q", name: "Q", urls: [] } }];
+  const RAMADAN = { now: "2027-02-10T10:00:00+02:00", alarms }, NIGHT = { now: "2027-02-10T21:00:00+02:00", alarms };
   const todo = [["light-radio", 500, 900, ""], ["light-menu", 500, 900, "menu"], ["light-settings", 500, 900, "settings"], ["light-settings-desktop", 1366, 768, "settings"], ["light-tv-types", 500, 900, "#tv", { tv_tab: "kinds" }], ["light-tv-world", 500, 900, "#tv", { tv_tab: "world" }], ["light-news", 500, 900, "#headlines"], ["light-football", 500, 900, "#football"], ["light-table", 500, 900, "#football", { fb_view: "table" }], ["light-tv", 500, 900, "#tv"],
     ["light-desktop", 1366, 768, ""], ["light-prayer", 500, 900, "prayer"], ["light-voices", 500, 900, "voices"], ["light-alarm", 500, 900, "alarm"], ["light-globe", 500, 900, "globe"], ["light-mine", 500, 900, "mine"], ["light-qibla", 500, 900, "qibla"],
-    ["light-country", 500, 900, "country"], ["light-news-search", 500, 900, "#headlines", { q: "مصر" }], ["light-football-search", 500, 900, "#football", { q: "ال" }]], look = async ([name, w, h, what, more]) => {
+    ["light-country", 500, 900, "country"], ["light-news-search", 500, 900, "#headlines", { q: "مصر" }], ["ramadan", 500, 900, "", RAMADAN], ["ramadan-night", 500, 900, "prayer", NIGHT], ["ramadan-desktop", 1366, 768, "", NIGHT], ["ramadan-desktop-prayer", 1366, 768, "prayer", NIGHT], ["ramadan-settings", 500, 900, "settings-end", RAMADAN], ["ramadan-suhoor", 500, 900, "suhoor", RAMADAN], ["ramadan-suhoor-desktop", 1366, 768, "suhoor", NIGHT],
+    ["light-tv-search", 500, 900, "#tv", { q: "الجزيره" }], ["light-football-search", 500, 900, "#football", { q: "ال" }]], look = async ([name, w, h, what, more]) => {
     const p = await page(w, h, { ...cairo, theme: "light", adhan: { asr: "sound" }, ...more }, what[0] === "#" ? what : "");
     if (what && what[0] !== "#") await p.evaluate(what => { const go = s => document.querySelector(s).click(); if (what === "menu") { go("#btn-menu"); document.getElementById("cats").scrollTop = 1e4; } else if (what === "voices") { go("#prayer-next"); go('[data-action="adhan-voices"]'); }
+      else if (what === "settings-end" || what === "suhoor") { go("[data-action=settings]"); if (what === "suhoor") go("#suhoor"); else document.querySelectorAll("#settings-panel, #settings-list").forEach(e => { e.scrollTop = 1e4; }); }
       else go(what === "prayer" ? "#prayer-next" : what === "alarm" ? '[data-action="alarm-toggle"]' : what === "settings" ? "[data-action=settings]" : what === "country" ? "#menu-country" : what === "qibla" ? '[data-action="qibla"]' : `[data-cat=${what}]`); }, what);
     await sleep(what === "globe" ? 9000 : 2500);
-    if (more && more.q) { await p.evaluate(q => { const b = document.getElementById("top-search"); b.value = q; b.dispatchEvent(new Event("input")); }, more.q); await sleep(500); }
+    if (more && more.q) { await p.evaluate(q => { const b = document.getElementById("top-search"); b.value = q; b.dispatchEvent(new Event("input")); }, more.q); await sleep(what === "#tv" ? 4000 : 500); }
     await shot(p, name);
     const weak = await p.evaluate(() => {
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };

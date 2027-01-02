@@ -322,6 +322,8 @@
 
   function openTab(id) {
     if (id === "source") { openForm(true); return; }
+    clearTimeout(typing);
+    if (state.query) $("top-search").value = "";
     state.tab = id; stack = []; state.query = "";
     Store.set("tv_tab", id);
     markTab(id);
@@ -477,8 +479,9 @@
   }
 
   /* ---------- search: free lists and the user's own shelves ---------- */
+  var typing = 0;
   function search(text) {
-    var words = text.trim().toLowerCase().split(/\s+/), q = text.trim(), found = {}, picked = false, failed = "";
+    var words = Lang.plain(text.trim()).split(/\s+/), q = text.trim(), found = {}, picked = false, failed = "";
     stack = []; state.query = q;
     markTab("");
     head(T("بحث: ", "Search: ") + q, "", true);
@@ -488,7 +491,7 @@
       var f = r[0], had = {}, place = {};
       r[1].forEach(function (c) { place[c.id] = c.tags; });
       return f.main.concat(f.more, r[1]).filter(function (c) {
-        var t = (c.name + " " + c.alt + " " + (place[c.id] || "")).toLowerCase(); // the country's name finds its channels too
+        var t = Lang.plain(c.name + " " + c.alt + " " + (place[c.id] || "")); // the country's name finds its channels too
         if (had[c.id]) return false;
         had[c.id] = true;
         return words.every(function (w) { return t.indexOf(w) >= 0; });
@@ -551,7 +554,7 @@
     $("tv-view").hidden = $("tv-cats").hidden = !tv;
     RadioMode.paint();
     RadioSearch.reset();
-    if (tv) { $("top-search").placeholder = T("ابحث عن قناة…", "Search channels…"); $("top-search").setAttribute("aria-label", T("ابحث عن قناة", "Search channels")); }
+    if (tv) { $("top-search").placeholder = T("ابحث في كل القنوات…", "Search all channels…"); $("top-search").setAttribute("aria-label", T("ابحث في كل القنوات", "Search all channels")); }
     Store.set("tv_mode", tv);
     if (tv) loadWorld("index").catch(function () {}); // for the count under the name
     if (tv && !$("tv-grid").children.length) openTab(state.tab);
@@ -559,7 +562,13 @@
 
   window.TvScreen = {
     active: function () { return state.on; },
-    search: search,
+    search: function (text) { clearTimeout(typing); search(text); },
+    /* While typing: results come by themselves, and an empty box brings the list back. */
+    typed: function (text) {
+      clearTimeout(typing);
+      if (text.trim().length > 1) typing = setTimeout(function () { if (state.on && text.trim() !== state.query) search(text); }, 500);
+      else if (state.query && !text.trim()) openTab(state.tab);
+    },
     countryChanged: function () { if (state.tab === "home" && !stack.length && !state.query) openTab("home"); },
     /* The Android back gesture. Returns false when there is nothing to go back from. */
     back: function () {

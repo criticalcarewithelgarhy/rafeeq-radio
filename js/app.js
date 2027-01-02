@@ -691,7 +691,8 @@
   function feedOpen() { return !!window.FeedView && isFeed(state.cat) && !tvScreenOn(); }
   function applyFilter() {
     if (feedOpen()) { FeedView.filter($("top-search").value); return; }
-    if (!state.ready || tvScreenOn() || (isTvLayout ? $("local-filter-row").hidden : !state.filter)) return;
+    if (tvScreenOn()) { TvScreen.typed($("top-search").value); return; }
+    if (!state.ready || (isTvLayout ? $("local-filter-row").hidden : !state.filter)) return;
     var grid = $("grid"), empty = $("empty"), text = $(isTvLayout ? "local-filter" : "top-search").value.trim(), q = text.toLowerCase();
     var tags = {}, visible = 0, all = grid.querySelector(".search-all");
     state.list.forEach(function (s) { tags[s.id] = s.tags; });

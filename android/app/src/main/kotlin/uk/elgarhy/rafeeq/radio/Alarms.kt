@@ -145,7 +145,7 @@ object Alarms {
         val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try { manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, open), ring) }
         catch (e: SecurityException) { manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring) } // exact alarms switched off in the phone's settings
-        Log.i(TAG, "set for ${(at - System.currentTimeMillis()) / 1000}s from now")
+        Log.i(TAG, "set for ${(at - System.currentTimeMillis()) / 1000}s from now, at ${at / 1000}")
     }
 
     fun exact(context: Context) = Build.VERSION.SDK_INT < 31 || (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()

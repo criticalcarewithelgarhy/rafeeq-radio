@@ -70,7 +70,7 @@ class PrayerWidget : AppWidgetProvider() {
             if (fast != null) v.setTextViewText(R.id.widget_fast, "${nameOf(fast.getString(1), true)} ${fast.getString(3)}")
             v.setOnClickPendingIntent(R.id.widget, PendingIntent.getActivity(context, 6, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             manager.updateAppWidget(ids, v)
-            Log.i(Alarms.TAG, "widget: ${next?.getString(1)} then ${fast?.getString(1)}")
+            Log.i(Alarms.TAG, "widget: ${next?.getString(1)} then ${fast?.getString(1)}, at ${(next?.getLong(0) ?: 0) / 1000}")
 
             val clock = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             if (next == null) { clock.cancel(timer(context)); return }
