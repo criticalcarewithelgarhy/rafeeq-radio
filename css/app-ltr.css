@@ -435,7 +435,7 @@ html:not(.tv) input[type="search"]:placeholder-shown { direction: ltr; text-alig
   font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: .7rem; padding: .5rem .8rem;
 }
-.alarm-panel #alarm-gentle-row { flex: 0 0 100%; margin: .8rem 0 0; }
+.alarm-panel #alarm-gentle-row, .alarm-panel #alarm-ramadan-row { flex: 0 0 100%; margin: .8rem 0 0; }
 .alarm-panel .alarm-list { flex: 0 0 100%; min-width: 0; max-width: 100%; margin: 0; }
 .alarm-panel .alarm-list, .alarm-panel.listing > * { display: none; }
 .alarm-panel.listing > .alarm-list { display: block; }
