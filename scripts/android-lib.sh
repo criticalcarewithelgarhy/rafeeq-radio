@@ -42,5 +42,6 @@ open_menu() {
 # The phone speaks English, so the app starts in English. Most checks look for Arabic.
 # The page of settings, from the end of the menu. settings_end shows its last lines.
 open_settings() { open_menu; menu_end; tap "الإعدادات|Settings"; sleep 1; }
+settings_prayer() { adb shell input swipe 300 1700 300 1250 1500; sleep 1; } # to the lines about prayer: slowly, so that the page does not run on
 settings_end() { adb shell input swipe 300 1900 300 900 300; sleep 1; }
 to_arabic() { open_settings; tap "=العربية"; sleep 6; }

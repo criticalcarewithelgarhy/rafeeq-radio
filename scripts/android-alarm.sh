@@ -93,7 +93,7 @@ before() { # jumps to ten seconds before the next adhan
   adb shell "date \$(date -d @$(( n - 10 )) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
 }
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $MAIN >/dev/null; sleep 5
-open_settings; settings_end; tap "Choose your city"; sleep 2; shot 52-city; tap "=OK"; sleep 2; shot 52b-settings; adb shell input keyevent BACK; sleep 1
+open_settings; settings_prayer; tap "Choose your city"; sleep 2; shot 52-city; tap "=OK"; sleep 2; shot 52b-settings; adb shell input keyevent BACK; sleep 1
 tap "Fajr|Sunrise|Dhuhr|Asr|Maghrib|Isha"; sleep 2; tap "=Adhan for all prayers"; sleep 2; shot 53-adhan; sees "[0-9]* \(Rajab\|Shaban\|Ramadan\|Shawwal\|Dhul Qadah\|Dhul Hijjah\|Muharram\|Safar\|Rabi I\|Rabi II\|Jumada I\|Jumada II\) 14[0-9]* AH" && ok "Hijri date" || bad "wrong Hijri date"
 tap "=Adhan voice"; sleep 2; shot 53b-voices; tap "Makkah"; sleep 1; shot 53c-makkah; tap "=OK"; sleep 1
 adb logcat -d -s RafeeqAlarm:I | grep -q "adhan set for" && ok "adhan handed to the phone" || bad "adhan not handed to the phone"

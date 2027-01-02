@@ -14,7 +14,7 @@ for _ in 1 2 3 4 5; do adb shell settings put global auto_time 0; adb shell date
 adb install -r "$APK" && ok "installs" || bad "install"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow; adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow 2>/dev/null
 adb logcat -c; adb shell am start -W -n $MAIN; sleep 10; launcher_dialog
-open_settings; settings_end; shot 60-settings; tap "Choose your city"; sleep 2; tap "=OK"; sleep 2; adb shell input keyevent BACK; sleep 1
+open_settings; settings_prayer; shot 60-settings; tap "Choose your city"; sleep 2; tap "=OK"; sleep 2; adb shell input keyevent BACK; sleep 1
 sees "Iftar" && ok "countdown to iftar" || bad "no countdown"; shot 61-countdown
 tap "Dhuhr|Asr|Iftar|Maghrib"; sleep 2; shot 62-times; sees "Imsak" && ok "imsak in the list" || bad "no imsak"; adb shell input keyevent BACK; sleep 1
 
